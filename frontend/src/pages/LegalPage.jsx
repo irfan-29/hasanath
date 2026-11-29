@@ -13,7 +13,7 @@ import { SUPPORT_EMAIL } from '../utils/contact';
 // These were drafted with care but not by a lawyer. Have them read by someone
 // qualified before relying on them.
 
-const UPDATED = '28 November 2026';
+const UPDATED = '29 November 2026';
 const OPERATOR = 'Mohammed Irfan U';
 
 function Mail({ subject }) {
@@ -75,7 +75,7 @@ export function PrivacyPage() {
           <li><strong>Your email address</strong>, to sign you in, send you verification and password-reset codes, and reach you about your account.</li>
           <li><strong>Your password</strong>, stored only as a salted hash. Nobody, including the developer, can read it.</li>
           <li><strong>Your username, display name and profile photo</strong>, if you add one. These are public.</li>
-          <li><strong>What you record</strong>: your salah log, challenges and streaks, charity goals and the donations you note against them, Qur’an and hadith bookmarks, and where you last read.</li>
+          <li><strong>What you record</strong>: your salah log, challenges and streaks, charity goals and the donations you note against them, Qur’an, hadith and dua bookmarks, and where you last read.</li>
           <li><strong>Your settings</strong>: theme, translation, reciter, prayer-time method and similar choices.</li>
           <li><strong>Your location</strong>, if you set one: the place name, its coordinates and time zone. It is used for prayer times, the qibla and nearby masjids. “Use my current location” reads your device’s position once, when you tap it, and saves the result as your location.</li>
           <li><strong>What you share</strong>: posts, likes, reports you make, friend requests and friendships, and challenges you share with friends.</li>

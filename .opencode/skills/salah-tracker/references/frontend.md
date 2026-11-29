@@ -18,7 +18,7 @@ Source: `frontend/src/App.jsx`.
 | `/quran` | `QuranPage` | Audio / Read / Bookmarks tabs from the hash. |
 | `/hadith` | `HadithPage` | Collection grid + bookmarks. |
 | `/hadith/:collection` | `HadithBookPage` | Reader with section/page/language state. |
-| `/dhikr` | `DhikrDuaPage` | Offline dhikr counter + searchable duas. |
+| `/dhikr` | `DhikrDuaPage` | Offline dhikr counter + searchable duas with bookmarks; `?dua=` deep link. |
 | `/surah/:surahNo` | `SurahPage` | Reader, `?ayah=` deep link. |
 | `/challenges` | `ChallengesPage` | Personal + friend challenges. |
 | `/charity` | `CharityPage` | Account only. |
@@ -114,6 +114,7 @@ File: `services/api.js`.
   `toggleFavourite`.
 - `hadiths`: `collections`, `collection`, `section`, `find`, `bookmarks`,
   `toggleBookmark`.
+- `duas`: `bookmarks`, `toggleBookmark`.
 - `challenges`: `list`, `create`, `rename`, `remove`, `checkin`,
   `saveStreaks`.
 - `salah`: `list`, `record`, `clear`.

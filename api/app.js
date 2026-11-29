@@ -643,16 +643,19 @@ const TARTEEL_FONTS = {
 };
 
 const HOME_OPTIONS = {
-    salah: 'Salah',
     quran: 'Quran',
-    audio: 'Audio',
-    'salah-tracker': 'Salah Tracker',
+    hadith: 'Hadith',
+    dhikr: 'Dhikr & Dua',
+    salah: 'Salah',
     'salah-timings': 'Salah Timings',
+    qibla: 'Qibla',
+    calendar: 'Islamic Calendar',
+    masjids: 'Masjids',
     challenges: 'Challenges',
     charity: 'Charity',
     stats: 'Stats',
     posts: 'Posts',
-    settings: 'Settings'
+    audio: 'Audio'
 };
 
 // defaultHome value -> the route that actually exists in the SPA.
@@ -668,9 +671,14 @@ const HOME_OPTIONS = {
 const HOME_PATHS = {
     salah: "/salah",
     quran: "/quran",
+    hadith: "/hadith",
+    dhikr: "/dhikr",
     audio: "/quran",
     "salah-tracker": "/salah",
     "salah-timings": "/salah-timings",
+    qibla: "/qibla",
+    calendar: "/calendar",
+    masjids: "/masjids",
     challenges: "/challenges",
     charity: "/charity",
     stats: "/stats",
@@ -3989,6 +3997,27 @@ app.post("/api/hadiths/bookmarks/toggle", requireLogin, async function(req, res)
         res.json({ ok: true, bookmarked: result.bookmarked, collection, number });
     } catch (err) {
         console.error("hadiths/bookmarks/toggle:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Dua bookmarks. The collection is generated per language in the browser, so
+// the server only keeps the ids; the page resolves them against whichever
+// translation is open.
+app.get("/api/duas/bookmarks", requireLogin, function(req, res){
+    res.json({ ok: true, ids: userData.listDuaBookmarks(req) });
+});
+
+app.post("/api/duas/bookmarks/toggle", requireLogin, async function(req, res){
+    const id = parseInt(req.body.id, 10);
+    if (!Number.isInteger(id) || id < 1 || id > 100000) {
+        return res.status(400).json({ error: "invalid-reference" });
+    }
+    try {
+        const result = await userData.toggleDuaBookmark(req, { id });
+        res.json({ ok: true, bookmarked: result.bookmarked, id });
+    } catch (err) {
+        console.error("duas/bookmarks/toggle:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });

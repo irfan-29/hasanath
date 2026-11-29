@@ -168,6 +168,13 @@ const userSchema = new mongoose.Schema({
         number: { type: Number, required: true },
         addedAt: { type: Date, default: Date.now }
     }],
+    // Dua bookmarks store only the collection's stable id. The texts live in
+    // per-language modules the frontend loads, so storing them would duplicate
+    // the same dua once per translation.
+    bookmarkDuas: [{
+        id: { type: Number, required: true },
+        addedAt: { type: Date, default: Date.now }
+    }],
     challenges: [challengeSchema],
     charities: [charitySchema],
     salahLog: [salahEntrySchema],
@@ -287,6 +294,29 @@ userSchema.methods.isHadithBookmarked = function (collection, number) {
     const c = String(collection);
     const n = Number(number);
     return Array.from(this.bookmarkHadiths || []).some((f) => f.collection === c && Number(f.number) === n);
+};
+
+// Dua bookmarks: the same contract, keyed by the generated collection's id.
+const MAX_BOOKMARK_DUAS = 300;
+
+userSchema.methods.toggleDuaBookmark = function (id) {
+    const value = Number(id);
+    const list = Array.from(this.bookmarkDuas || []);
+    const index = list.findIndex((f) => Number(f.id) === value);
+
+    if (index !== -1) {
+        list.splice(index, 1);
+        this.bookmarkDuas = list;
+        return false;
+    }
+
+    this.bookmarkDuas = [{ id: value, addedAt: new Date() }, ...list].slice(0, MAX_BOOKMARK_DUAS);
+    return true;
+};
+
+userSchema.methods.isDuaBookmarked = function (id) {
+    const value = Number(id);
+    return Array.from(this.bookmarkDuas || []).some((f) => Number(f.id) === value);
 };
 
 module.exports = mongoose.model("User", userSchema);

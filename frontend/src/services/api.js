@@ -123,6 +123,15 @@ export const hadiths = {
   toggleBookmark: (collection, number) => api.post('/hadiths/bookmarks/toggle', { collection, number }),
 };
 
+// ---- Dua bookmarks --------------------------------------------------------
+// The duas themselves are generated modules in the browser; only the saved
+// ids travel to the account, so they follow the reader across devices.
+
+export const duas = {
+  bookmarks: () => api.get('/duas/bookmarks'),
+  toggleBookmark: (id) => api.post('/duas/bookmarks/toggle', { id }),
+};
+
 // ---- Challenges, salah, posts, profile, account, settings ----
 
 export const challenges = {

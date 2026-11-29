@@ -190,6 +190,10 @@ Grouped by area. All paths are under `/api`.
 - `GET /hadiths/:collection`
 - `GET /hadiths/:collection/section/:sectionId`
 
+### Duas
+- `GET /duas/bookmarks`, `POST /duas/bookmarks/toggle` (ids only; texts are
+  generated in the browser)
+
 ### Admin (all require login + admin unless noted)
 - `GET /admin/moderation`
 - `POST /admin/posts/:id/approve|reject`
@@ -231,7 +235,7 @@ Grouped by area. All paths are under `/api`.
 | Moderation | Hold until **3 published** posts; review hold **24 h**; **3 distinct open reports** hides a post; reported posts never auto-publish |
 | Avatar upload | **4 MB**, 1 file, `image/jpeg|png|webp`; client crops 512 px; blob cache **1 year** |
 | Guest store | **3,800 bytes**; 25 challenges; 60 Salah entries; 5 last-read; merge caps **100 / 400** |
-| Favourites / hadith bookmarks | **300** each; last-read **5** |
+| Favourites / hadith / dua bookmarks | **300** each; last-read **5** |
 | Challenge history | **730** entries; guest history 40 |
 | Personal challenges | Backfill window **7 days**; presets **10/30/90**; max span **3660 days** |
 | Friend challenge | Name ≤ **80**; max **20** participants |

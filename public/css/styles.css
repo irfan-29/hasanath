@@ -12116,8 +12116,13 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
   font: inherit;
 }
 
-/* A geocoded label is longer than the five old city names, so on a phone it is
-   allowed to wrap and sit on two centred lines instead of overflowing. */
+/* A LocationPicker with no floating label (Masjids) should not reserve the top
+   slot the label uses; centre the value vertically instead. */
+.location-picker > .app-field-control.app-select-trigger,
+.masjid-location .app-field-control.app-select-trigger {
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
 @media (max-width: 600px) {
   .timings-context .timings-location-picker .app-select-trigger {
     justify-content: center;

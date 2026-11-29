@@ -1226,6 +1226,24 @@ async function toggleHadithBookmark(req, { collection, number }) {
     return { ok: true, bookmarked: nowBookmarked };
 }
 
+// Dua bookmarks: ids only, because the texts are generated per language in the
+// browser. The order is newest first, like the other bookmark lists.
+function listDuaBookmarks(req) {
+    if (!req.isAuthenticated || !req.isAuthenticated()) return [];
+    return Array.from(req.user.bookmarkDuas || [])
+        .map((entry) => Number(entry.id))
+        .filter((id) => Number.isInteger(id));
+}
+
+async function toggleDuaBookmark(req, { id }) {
+    if (!req.isAuthenticated || !req.isAuthenticated()) {
+        return { ok: false, reason: "login-required", bookmarked: false };
+    }
+    const nowBookmarked = req.user.toggleDuaBookmark(id);
+    await req.user.save();
+    return { ok: true, bookmarked: nowBookmarked };
+}
+
 module.exports = {
   attachResponse,
   getSettings,
@@ -1264,6 +1282,8 @@ module.exports = {
   listFavourites,
   toggleFavourite,
   toggleHadithBookmark,
+  listDuaBookmarks,
+  toggleDuaBookmark,
   clearGuestCookie,
   defaults
 };

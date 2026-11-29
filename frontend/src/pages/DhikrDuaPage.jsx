@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import FormSelect from '../components/FormSelect';
 import { useToast } from '../components/ToastProvider';
 import { settings as settingsApi } from '../services/api';
+import { useDuaBookmarks } from '../hooks/useDuaBookmarks';
 import { canVibrate, click, keepAwake, vibrate } from '../services/haptics';
+import { copyText } from '../utils/clipboard';
 import { localDateKey } from '../utils/date';
 import { DHIKR_PRESETS } from '../data/adhkar';
 import {
@@ -23,6 +25,7 @@ const DUA_PAGE_SIZE = 30;
 const TABS = [
   { id: 'dhikr', label: 'Dhikr', icon: 'repeat' },
   { id: 'duas', label: 'Duas', icon: 'format_quote' },
+  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark' },
 ];
 
 // The source translations write the honourific as U+FDFA (ﷺ). That glyph only
@@ -113,7 +116,13 @@ function loadPrefs() {
 
 export default function DhikrDuaPage() {
   const toast = useToast();
-  const [tab, setTab] = useState('dhikr');
+  // A shared dua links to /dhikr?dua=<id>. Open the Duas tab directly so the
+  // recipient lands on the collection rather than the counter.
+  const [deepDua] = useState(() => {
+    if (typeof window === 'undefined') return 0;
+    return Number(new URLSearchParams(window.location.search).get('dua')) || 0;
+  });
+  const [tab, setTab] = useState(() => (deepDua ? 'duas' : 'dhikr'));
   const [presetId, setPresetId] = useState('subhanallah');
   const [state, setState] = useState(loadCounts);
   const [prefs, setPrefs] = useState(loadPrefs);
@@ -126,9 +135,13 @@ export default function DhikrDuaPage() {
   const [duaStatus, setDuaStatus] = useState('idle');
   const [duaReload, setDuaReload] = useState(0);
   const [duaLimit, setDuaLimit] = useState(DUA_PAGE_SIZE);
+  const [shareNotice, setShareNotice] = useState({ id: 0, status: '' });
   // The reader's Quran Font preference, fetched from the same settings the
   // reader uses. Arabic here is prose, but it should wear the face they chose.
   const [arabicFont, setArabicFont] = useState('QPC-Hafs');
+  const { ids: duaBookmarkIds, signedOut: duasSignedOut, isBookmarked, toggleBookmark } = useDuaBookmarks();
+  const shareTimer = useRef(null);
+  const deepLinkDone = useRef(false);
 
   const preset = DHIKR_PRESETS.find((item) => item.id === presetId) || DHIKR_PRESETS[0];
 
@@ -155,11 +168,11 @@ export default function DhikrDuaPage() {
     }
   }, [state]);
 
-  // The dua dataset is a cached dynamic import, so opening this tab the first
-  // time is the only network cost. The chosen language is remembered, which is
-  // also why the module is imported only once per session.
+  // The dua dataset is a cached dynamic import, so opening either dua tab the
+  // first time is the only network cost. The chosen language is remembered,
+  // which is also why the module is imported only once per session.
   useEffect(() => {
-    if (tab !== 'duas') return undefined;
+    if (tab === 'dhikr') return undefined;
     let cancelled = false;
     setDuaStatus('loading');
     loadDuaCollection(duaLang)
@@ -299,18 +312,165 @@ export default function DhikrDuaPage() {
 
   const visibleDuas = filteredDuas.slice(0, duaLimit);
 
+  const bookmarkedDuas = useMemo(() => {
+    if (!duaBookmarkIds.length) return [];
+    const byId = new Map(duas.map((dua) => [dua.id, dua]));
+    return duaBookmarkIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [duaBookmarkIds, duas]);
+
+  useEffect(() => () => window.clearTimeout(shareTimer.current), []);
+
+  // A shared dua links to /dhikr?dua=<id>. Clear the filters, render enough of
+  // the collection to reach that id, then bring it to the middle once.
+  useEffect(() => {
+    if (deepLinkDone.current || !deepDua || !activeCollection) return undefined;
+    const index = activeCollection.duas.findIndex((dua) => dua.id === deepDua);
+    if (index === -1) {
+      deepLinkDone.current = true;
+      return undefined;
+    }
+    setCategory('All');
+    setQuery('');
+    setDuaLimit((current) => Math.max(current, index + 1));
+    const timer = window.setTimeout(() => {
+      const node = document.getElementById(`dua-${deepDua}`);
+      if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      deepLinkDone.current = true;
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [deepDua, activeCollection]);
+
   function chooseDuaLanguage(code) {
     setDuaLang(code);
     rememberDuaLanguage(code);
   }
 
-  async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('Copied');
-    } catch {
-      toast('Could not copy', { kind: 'error' });
+  async function shareDua(dua) {
+    const appUrl = `${window.location.origin}/dhikr?tab=duas&dua=${dua.id}`;
+    const text = [
+      'Hasanath — Dua',
+      dua.title,
+      dua.arabic,
+      dua.transliteration,
+      dua.translation,
+      dua.reference && `Source: ${dua.reference}`,
+      appUrl,
+    ].filter(Boolean).join('\n\n');
+
+    const note = (status) => {
+      setShareNotice({ id: dua.id, status });
+      window.clearTimeout(shareTimer.current);
+      shareTimer.current = window.setTimeout(() => {
+        setShareNotice({ id: 0, status: '' });
+      }, 1800);
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: dua.title || 'Dua', text });
+        note('shared');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // A share sheet can fail for reasons the clipboard can still handle.
+      }
     }
+
+    try {
+      await copyText(text);
+      note('copied');
+    } catch {
+      note('failed');
+    }
+  }
+
+  function handleBookmark(dua) {
+    if (duasSignedOut) {
+      toast('Sign in to save duas', { kind: 'error' });
+      return;
+    }
+    toggleBookmark(dua.id);
+  }
+
+  function renderDua(dua) {
+    const bookmarked = isBookmarked(dua.id);
+    const shared = shareNotice.id === dua.id ? shareNotice.status : '';
+    const shareIcon = shared === 'copied' || shared === 'shared'
+      ? 'check'
+      : shared === 'failed' ? 'error' : 'share';
+
+    return (
+      <article className="ayah-block" key={dua.id} id={`dua-${dua.id}`}>
+        <header className="favourite-head">
+          <div className="favourite-heading">
+            <span
+              className="dhikr-dua-title dhikr-script"
+              dir={activeCollection.dir}
+              lang={duaLang}
+            >
+              <DuaText text={dua.title} />
+            </span>
+            {dua.subcategory && (
+              <span
+                className="favourite-num dhikr-script"
+                dir={activeCollection.dir}
+                lang={duaLang}
+              >
+                <DuaText text={dua.subcategory} />
+              </span>
+            )}
+          </div>
+          <div className="ayah-actions">
+            <button
+              type="button"
+              className={`fav-btn ayah-share-btn${shared ? ` is-${shared}` : ''}`}
+              title={shared === 'copied' ? 'Copied' : 'Share dua'}
+              aria-label={`Share ${dua.title || 'dua'}`}
+              onClick={() => shareDua(dua)}
+            >
+              <span className="material-symbols-rounded">{shareIcon}</span>
+            </button>
+            <button
+              type="button"
+              className={`fav-btn bookmark-btn${bookmarked ? ' is-active' : ''}`}
+              aria-pressed={bookmarked}
+              title={bookmarked ? 'Remove bookmark' : 'Bookmark this dua'}
+              aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this dua'}
+              onClick={() => handleBookmark(dua)}
+            >
+              <span className="material-symbols-rounded">{bookmarked ? 'bookmark' : 'bookmark_border'}</span>
+            </button>
+          </div>
+        </header>
+
+        <p className="ayah-arabic-text dhikr-dua-arabic" dir="rtl" lang="ar" style={arabicStyle}>
+          {dua.arabic}
+        </p>
+        {dua.transliteration && (
+          <p className="dhikr-dua-transliteration">{dua.transliteration}</p>
+        )}
+
+        <div className="ayah-translation">
+          <p className="ayah-translation-label">Translation</p>
+          <p
+            className="ayah-translation-text dhikr-script"
+            dir={activeCollection.dir}
+            lang={duaLang}
+          >
+            <DuaText text={dua.translation} />
+          </p>
+        </div>
+
+        {dua.reference && (
+          <p className="dhikr-dua-source">
+            Source:{' '}
+            <span className="dhikr-script" dir={activeCollection.dir} lang={duaLang}>
+              <DuaText text={dua.reference} />
+            </span>
+          </p>
+        )}
+      </article>
+    );
   }
 
   return (
@@ -332,6 +492,9 @@ export default function DhikrDuaPage() {
           >
             <span className="material-symbols-rounded">{item.icon}</span>
             {item.label}
+            {item.id === 'bookmarks' && duaBookmarkIds.length > 0 && (
+              <span className="quran-tab-count">{duaBookmarkIds.length}</span>
+            )}
           </button>
         ))}
       </div>
@@ -456,7 +619,7 @@ export default function DhikrDuaPage() {
             document.body
           )}
         </div>
-      ) : (
+      ) : tab === 'duas' ? (
         <>
           {/* Both rails mirror the hadith reader: a small pinned label and a
               horizontally scrolling chip row, so the collection filters read
@@ -540,74 +703,7 @@ export default function DhikrDuaPage() {
               ) : (
                 <>
                   <div className="dhikr-duas">
-                    {visibleDuas.map((dua) => (
-                      <article className="ayah-block" key={dua.id}>
-                        <header className="favourite-head">
-                          <div className="favourite-heading">
-                            <span
-                              className="dhikr-dua-title dhikr-script"
-                              dir={activeCollection.dir}
-                              lang={duaLang}
-                            >
-                              <DuaText text={dua.title} />
-                            </span>
-                            {dua.subcategory && (
-                              <span
-                                className="favourite-num dhikr-script"
-                                dir={activeCollection.dir}
-                                lang={duaLang}
-                              >
-                                <DuaText text={dua.subcategory} />
-                              </span>
-                            )}
-                          </div>
-                          <div className="ayah-actions">
-                            <button
-                              type="button"
-                              className="fav-btn"
-                              title="Copy dua"
-                              aria-label={`Copy ${dua.title || 'dua'}`}
-                              onClick={() =>
-                                copy(
-                                  [dua.arabic, dua.transliteration, dua.translation, dua.reference && `Source: ${dua.reference}`]
-                                    .filter(Boolean)
-                                    .join('\n\n')
-                                )
-                              }
-                            >
-                              <span className="material-symbols-rounded">content_copy</span>
-                            </button>
-                          </div>
-                        </header>
-
-                        <p className="ayah-arabic-text dhikr-dua-arabic" dir="rtl" lang="ar" style={arabicStyle}>
-                          {dua.arabic}
-                        </p>
-                        {dua.transliteration && (
-                          <p className="dhikr-dua-transliteration">{dua.transliteration}</p>
-                        )}
-
-                        <div className="ayah-translation">
-                          <p className="ayah-translation-label">Translation</p>
-                          <p
-                            className="ayah-translation-text dhikr-script"
-                            dir={activeCollection.dir}
-                            lang={duaLang}
-                          >
-                            <DuaText text={dua.translation} />
-                          </p>
-                        </div>
-
-                        {dua.reference && (
-                          <p className="dhikr-dua-source">
-                            Source:{' '}
-                            <span className="dhikr-script" dir={activeCollection.dir} lang={duaLang}>
-                              <DuaText text={dua.reference} />
-                            </span>
-                          </p>
-                        )}
-                      </article>
-                    ))}
+                    {visibleDuas.map(renderDua)}
                   </div>
 
                   {filteredDuas.length > duaLimit && (
@@ -622,6 +718,50 @@ export default function DhikrDuaPage() {
                     </div>
                   )}
                 </>
+              )}
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {duasSignedOut ? (
+            <div className="gate-notice">
+              <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
+              <div className="gate-body">
+                <h2 className="gate-title">Sign in to save duas</h2>
+                <p className="gate-text">
+                  Bookmarks are tied to your account, so they follow you across devices.{' '}
+                  <a href="/login">Sign in</a> or <a href="/register">create an account</a> to start saving.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="card-header bookmarks-head">
+                <h3>Bookmarked Duas</h3>
+                <span className="badge badge-primary">{bookmarkedDuas.length}</span>
+              </div>
+
+              {duaStatus === 'error' ? (
+                <div className="dhikr-status">
+                  <p className="post-empty">
+                    Could not load the duas. Connect once and try again; the collection is saved for
+                    offline reading afterwards.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setDuaReload((value) => value + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : !activeCollection ? (
+                <p className="post-empty">Loading duas…</p>
+              ) : bookmarkedDuas.length === 0 ? (
+                <p className="post-empty">No bookmarks yet. Tap the bookmark beside any dua while reading.</p>
+              ) : (
+                <div className="dhikr-duas">{bookmarkedDuas.map(renderDua)}</div>
               )}
             </>
           )}

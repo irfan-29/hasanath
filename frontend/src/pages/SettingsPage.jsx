@@ -222,10 +222,28 @@ function useSection() {
   return { ...state, save };
 }
 
+// One open menu at a time. A pointerdown outside closes the menu before the
+// next trigger's click runs, so two dropdowns can never be open together and
+// tapping anywhere else on the page dismisses the open one.
+function useCloseOutside(open, setOpen) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => {
+      if (!ref.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open, setOpen]);
+  return ref;
+}
+
 function SelectRow({ label, hint, value, options, onChange, renderLabel }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useCloseOutside(open, setOpen);
+  const selected = options.find((opt) => String(opt.value) === String(value));
   return (
-    <div className="custom-select-wrapper">
+    <div className="custom-select-wrapper" ref={rootRef}>
       {label && <div className="form-section-title">{label}</div>}
       {hint && <p className="form-section-hint">{hint}</p>}
       <div className="custom-selector form-control d-flex align-items-center justify-content-between"
@@ -235,7 +253,7 @@ function SelectRow({ label, hint, value, options, onChange, renderLabel }) {
              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); }
              if (e.key === 'Escape') setOpen(false);
            }}>
-        <span>{renderLabel ? renderLabel(value) : (value || 'Choose…')}</span>
+        <span>{renderLabel ? renderLabel(value) : (selected?.label || value || 'Choose…')}</span>
         <span className="material-symbols-rounded" style={{ opacity: 0.5 }}>expand_more</span>
       </div>
       {/* Opened with an inline display, matching views/settings.ejs. The base
@@ -318,6 +336,7 @@ export default function SettingsPage() {
   const [editionOpen, setEditionOpen] = useState(false);
   const [editionGroups, setEditionGroups] = useState(null);
   const [editionLoading, setEditionLoading] = useState(false);
+  const editionRef = useCloseOutside(editionOpen, setEditionOpen);
 
   useEffect(() => {
     if (!editionOpen || editionGroups) return undefined;
@@ -638,7 +657,7 @@ export default function SettingsPage() {
 
       {/* Editions - fetched on demand when the dropdown opens. */}
       <div className="form-section-title">Translation Editions</div>
-      <div className="custom-select-wrapper">
+      <div className="custom-select-wrapper" ref={editionRef}>
         <div className="custom-selector form-control d-flex flex-wrap align-items-center gap-2"
              style={{ minHeight: 58, cursor: 'pointer' }}
              onClick={() => setEditionOpen((o) => !o)}>

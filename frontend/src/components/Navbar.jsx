@@ -40,6 +40,7 @@ const MODULE_NAMES = {
   '/salah': 'Salah',
   '/salah-timings': 'Salah Timings',
   '/qibla': 'Qibla',
+  '/masjids': 'Masjids',
   '/calendar': 'Calendar',
   '/challenges': 'Challenges',
   '/dhikr': 'Dhikr & Dua',

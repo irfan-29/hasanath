@@ -102,8 +102,6 @@ export default function SalahTimingsPage() {
   }
 
   const details = view.details;
-  const schoolLabel = view.asrSchools.find((entry) => Number(entry.value) === school);
-  const schoolText = schoolLabel ? (schoolLabel.short || schoolLabel.label) : (school === 1 ? 'Hanafi' : 'Standard');
 
   return (
     <>
@@ -183,14 +181,6 @@ export default function SalahTimingsPage() {
               />
             </div>
           </div>
-        )}
-
-        {/* The compact rows only have room for short names; spell out the full
-            convention underneath so "MWL" is never a mystery. */}
-        {details && (details.methodName || schoolText) && (
-          <p className="timings-method-note">
-            {[details.methodName, `${schoolText} Asr`].filter(Boolean).join(' · ')}
-          </p>
         )}
       </div>
 
