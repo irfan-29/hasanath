@@ -3479,6 +3479,10 @@ app.get("/api/settings", async function(req, res){
                 // defaults the meta endpoint reports, so the Settings page and
                 // the shell agree even when the stored record predates these
                 // preferences.
+                // The glass look, so the Settings page shows the switch as it
+                // is saved. This object is built field by field: a setting
+                // that is not listed here never reaches the page.
+                glass: settings.glass === true,
                 appFont: settings.appFont || "default",
                 appFontSize: Number.isFinite(Number(settings.appFontSize)) ? Number(settings.appFontSize) : 100,
                 quranFontSize: Number.isFinite(Number(settings.quranFontSize)) ? Number(settings.quranFontSize) : 100
@@ -3542,6 +3546,9 @@ app.post("/api/settings", async function(req, res){
     // Accent is validated against the stylesheet's palette ids in userData;
     // this route only forwards the name.
     if (body.accent !== undefined) patch.accent = String(body.accent);
+    // The glass look: a plain on/off. This route forwards only the fields it
+    // names, so a setting that is not listed here is silently never saved.
+    if (body.glass !== undefined) patch.glass = body.glass === true || body.glass === "true" || body.glass === "on";
     if (body.defaultHome !== undefined) patch.defaultHome = String(body.defaultHome);
     if (body.font !== undefined) patch.favoriteFont = String(body.font);
     if (body.location !== undefined) patch.location = String(body.location);
