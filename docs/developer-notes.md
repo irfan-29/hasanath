@@ -164,6 +164,29 @@ maintains the code.
 keep the file somewhere safe. Without it, a mistake or a bad deploy is
 permanent.
 
+## Glass effect (optional look)
+
+- **Settings > Appearance > Glass Effect.** Off unless a person turns it on.
+  It is saved on the account (`settings.glass`), sent with the boot data, and
+  remembered on the device so a reload does not flash the solid look first.
+- **How it works:** one attribute, `<html data-glass="on">`, and one section
+  at the end of `public/css/styles.css`. It makes the three shared surface
+  variables translucent, swaps the page background for soft washes of colour,
+  gives cards a light edge, and blurs what is behind the bars, menus and
+  dialogs. With the attribute absent none of it applies.
+- **Why it is optional:** blurring what is behind a surface is demanding to
+  draw. On older phones it can make scrolling less smooth, and the setting
+  says so. The blur is used only where something passes behind (bars, menus,
+  dialogs), not on every card, to keep the cost down. It is dropped
+  automatically for devices that ask for reduced transparency.
+- **To make it the default for everyone:** change `glass` to `true` in the
+  defaults in `api/services/userData.js` and the `default` in
+  `api/models/User.js`. Think about older phones first.
+- **To remove it:** delete the Glass section of the stylesheet,
+  `frontend/src/services/glass.js`, the switch in `SettingsPage.jsx`, the two
+  lines in `index.html`, and the `glass` setting on the server.
+- The landing page has its own design and is not affected by this setting.
+
 ## Emails
 
 - Every email is laid out by `compose()` in `api/services/emailTemplate.js`:

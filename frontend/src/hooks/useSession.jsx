@@ -37,6 +37,7 @@ const FALLBACK = {
   // renders before the provider) cannot crash by calling these.
   setTheme: () => {},
   setAccent: () => {},
+  setGlass: () => {},
   dismissOtb: () => Promise.resolve(),
   refresh: () => Promise.resolve(null),
 };

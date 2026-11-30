@@ -285,7 +285,7 @@ export default function SettingsPage() {
   // setTheme keeps the shell's boot metadata in step with the choice, and writes
   // the value the pre-paint script reads; refresh re-reads the rest of the meta
   // (default home) so a save does not need a page reload.
-  const { isLoggedIn, setTheme, setAccent, refresh } = useSession();
+  const { isLoggedIn, setTheme, setAccent, setGlass, refresh } = useSession();
   const toast = useToast();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -593,6 +593,34 @@ export default function SettingsPage() {
           );
         })}
       </div>
+
+      {/* The glass look. Painted at once through the shell's setter, then
+          saved; a failed save puts it back. Off unless switched on, and the
+          hint says why someone might leave it off. */}
+      <div className="form-section-title">Glass Effect</div>
+      <p className="form-section-hint">
+        A frosted, translucent look for cards, menus and the top and bottom bars. It can make
+        scrolling less smooth on older phones. If the app feels slower with it on, switch it off.
+      </p>
+      <label className="glass-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={s.glass === true}
+          onChange={async (e) => {
+            const next = e.target.checked;
+            setGlass(next);
+            if (await theme.save({ glass: next })) {
+              setData({ ...data, settings: { ...s, glass: next } });
+              refresh();
+            } else {
+              setGlass(!next);
+            }
+          }}
+        />
+        <span className="glass-switch-track" aria-hidden="true"><span className="glass-switch-thumb" /></span>
+        <span className="glass-switch-label">{s.glass === true ? 'On' : 'Off'}</span>
+      </label>
 
       {/* Typography - applies via the shell when the refreshed meta arrives:
           App.jsx writes data-app-font plus the two scale custom properties and

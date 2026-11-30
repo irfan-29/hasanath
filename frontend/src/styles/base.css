@@ -17274,3 +17274,233 @@ button.landing-challenge.is-checked .landing-challenge-streak { animation: landi
 
 .account-legal a { color: var(--color-text-muted); }
 .account-legal a:hover { color: var(--color-primary); }
+
+/* ==== Glass (optional look, Settings > Appearance > Glass Effect) ===========
+   A frosted, translucent finish for the whole app, switched on by
+   <html data-glass="on"> (see frontend/src/services/glass.js). With the
+   attribute absent, nothing below applies and the app looks as it always has.
+
+   How it works, in three parts:
+
+   1. The backdrop. Glass only reads as glass with soft colour behind it, so
+      the page background becomes a few gentle washes of the accent and two
+      companion tints.
+   2. The surfaces. Every card, panel and control in the app takes its fill
+      from three variables (--color-surface and its -elevated and -tint
+      variants). Glass makes those three translucent, so the whole app follows
+      without each component being restyled. Cards also get a light edge and a
+      soft lift.
+   3. The blur. Blurring what is behind a surface is costly to draw, so it is
+      used only where something really does pass behind: the top and bottom
+      bars, menus, dialogs and sticky bars. Cards sit on a smooth backdrop,
+      where a blur would cost time and change nothing.
+
+   This is why the setting warns that it can be slower on older phones, and
+   why it is off unless someone turns it on. The blur is also dropped for
+   anyone whose device asks for reduced transparency. */
+
+html[data-glass="on"] {
+  --glass-line: rgba(255, 255, 255, 0.82);
+  --glass-shadow: 0 16px 36px -24px rgba(15, 23, 42, 0.38), 0 2px 6px -4px rgba(15, 23, 42, 0.1);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-float: rgba(255, 255, 255, 0.8);
+  --glass-float-blur: blur(22px) saturate(170%);
+  --glass-solid: #ffffff;
+
+  --color-surface: rgba(255, 255, 255, 0.6);
+  --color-surface-elevated: rgba(255, 255, 255, 0.66);
+  --color-surface-tint: rgba(255, 255, 255, 0.44);
+
+  --color-bg-gradient:
+    radial-gradient(880px 620px at 4% -10%, rgb(var(--accent-rgb) / 0.30), transparent 62%),
+    radial-gradient(760px 560px at 104% 2%, rgba(56, 189, 248, 0.22), transparent 60%),
+    radial-gradient(860px 640px at 82% 112%, rgba(245, 158, 11, 0.16), transparent 60%),
+    radial-gradient(700px 520px at -6% 96%, rgb(var(--accent-rgb) / 0.14), transparent 60%),
+    linear-gradient(180deg, #f3f8fb, #edf3f8);
+
+  /* The app's bars: the same deep colour, a little more see-through. */
+  --chrome-glass: rgb(var(--accent-chrome-rgb) / 0.8);
+  --chrome-border: rgba(255, 255, 255, 0.13);
+  --chrome-blur: blur(20px) saturate(1.7);
+}
+
+html[data-glass="on"][data-theme="dark"] {
+  --glass-line: rgba(255, 255, 255, 0.11);
+  --glass-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.8);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-float: rgba(17, 26, 43, 0.82);
+  --glass-solid: #111a2b;
+
+  --color-surface: rgba(30, 41, 59, 0.46);
+  --color-surface-elevated: rgba(30, 41, 59, 0.54);
+  --color-surface-tint: rgba(148, 163, 184, 0.09);
+
+  --color-bg-gradient:
+    radial-gradient(880px 620px at 4% -10%, rgb(var(--accent-rgb) / 0.26), transparent 62%),
+    radial-gradient(760px 560px at 104% 2%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(860px 640px at 82% 112%, rgba(245, 158, 11, 0.10), transparent 60%),
+    linear-gradient(180deg, #070d18, #050a13);
+
+  --chrome-glass: rgb(var(--accent-chrome-dark-rgb) / 0.8);
+}
+
+/* The washes stay put while the page scrolls over them. */
+html[data-glass="on"] body,
+html[data-glass="on"] .main-content {
+  background-attachment: fixed;
+}
+
+/* Cards and panels: a light edge and a soft lift. :where() keeps this rule
+   weak, so a card's own hover, focus and selected styles still win. */
+html[data-glass="on"] :where(
+  .account-card,
+  .admin-stat,
+  .auth-card,
+  .ayah-block--single,
+  .ayah-reading-item,
+  .card,
+  .challenge-card,
+  .challenge-consistency,
+  .challenge-empty-state,
+  .container1,
+  .error-card,
+  .friend-challenge-card,
+  .friend-challenge-empty,
+  .friend-empty,
+  .friend-picker,
+  .friend-result-list,
+  .friend-row,
+  .friend-suggestion,
+  .friends-card,
+  .gate-notice,
+  .leaderboard,
+  .masjid-card,
+  .masjid-radii,
+  .notif-empty,
+  .notif-item,
+  .post-card,
+  .post-share,
+  .prayer-card,
+  .profile-blocked-panel,
+  .profile-header,
+  .quran-challenge-item,
+  .salah-status,
+  .settings-panel,
+  .stats-challenge-card,
+  .stats-tile,
+  .surah-audio-card,
+  .surah-card,
+  .timings-empty
+) {
+  border-color: var(--glass-line);
+  box-shadow: var(--glass-shadow), var(--glass-shine);
+}
+
+/* Anything that floats over other content: nearly opaque, and blurred behind,
+   so words underneath never show through the words on top. */
+html[data-glass="on"] :where(
+  .app-date-menu,
+  .app-select-menu,
+  .confirm-card,
+  .custom-dropdown-menu,
+  .dropdown-search-custom,
+  .header-account-menu,
+  .location-picker-panel,
+  .masjid-map-wait,
+  .nav-tooltip,
+  .otb-card,
+  .post-more-menu,
+  .stats-module-filter-menu,
+  .surah-dropdown,
+  .surah-sticky-bar
+) {
+  background: var(--glass-float);
+  border-color: var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-float-blur);
+  backdrop-filter: var(--glass-float-blur);
+}
+
+/* The lists a browser draws for a <select> cannot be translucent. */
+html[data-glass="on"] select option { background: var(--glass-solid); }
+
+/* The desktop sidebar: a soft sheen and a light edge, so it sits like a pane
+   beside the page. On phones the same element is the top bar, which is
+   already frosted through --chrome-glass above. */
+@media (min-width: 992px) {
+  html[data-glass="on"] .sidebar {
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 38%),
+      var(--color-sidebar);
+    border-right-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 18px 0 44px -30px rgb(var(--accent-chrome-rgb) / 0.7);
+  }
+
+  html[data-glass="on"] .nav-link.active {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* Someone who has asked their device for less transparency gets the look
+   without the blur, on surfaces solid enough to read. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-glass="on"] {
+    --glass-float: var(--glass-solid);
+    --glass-float-blur: none;
+    --chrome-blur: none;
+    --chrome-glass: rgb(var(--accent-chrome-rgb) / 0.97);
+  }
+}
+
+/* ---- Settings: the Glass Effect switch ---- */
+.glass-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0 1.25rem;
+  cursor: pointer;
+}
+
+.glass-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.glass-switch-track {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--color-border);
+  transition: background var(--transition);
+}
+
+.glass-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform var(--transition);
+}
+
+.glass-switch input:checked + .glass-switch-track { background: var(--accent-fill-1); }
+.glass-switch input:checked + .glass-switch-track .glass-switch-thumb { transform: translateX(20px); }
+
+.glass-switch input:focus-visible + .glass-switch-track {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.glass-switch-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-switch-track,
+  .glass-switch-thumb { transition: none; }
+}

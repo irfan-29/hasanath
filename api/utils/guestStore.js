@@ -161,6 +161,8 @@ function sanitize(raw) {
       // bounded only (it is translated to a known stack on the client), while
       // the two text scales are clamped so a hand-edited cookie cannot shrink
       // or blow up the app's type.
+      // The glass look: stored only when on, so the cookie stays small.
+      glass: s.glass === true ? true : undefined,
       appFont: s.appFont ? String(s.appFont).slice(0, 24) : undefined,
       appFontSize: Number.isFinite(Number(s.appFontSize))
         ? Math.min(150, Math.max(80, Math.round(Number(s.appFontSize))))

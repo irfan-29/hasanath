@@ -98,6 +98,9 @@ const settingsSchema = new mongoose.Schema({
     // never as a colour, so the palette lives in the stylesheet and a future
     // tweak reaches every account that picked it.
     accent: { type: String, default: "green" },
+    // The frosted "glass" look for cards and bars (Settings > Appearance).
+    // Off unless the person turns it on: it can be slower on older phones.
+    glass: { type: Boolean, default: false },
     // Interface typography (App Font / App Text Size / Quran Text Size).
     // Explicit so Mongoose strict mode does not silently discard the fields
     // on user.settings writes the way it does unknown keys.

@@ -15,6 +15,7 @@ import useShareHandler from './hooks/useShareHandler';
 import { api, banners as bannersApi } from './services/api';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
+import { applyGlass } from './services/glass';
 import QuranPage from './pages/QuranPage';
 import HadithPage from './pages/HadithPage';
 import HadithBookPage from './pages/HadithBookPage';
@@ -181,6 +182,22 @@ function Shell() {
     if (metaAccent) applyAccent(metaAccent);
   }, [metaAccent]);
 
+  // The glass look: switch it and remember it for the next first paint, the
+  // same contract setAccent has.
+  const setGlass = useCallback((on) => {
+    const next = applyGlass(on === true);
+    setMeta((current) => {
+      if (!current || current.glass === next) return current;
+      return { ...current, glass: next };
+    });
+    return next;
+  }, []);
+
+  const metaGlass = meta ? meta.glass === true : null;
+  useEffect(() => {
+    if (metaGlass !== null) applyGlass(metaGlass);
+  }, [metaGlass]);
+
   // Apply the three reader-typography settings and mirror them into storage
   // for the pre-paint script, the same contract setTheme has. The applier
   // lives in services/typography.js so the Settings page can reuse it for
@@ -216,12 +233,13 @@ function Shell() {
     setTheme,
     accent: meta ? meta.accent : null,
     setAccent,
+    setGlass,
     // Sticky bars and the next unacknowledged one-time popup, delivered with
     // the boot payload. The banner component owns their presentation.
     banners: meta && meta.banners ? meta.banners : { sticky: [], otb: null },
     dismissOtb,
     refresh,
-  }), [meta, setTheme, setAccent, dismissOtb, refresh]);
+  }), [meta, setTheme, setAccent, setGlass, dismissOtb, refresh]);
 
   // Auth routes render their own standalone cards and do not need the shell's
   // metadata (or its navbar). They do still get the theme, because setTheme

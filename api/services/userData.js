@@ -44,6 +44,7 @@ const SETTINGS_FIELDS = [
   "primaryTranslation",
   "theme",
   "accent",
+  "glass",
   "audioProgress",
   // Interface typography: the app-wide font family plus a scale for regular
   // (Latin and translated) text and a separate scale for the Arabic mushaf
@@ -78,6 +79,7 @@ function defaults() {
     favoriteFont: "QPC-Hafs",
     theme: "light",
     accent: "green",
+    glass: false,
     favoriteEdition: [DEFAULT_EDITION],
     primaryTranslation: DEFAULT_EDITION,
     appFont: "default",
@@ -119,6 +121,10 @@ async function updateSettings(req, patch) {
   // account pointing at a palette that does not exist.
   if (clean.accent !== undefined && !ACCENT_IDS.includes(String(clean.accent))) {
     delete clean.accent;
+  }
+  // The glass look is a plain on/off. Anything that is not clearly "on" is off.
+  if (clean.glass !== undefined) {
+    clean.glass = clean.glass === true || clean.glass === "true" || clean.glass === "on";
   }
 
   // Prayer-time settings. Coordinates are what the times are computed from, so

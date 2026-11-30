@@ -1356,6 +1356,9 @@ app.get("/api/app/meta", async function(req, res){
         // Accent palette id. The shell writes it to <html data-accent>; an
         // unknown/absent value is the stylesheet's default teal.
         accent: settings.accent || "green",
+        // The frosted glass look, on or off. The shell writes it to
+        // <html data-glass>; absent or false is the app's usual solid look.
+        glass: settings.glass === true,
         defaultHome,
         homePath: HOME_PATHS[defaultHome] || "/quran",
         // Interface typography, mirrored into localStorage by the shell so the

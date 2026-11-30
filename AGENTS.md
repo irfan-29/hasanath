@@ -70,7 +70,16 @@ The emails that exist today: the sign-up code and the password-reset code
 - **Anything that moves must stand still** for readers who ask for less
   motion (`prefers-reduced-motion`), and must not be the only way to learn
   something.
-- **Check both themes and a phone width** before calling a screen done.
+- **Check both themes, glass on and off, and a phone width** before calling a
+  screen done.
+- **Surfaces take their fill from the shared variables.** A card, panel, menu
+  or control gets its background from `--color-surface`,
+  `--color-surface-elevated` or `--color-surface-tint`, never from a
+  hard-coded colour such as `#fff`. That is what lets the optional glass look
+  (Settings > Glass Effect) reach it. Anything that floats over other content
+  (a menu, a dialog, a sticky bar) is also added to the "floats" list in the
+  Glass section at the end of `public/css/styles.css`, so it is blurred
+  behind and stays readable.
 
 ## Styles
 
