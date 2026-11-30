@@ -236,8 +236,8 @@ feature from the code afterwards: delete the files above, the routes, the
   limit on the form; the documents ask anyone under 18 to use the app with a
   parent's or guardian's permission.
 - The complaints contact named in the documents is `support@hasanath.app`,
-  with an acknowledgement within 24 hours and a resolution within 15 days.
-  That promise needs someone reading the inbox daily.
+  with a reply promised within 7 days. That promise needs someone reading
+  the inbox at least weekly.
 - They were drafted with care but not by a lawyer. Have them reviewed.
 
 ## Masjids Nearby

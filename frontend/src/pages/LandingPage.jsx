@@ -15,8 +15,11 @@ const FALLBACK_AYAH = {
   surahName: "Ar-Ra'd",
   surahNameArabic: 'الرعد',
   arabicText: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-  translationText: 'Verily, in the remembrance of Allah do hearts find rest.',
-  translationLabel: 'Sahih International',
+  // The words and the name are those of the translation the app opens with
+  // (Abdullah Yusuf Ali, DEFAULT_EDITION in api/services/userData.js). A page
+  // must not name a translation the app does not offer.
+  translationText: 'For without doubt in the remembrance of Allah do hearts find satisfaction.',
+  translationLabel: 'English - Abdullah Yusuf Ali',
 };
 
 // The signed APK ships in public/android/ and the file name carries its
@@ -271,6 +274,26 @@ function ToolArt({ kind }) {
   );
 }
 
+// The three things that make Hasanath what it is. Each is a plain fact about
+// the app today, said once, without superlatives.
+const PROMISES = [
+  {
+    icon: 'check_circle',
+    title: 'Free to use',
+    body: 'Every part of Hasanath is free. There is nothing to buy, and nothing is held back behind a payment.',
+  },
+  {
+    icon: 'block',
+    title: 'No ads',
+    body: 'No advertisements and no tracking. Your worship is not something to sell around.',
+  },
+  {
+    icon: 'lock',
+    title: 'No outside funding',
+    body: 'Hasanath is built and paid for by its developer. No investors and no sponsors decide what it becomes.',
+  },
+];
+
 const STEPS = [
   {
     icon: 'person_add',
@@ -493,14 +516,14 @@ function QuranPreview() {
           <span className="landing-preview-kicker">Qur’an</span>
           <h3>Ar-Ra’d · 13:28</h3>
         </div>
-        <span className="landing-badge">Sahih International</span>
+        <span className="landing-badge">Abdullah Yusuf Ali</span>
       </div>
       <p className="landing-preview-arabic">
         {PREVIEW_AYAH.map((word, index) => (
           <span key={word} className="landing-ayah-word" style={{ '--word': index }}>{word}{' '}</span>
         ))}
       </p>
-      <p className="landing-preview-translation">Verily, in the remembrance of Allah do hearts find rest.</p>
+      <p className="landing-preview-translation">For without doubt in the remembrance of Allah do hearts find satisfaction.</p>
       <div className="landing-preview-audio">
         <button
           type="button"
@@ -1186,20 +1209,37 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <section className="landing-section landing-section--tight" aria-label="Hasanath at a glance">
-          <div className="landing-inner landing-stats landing-reveal">
-            <div className="landing-stat">
-              <strong className="landing-stat-value">5</strong>
-              <span className="landing-stat-label">daily prayers</span>
+        {/* What Hasanath is, and is not, paid for by. These three are the
+            reason someone can trust an app with their worship, so they get a
+            section of their own near the top, and it closes with the only
+            thing asked in return. */}
+        <section className="landing-section landing-section--tight" aria-labelledby="promise-title">
+          <div className="landing-inner">
+            <div className="landing-section-head landing-reveal">
+              <p className="landing-kicker">Our promise</p>
+              <h2 id="promise-title" className="landing-section-title">
+                Free. No ads. No outside funding.
+              </h2>
             </div>
-            <div className="landing-stat">
-              <strong className="landing-stat-value">114</strong>
-              <span className="landing-stat-label">surahs to read</span>
+            <div className="landing-promise-grid">
+              {PROMISES.map((item, index) => (
+                <div
+                  className="landing-promise landing-reveal"
+                  key={item.title}
+                  style={{ '--step-delay': `${index * 0.08}s` }}
+                >
+                  <span className="landing-promise-icon material-symbols-rounded" aria-hidden="true">{item.icon}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </div>
+              ))}
             </div>
-            <div className="landing-stat">
-              <strong className="landing-stat-value">0</strong>
-              <span className="landing-stat-label">ads or distractions</span>
-            </div>
+            <p className="landing-dua landing-reveal">
+              <span className="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>
+              <span>
+                If Hasanath benefits you, all we ask is that you <strong>include us in your duas</strong>.
+              </span>
+            </p>
           </div>
         </section>
 

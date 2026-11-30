@@ -17504,3 +17504,116 @@ html[data-glass="on"] select option { background: var(--glass-solid); }
   .glass-switch-track,
   .glass-switch-thumb { transition: none; }
 }
+
+/* ==== Landing page: a glass finish, and the promise section ================
+   The landing page has its own design and does not follow the app's Glass
+   Effect setting; this gives it the same finish all the time. Its cards were
+   already translucent. Here the colour behind them is made richer so that
+   shows, every card gets a light edge and a faint shine along its top, and
+   the cards that were solid join in. */
+.landing {
+  --landing-card: rgba(255, 255, 255, 0.6);
+  --landing-glass-line: rgba(255, 255, 255, 0.8);
+  --landing-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --landing-glass-blur: blur(18px) saturate(165%);
+}
+
+[data-theme="dark"] .landing {
+  --landing-card: rgba(17, 26, 43, 0.58);
+  --landing-glass-line: rgba(255, 255, 255, 0.12);
+  --landing-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* The colour behind the glass: the accent, a cool blue and a warm amber. */
+.landing-orb--one { background: radial-gradient(circle, rgb(var(--accent-rgb) / 0.3), transparent 64%); }
+.landing-orb--two { background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 64%); }
+.landing-orb--three { background: radial-gradient(circle, rgba(245, 158, 11, 0.17), transparent 66%); }
+
+.landing-card,
+.landing-preview,
+.landing-tool,
+.landing-step,
+.landing-promise {
+  border-color: var(--landing-glass-line);
+  background: var(--landing-card);
+  box-shadow: var(--landing-shadow), var(--landing-glass-shine);
+  -webkit-backdrop-filter: var(--landing-glass-blur);
+  backdrop-filter: var(--landing-glass-blur);
+}
+
+.landing-nav.is-scrolled {
+  border-bottom-color: var(--landing-glass-line);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+/* ---- The promise: free, no ads, no outside funding ---- */
+.landing-promise-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-top: 2rem;
+}
+
+.landing-promise {
+  padding: 1.5rem 1.4rem 1.6rem;
+  border: 1px solid var(--landing-glass-line);
+  border-radius: var(--landing-radius);
+  text-align: left;
+}
+
+.landing-promise-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent-fill-1), var(--accent-fill-bright));
+  color: #fff;
+  font-size: 1.5rem;
+  box-shadow: 0 12px 22px -14px rgb(var(--accent-rgb) / 0.9);
+}
+
+.landing-promise h3 {
+  margin: 1rem 0 0.4rem;
+  color: var(--landing-ink);
+  font-size: 1.2rem;
+}
+
+.landing-promise p {
+  margin: 0;
+  color: var(--landing-body);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+/* The one thing asked in return. */
+.landing-dua {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  max-width: 640px;
+  margin: 1.6rem auto 0;
+  padding: 0.9rem 1.3rem;
+  border: 1px solid var(--landing-glass-line);
+  border-radius: 999px;
+  background: var(--landing-gold-soft);
+  color: var(--landing-ink);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.landing-dua .material-symbols-rounded {
+  flex: 0 0 auto;
+  color: var(--landing-gold);
+  font-size: 1.5rem;
+}
+
+.landing-dua strong { font-weight: 800; }
+
+@media (max-width: 780px) {
+  .landing-promise-grid { grid-template-columns: minmax(0, 1fr); }
+  .landing-dua { border-radius: 20px; }
+}

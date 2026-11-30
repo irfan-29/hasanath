@@ -13,7 +13,7 @@ import { SUPPORT_EMAIL } from '../utils/contact';
 // These were drafted with care but not by a lawyer. Have them read by someone
 // qualified before relying on them.
 
-const UPDATED = '29 November 2026';
+const UPDATED = '30 November 2026';
 const OPERATOR = 'Mohammed Irfan U';
 
 function Mail({ subject }) {
@@ -158,7 +158,7 @@ export function PrivacyPage() {
           <li><strong>See and correct</strong> your information in the app, on the Account and Settings pages.</li>
           <li><strong>Delete your account</strong> from the Account page. If you cannot sign in, write to <Mail subject="Delete my account" /> from the account’s email address and it will be deleted for you.</li>
           <li><strong>Turn features off</strong>: remove your location, disconnect Telegram, or switch off reminders in Settings.</li>
-          <li><strong>Ask a question or make a complaint</strong> by writing to <Mail subject="Privacy" />. You will receive an acknowledgement within 24 hours and a full response within 15 days.</li>
+          <li><strong>Ask a question or make a complaint</strong> by writing to <Mail subject="Privacy" />. You will receive a reply within 7 days.</li>
         </ul>
       </section>
 
@@ -280,8 +280,8 @@ export function TermsPage() {
         <h2>Complaints</h2>
         <p>
           To report content or conduct, use the report option on a post, or write to{' '}
-          <Mail subject="Complaint" />. Complaints are handled by {OPERATOR}. You will receive an
-          acknowledgement within 24 hours and a resolution within 15 days.
+          <Mail subject="Complaint" />. Complaints are handled by {OPERATOR}. You will receive a reply
+          within 7 days.
         </p>
       </section>
 
