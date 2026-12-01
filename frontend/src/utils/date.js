@@ -10,3 +10,11 @@ export function localDateKey(date = new Date()) {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+// The day `days` away from a YYYY-MM-DD key, in local time. Month and year
+// rollovers are left to the Date constructor, and stepping by calendar parts
+// keeps the date stable across daylight-saving changes.
+export function shiftDateKey(key, days) {
+  const [year, month, day] = String(key).split('-').map(Number);
+  return localDateKey(new Date(year, month - 1, day + days));
+}

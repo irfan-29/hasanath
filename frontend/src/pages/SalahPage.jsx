@@ -6,7 +6,7 @@ import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
-import { localDateKey } from '../utils/date';
+import { localDateKey, shiftDateKey } from '../utils/date';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 
@@ -180,38 +180,53 @@ export default function SalahPage() {
 
   return (
     <>
-      <div className="page-header page-header-with-action">
-        <div>
-          <h1>Salah Tracker</h1>
-          <p>Log and review your daily prayers</p>
-        </div>
-        {isLoggedIn && <Link className="btn btn-outline btn-stats-desktop" to="/stats">View detailed stats</Link>}
+      <div className="page-header">
+        <h1>Salah Tracker</h1>
+        <p>Log and review your daily prayers</p>
       </div>
 
       {isLoggedIn && (
         <div className="container1 salah-overview is-flat">
           <div className="salah-overview-head">
             {/*
-              The date itself is the selector: clicking the day label (the
-              arrow marks it as changeable) opens the app's own calendar and
-              loads whichever day is picked - the same selection the old
-              history card offered, without the duplicate card.
+              The date is the selector, centred between the two arrows: the
+              arrows step one day at a time, and the date itself still opens
+              the app's own calendar for a jump to any day. The stats line sits
+              below, so the day stays the one thing in the middle of the card.
             */}
             <div className="salah-overview-day">
               <span className="salah-overview-kicker">Selected day</span>
-              <div className="salah-overview-day-row">
+              <div className="day-nav">
+                <button
+                  type="button"
+                  className="day-nav-arrow"
+                  aria-label="Previous day"
+                  onClick={() => setFindDate(shiftDateKey(findDate, -1))}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                </button>
                 <DateField
                   id="selected-day"
                   className="salah-day-picker"
-                  triggerIcon="expand_more"
+                  triggerIcon={null}
                   valueLabel={history.loading ? 'Loading…' : (history.label || 'Choose a date')}
                   value={findDate}
                   onChange={setFindDate}
                 />
-                {isLoggedIn && <Link className="btn btn-outline btn-sm btn-stats-mobile" to="/stats">View stats</Link>}
+                <button
+                  type="button"
+                  className="day-nav-arrow"
+                  aria-label="Next day"
+                  onClick={() => setFindDate(shiftDateKey(findDate, 1))}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                </button>
               </div>
             </div>
-            <span className="salah-overview-badge">{loggedCount} of 5 logged</span>
+            <div className="salah-overview-meta">
+              <span className="salah-overview-badge">{loggedCount} of 5 logged</span>
+              <Link className="btn btn-outline btn-sm" to="/stats">View stats</Link>
+            </div>
           </div>
 
           {error && (

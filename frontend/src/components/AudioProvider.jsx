@@ -224,6 +224,41 @@ export function AudioProvider({ children }) {
     }
   }, [audio]);
 
+  // Switching reciter replaces the recitation itself, not just its label: the
+  // same surah is fetched from the chosen reciter and starts again at the
+  // beginning. A reciter's audio is a different recording, so the old position
+  // means nothing in the new one. Playback resumes only if it was running.
+  const changeReciter = useCallback(async (reciterId) => {
+    if (!audio || !track || !reciterId) return;
+    if (String(reciterId) === String(track.reciterId || '')) return;
+    const wasPlaying = !audio.paused;
+    try {
+      const next = await quran.audio(track.surahNo, reciterId);
+      dismissing.current = false;
+      setTrack({
+        url: next.url,
+        surahNo: Number(next.surahNo),
+        surahName: next.surahName,
+        reciterName: next.reciter,
+        reciterId: next.reciterId,
+        startAt: 0,
+      });
+      audio.defaultPlaybackRate = rateRef.current;
+      audio.playbackRate = rateRef.current;
+      audio.src = next.url;
+      audio.currentTime = 0;
+      setPosition(0);
+      setDuration(0);
+      if (wasPlaying) await audio.play().catch(() => {});
+      else audio.load();
+      // Remembered for the next surah and the next visit, the same way the
+      // Audio tab's picker used to save it.
+      quran.saveReciter(reciterId).catch(() => {});
+    } catch (err) {
+      // A switch that fails leaves the current recitation untouched.
+    }
+  }, [audio, track]);
+
   const seek = useCallback((fraction) => {
     if (!audio || !isFinite(audio.duration) || audio.duration <= 0) return;
     const clamped = Math.min(1, Math.max(0, Number(fraction) || 0));
@@ -494,14 +529,14 @@ export function AudioProvider({ children }) {
 
   const value = useMemo(() => ({
     track, playing, position, duration,
-    play, load, toggle, pause, seek, close, savePosition, skip,
+    play, load, toggle, pause, seek, close, savePosition, skip, changeReciter,
     loop, loopsLeft, cycleLoop, setLoopCount,
     rate, changeRate,
     sleepMode, sleepRemaining, chooseSleep, clearSleep,
     hasTrack: Boolean(track),
     canSkipBack: Boolean(track) && Number(track.surahNo) > 1,
     canSkipForward: Boolean(track) && Number(track.surahNo) < 114,
-  }), [track, playing, position, duration, play, load, toggle, pause, seek, close, savePosition, skip, loop, loopsLeft, cycleLoop, setLoopCount, rate, changeRate, sleepMode, sleepRemaining, chooseSleep, clearSleep]);
+  }), [track, playing, position, duration, play, load, toggle, pause, seek, close, savePosition, skip, changeReciter, loop, loopsLeft, cycleLoop, setLoopCount, rate, changeRate, sleepMode, sleepRemaining, chooseSleep, clearSleep]);
 
   return <AudioContext.Provider value={value}>{children}</AudioContext.Provider>;
 }

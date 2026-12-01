@@ -271,6 +271,15 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
 
         {mode === 'register' && (
           <form onSubmit={submitRegister} className="auth-form">
+            {/* Stated before the fields, so nobody fills the form without
+                knowing the app is still before its public release. */}
+            <div className="auth-early" role="note">
+              <span className="material-symbols-rounded" aria-hidden="true">info</span>
+              <p>
+                <strong>Early access.</strong> Hasanath is not officially released yet.
+                New accounts may be limited while we finish it.
+              </p>
+            </div>
             <div className="form-floating">
               <input className="form-control" type="email" id="email" name="email" required
                      autoComplete="email" placeholder="you@example.com"

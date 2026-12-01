@@ -48,6 +48,8 @@ export default function DateField({
   // Icon-only trigger: renders just the glyph (e.g. beside a heading the
   // user already captions, like the Salah day selector's drop arrow).
   iconOnly = false,
+  // Pass null to show the date label alone (the Salah day selector puts its
+  // own previous/next arrows either side instead of a calendar mark).
   triggerIcon = 'calendar_month',
   // Overrides the formatted date shown in the trigger (e.g. when the trigger
   // should read exactly like a page label).
@@ -202,7 +204,7 @@ export default function DateField({
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
         aria-labelledby={label ? `${labelId} ${fieldId}-value` : undefined}
-        aria-label={!label ? 'Select date' : undefined}
+        aria-label={!label && iconOnly ? 'Select date' : undefined}
         onClick={() => {
           if (open) {
             setOpen(false);
@@ -219,7 +221,9 @@ export default function DateField({
         ) : (
           <>
             <span className="app-field-value" id={`${fieldId}-value`}>{valueLabel !== undefined ? valueLabel : displayDate(value)}</span>
-            <span className="app-field-icon material-symbols-rounded" aria-hidden="true">{triggerIcon}</span>
+            {triggerIcon && (
+              <span className="app-field-icon material-symbols-rounded" aria-hidden="true">{triggerIcon}</span>
+            )}
           </>
         )}
       </button>

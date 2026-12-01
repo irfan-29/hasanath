@@ -5,6 +5,7 @@ import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
 import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
+import { shiftDateKey } from '../utils/date';
 
 export default function SalahTimingsPage() {
   const toast = useToast();
@@ -101,6 +102,13 @@ export default function SalahTimingsPage() {
     load(value);
   }
 
+  // The same day-by-day move as the Salah tracker. The key is a local
+  // calendar date, so stepping never drifts at a daylight-saving change.
+  function stepDate(days) {
+    if (!dateKey) return;
+    changeDate(shiftDateKey(dateKey, days));
+  }
+
   const details = view.details;
 
   return (
@@ -111,23 +119,43 @@ export default function SalahTimingsPage() {
 
       {/*
         Date, place and the two calculation choices are one context block for
-        the times below. The place is the selector the same way the day is on
-        the Salah tracker: heading size with a trailing arrow, no field chrome,
-        everything on the cards' centre line.
+        the times below. The day and the place are selectors the same way they
+        are on the Salah tracker: heading size with no field chrome, and the
+        date centred between its arrows, all on the cards' centre line.
       */}
       <div className="timings-context">
         {/* Without a place there is no day to name yet, so the date heading and
             its Hijri line stay out of the way until one is picked. */}
         {!view.needsLocation && (
           <div className="prayer-meta">
-            <DateField
-              id="timings-date"
-              className="timings-date-picker"
-              triggerIcon="expand_more"
-              value={dateKey}
-              valueLabel={view.loading && !details ? 'Loading…' : (details ? details.date : 'Choose a date')}
-              onChange={changeDate}
-            />
+            <div className="day-nav">
+              <button
+                type="button"
+                className="day-nav-arrow"
+                aria-label="Previous day"
+                disabled={!dateKey}
+                onClick={() => stepDate(-1)}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+              </button>
+              <DateField
+                id="timings-date"
+                className="timings-date-picker"
+                triggerIcon={null}
+                value={dateKey}
+                valueLabel={view.loading && !details ? 'Loading…' : (details ? details.date : 'Choose a date')}
+                onChange={changeDate}
+              />
+              <button
+                type="button"
+                className="day-nav-arrow"
+                aria-label="Next day"
+                disabled={!dateKey}
+                onClick={() => stepDate(1)}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
             {details && <p>{details.hijriDate}</p>}
           </div>
         )}

@@ -20,7 +20,6 @@ export default function QuranPage() {
     const hash = (window.location.hash || '').replace('#', '');
     return TABS.some((t) => t.id === hash) ? hash : 'read';
   });
-  const [reciter, setReciter] = useState('1');
   const { favourites, toggleFavourite, isFavourite, reload } = useFavourites();
   const audio = useAudio();
 
@@ -30,7 +29,6 @@ export default function QuranPage() {
       .then((payload) => {
         if (cancelled) return;
         setData(payload);
-        setReciter(payload.activeReciter || '1');
       })
       .catch((err) => { if (!cancelled) setError(err.message || 'Could not load the Quran index.'); });
     return () => { cancelled = true; };
@@ -51,19 +49,12 @@ export default function QuranPage() {
     return <Loader variant="page" label="Loading Quran" />;
   }
 
-  async function handleReciterChange(next) {
-    setReciter(next);
-    try {
-      await quran.saveReciter(next);
-    } catch (err) {
-      // Non-fatal: the selection still applies to this session, it just will
-      // not be remembered next time.
-    }
-  }
-
   async function handlePlaySurah(surahNo) {
     try {
-      const track = await quran.audio(surahNo, reciter);
+      // No reciter argument: the server answers with the saved preference, so
+      // a voice chosen from the player's own picker applies to every surah
+      // started from here too.
+      const track = await quran.audio(surahNo);
       audio.play({
         url: track.url,
         surahNo: track.surahNo,
@@ -123,9 +114,6 @@ export default function QuranPage() {
       {tab === 'audio' && (
         <AudioTab
           surahs={data.surahs}
-          reciters={data.reciters}
-          reciter={reciter}
-          onReciterChange={handleReciterChange}
           onPlaySurah={handlePlaySurah}
         />
       )}

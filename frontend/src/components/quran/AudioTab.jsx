@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import FormSelect from '../FormSelect';
 
 // Class names mirror views/quran-audio.ejs.
-export default function AudioTab({ surahs, reciters, reciter, onReciterChange, onPlaySurah }) {
+//
+// The reciter is no longer chosen here: the player's own reciter button is the
+// one place to change voice, and it applies to every surah started from this
+// list because the server answers with the saved preference.
+export default function AudioTab({ surahs, onPlaySurah }) {
   const [term, setTerm] = useState('');
-  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(null);
   const [status, setStatus] = useState('');
 
@@ -28,26 +30,6 @@ export default function AudioTab({ surahs, reciters, reciter, onReciterChange, o
 
   return (
     <div className="quran-tab-panel" data-tab-panel="audio">
-      <div className="container1">
-        <div className="card-header"><h3>Reciter</h3></div>
-        <div className="reciter-row">
-          <FormSelect
-            id="reciterSelect"
-            label="Reciter"
-            value={reciter}
-            disabled={saving}
-            options={reciters.map((r) => ({ value: r.id, label: r.name }))}
-            onChange={async (nextReciter) => {
-              setSaving(true);
-              try { await onReciterChange(nextReciter); setStatus('Saved.'); }
-              catch (err) { setStatus('Could not save.'); }
-              finally { setSaving(false); }
-            }}
-          />
-        </div>
-        {status && <p className="tg-hint">{status}</p>}
-      </div>
-
       <div className="container1 is-flat">
         <div className="card-header">
           <h3>Play</h3>
@@ -82,6 +64,7 @@ export default function AudioTab({ surahs, reciters, reciter, onReciterChange, o
           })}
         </div>
         {filtered.length === 0 && <p className="post-empty">No surah matches “{term}”.</p>}
+        {status && <p className="tg-hint">{status}</p>}
       </div>
     </div>
   );

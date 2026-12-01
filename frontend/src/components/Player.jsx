@@ -21,10 +21,11 @@ function formatRemaining(ms) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const MENU_WIDTH = 200;
-// Six rows plus the header, used for the flip-above check. The speed list has
-// the same row count, so one height serves both menus.
-const MENU_HEIGHT = 296;
+const MENU_SIZE = {
+  speed: { width: 200, height: 296 },
+  sleep: { width: 200, height: 296 },
+  reciter: { width: 260, height: 300 },
+};
 
 // Same class names and structure as the old audio bar, so the stylesheet
 // renders it identically. The difference is where it lives: here it is mounted
@@ -32,7 +33,7 @@ const MENU_HEIGHT = 296;
 export default function Player() {
   const { track, playing, position, duration, toggle, seek, close, load, hasTrack,
           skip, canSkipBack, canSkipForward, loop, loopsLeft, cycleLoop,
-          rate, changeRate, sleepMode, sleepRemaining, chooseSleep } = useAudio();
+          rate, changeRate, sleepMode, sleepRemaining, chooseSleep, changeReciter } = useAudio();
   const [restored, setRestored] = useState(false);
   const [scrubPct, setScrubPct] = useState(null);
   const trackRef = useRef(null);
@@ -40,16 +41,30 @@ export default function Player() {
   const dragging = useRef(false);
 
   // --- Popover menus ---------------------------------------------------------
-  // Speed and sleep share one panel and one set of placement rules; `menu`
-  // says which button owns it. Positioning is measured from that button, so
-  // the panel opens upward from the dock as it always has.
+  // Speed, sleep and the reciter picker share one panel and one set of
+  // placement rules; `menu` says which button owns it. Positioning is measured
+  // from that button, so the panel opens upward from the dock as it always has.
   const [menu, setMenu] = useState(null);
   const [menuPos, setMenuPos] = useState(null);
   const sleepBtnRef = useRef(null);
   const speedBtnRef = useRef(null);
+  const reciterBtnRef = useRef(null);
   const menuRef = useRef(null);
 
-  const toggleMenu = (name) => setMenu((open) => (open === name ? null : name));
+  // The reciter list is fetched the first time the picker opens, not with the
+  // dock: most listeners never change voice, and the list lives upstream.
+  const [reciters, setReciters] = useState(null);
+  const [recitersError, setRecitersError] = useState(false);
+
+  const toggleMenu = (name) => {
+    setMenu((open) => (open === name ? null : name));
+    if (name === 'reciter' && !reciters) {
+      setRecitersError(false);
+      quran.reciters()
+        .then((data) => setReciters(data.reciters || []))
+        .catch(() => setRecitersError(true));
+    }
+  };
 
   // Outside pointer (or Escape) closes the panel: the same contract the
   // app-wide FormSelect listbox follows.
@@ -58,6 +73,7 @@ export default function Player() {
     const closeOnOutside = (event) => {
       if (!sleepBtnRef.current?.contains(event.target)
         && !speedBtnRef.current?.contains(event.target)
+        && !reciterBtnRef.current?.contains(event.target)
         && !menuRef.current?.contains(event.target)) {
         setMenu(null);
       }
@@ -78,17 +94,18 @@ export default function Player() {
   useEffect(() => {
     if (!menu) return undefined;
     const place = () => {
-      const anchor = (menu === 'speed' ? speedBtnRef : sleepBtnRef).current;
+      const anchor = (menu === 'speed' ? speedBtnRef : menu === 'sleep' ? sleepBtnRef : reciterBtnRef).current;
       const rect = anchor?.getBoundingClientRect();
       if (!rect) return;
       const gap = 8;
-      const width = Math.min(MENU_WIDTH, window.innerWidth - 16);
+      const size = MENU_SIZE[menu] || MENU_SIZE.speed;
+      const width = Math.min(size.width, window.innerWidth - 16);
       const right = Math.min(rect.right, window.innerWidth - 8);
       const left = Math.max(8, right - width);
       const below = window.innerHeight - rect.bottom - gap;
-      const openUp = below < MENU_HEIGHT && rect.top > MENU_HEIGHT;
+      const openUp = below < size.height && rect.top > size.height;
       setMenuPos({
-        top: openUp ? Math.max(8, rect.top - MENU_HEIGHT - gap) : rect.bottom + gap,
+        top: openUp ? Math.max(8, rect.top - size.height - gap) : rect.bottom + gap,
         left,
         width,
       });
@@ -203,8 +220,20 @@ export default function Player() {
             <div className="surah-title" title={`${track.surahNo}. ${track.surahName}`}>
               <span className="audio-track-title-text">{track.surahNo}. {track.surahName}</span>
             </div>
-            <div className="reciter-name" title={track.reciterName || 'Qur’an recitation'}>
-              {track.reciterName || 'Qur’an recitation'}
+            <div className="reciter-line">
+              <button
+                ref={reciterBtnRef}
+                type="button"
+                className="reciter-name"
+                aria-label={`Reciter: ${track.reciterName || 'Qur’an recitation'}. Change reciter`}
+                aria-haspopup="menu"
+                aria-expanded={menu === 'reciter'}
+                title="Change reciter"
+                onClick={() => toggleMenu('reciter')}
+              >
+                <span className="reciter-name-text">{track.reciterName || 'Qur’an recitation'}</span>
+                <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
+              </button>
             </div>
           </div>
         </div>
@@ -380,6 +409,50 @@ export default function Player() {
             >
               <span>{value}×{value === 1 ? ' (default)' : ''}</span>
               {rate === value
+                && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
+      {menu === 'reciter' && createPortal(
+        <div
+          ref={menuRef}
+          className="audio-menu audio-menu-reciter"
+          role="menu"
+          aria-label="Reciter"
+          style={menuStyle}
+        >
+          <div className="audio-menu-head">
+            <span className="material-symbols-rounded" aria-hidden="true">headphones</span>
+            Reciter
+          </div>
+          {!reciters && !recitersError && (
+            <p className="audio-menu-note">Loading reciters…</p>
+          )}
+          {recitersError && (
+            <p className="audio-menu-note">Could not load the reciters. Please try again.</p>
+          )}
+          {reciters && reciters.length === 0 && (
+            <p className="audio-menu-note">No reciters are available right now.</p>
+          )}
+          {(reciters || []).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={String(track.reciterId) === String(option.id)}
+              className={`audio-menu-option${String(track.reciterId) === String(option.id) ? ' is-selected' : ''}`}
+              onPointerEnter={(event) => event.currentTarget.classList.add('is-active')}
+              onPointerLeave={(event) => event.currentTarget.classList.remove('is-active')}
+              onClick={() => {
+                changeReciter(option.id);
+                setMenu(null);
+                reciterBtnRef.current?.focus();
+              }}
+            >
+              <span>{option.name}</span>
+              {String(track.reciterId) === String(option.id)
                 && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
             </button>
           ))}

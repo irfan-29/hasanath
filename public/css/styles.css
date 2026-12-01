@@ -184,7 +184,7 @@ html {
   --radius-full: 9999px;
 
   --sidebar-width: 280px;
-  --sidebar-collapsed: 104px;
+  --sidebar-collapsed: 84px;
   --header-height: 4.3rem;
   --transition: 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -575,7 +575,12 @@ a {
 .sidebar.collapsed .sidebar-header {
   padding: 0.9rem 0.5rem;
   gap: 0.25rem;
+  /* Centre the mark in the rail. The brand text still exists for the expanded
+     sidebar, so its gap is removed below rather than shifting the mark left. */
+  justify-content: center;
 }
+
+.sidebar.collapsed .header-logo { gap: 0; }
 
 .sidebar-header {
   display: flex;
@@ -721,6 +726,12 @@ a {
 
 .nav-list {
   list-style: none;
+  /* Bootstrap gives every ul a 2rem left padding and a bottom margin. The
+     reset is not enough (an element selector beats the universal one), and in
+     the collapsed rail those 2rem squeezed the labels into a narrow strip and
+     pushed everything off the rail's centre line. */
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -788,20 +799,43 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
+  gap: 0.25rem;
   padding: 0.5rem 0.25rem;
 }
 
 .sidebar.collapsed .nav-label {
   opacity: 1;
-  width: auto;
+  width: min-content;
   overflow: visible;
   max-width: 100%;
-  font-size: 0.55rem;
-  line-height: 1.1;
+  margin-inline: auto;
+  font-size: 0.6rem;
+  line-height: 1.15;
   text-align: center;
   white-space: normal;
+  /* One word per line. min-content is the width of the longest word, so a
+     two-word name ("Salah Tracker") stacks its words, while a single word
+     stays whole. Break inside a word only if it cannot fit the rail. */
   overflow-wrap: break-word;
+  hyphens: none;
+}
+
+/* The rail is tighter than the full sidebar, so the module items need more
+   air between them to read as separate buttons. */
+.sidebar.collapsed .nav-list {
+  gap: 0.45rem;
+}
+
+/* The scrollbar gutter would push everything off the rail's centre line, and
+   the narrower padding gives the labels the room their words need. */
+.sidebar.collapsed .sidebar-nav {
+  padding-inline: 0.4rem;
+  scrollbar-width: none;
+}
+
+.sidebar.collapsed .sidebar-nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .nav-item {
@@ -2638,11 +2672,54 @@ body:has(.sidebar.collapsed) .global-audio-bar {
 }
 
 .audio-bar-track-info .reciter-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: -0.2rem;
+  padding: 0.05rem 0.2rem;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font-family: var(--font-sans);
   font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--color-text-muted);
-  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* The name opens the reciter picker. It reads as the reciter line, not as a
+   button, until it is hovered or focused - then it takes the dock's quiet
+   ghost treatment, the same one the transport buttons use. */
+.audio-bar-track-info .reciter-name:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text);
+}
+
+.audio-bar-track-info .reciter-name:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.reciter-line {
+  display: flex;
+  min-width: 0;
+}
+
+.reciter-name-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reciter-name .material-symbols-rounded {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  opacity: 0.65;
 }
 
 .audio-transport {
@@ -2874,6 +2951,13 @@ hr {
     flex-direction: row;
     border-right: none;
     border-bottom: 1px solid var(--color-sidebar-border);
+  }
+
+  /* A rail collapsed on a wide screen must still fill the phone bar: the
+     collapsed width rule is more specific than the rule above, so it wins
+     unless it is cancelled here. */
+  .sidebar.collapsed {
+    width: 100%;
   }
 
   .sidebar-header {
@@ -3118,6 +3202,46 @@ hr {
 
 [data-theme="dark"] .auth-alert {
   color: #fca5a5;
+}
+
+/* The early-access notice on sign-up: a calm accent note, not an error. It
+   tells the reader before they fill the form that the app is still before its
+   public release and that new accounts are limited. */
+.auth-early {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0 0 1.15rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.18);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-glow);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.auth-early .material-symbols-rounded {
+  flex-shrink: 0;
+  color: var(--color-primary-dark);
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.auth-early p { margin: 0; }
+
+.auth-early strong {
+  color: var(--color-text);
+  font-weight: 800;
+}
+
+[data-theme="dark"] .auth-early {
+  border-color: rgb(var(--accent-rgb) / 0.25);
+}
+
+[data-theme="dark"] .auth-early .material-symbols-rounded {
+  color: var(--color-primary-light);
 }
 
 .auth-form .form-floating {
@@ -7626,6 +7750,8 @@ body {
 
 .audio-bar-track-info .surah-title { color: #f2fffb; }
 .audio-bar-track-info .reciter-name { color: rgba(167, 191, 185, 0.8); }
+.audio-bar-track-info .reciter-name:hover,
+.audio-bar-track-info .reciter-name:focus-visible { color: #f2fffb; }
 .audio-btn { color: rgba(237, 247, 243, 0.78); }
 .audio-btn:hover:not(:disabled) { background: rgb(var(--accent-rgb) / 0.14); color: var(--accent-brightest); }
 .audio-btn-play {
@@ -8754,32 +8880,68 @@ input[type="datetime-local"] { color-scheme: light; }
 
 .salah-overview-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.5rem;
   margin-bottom: 1.5rem;
 }
 
-.salah-overview-day-row {
+/* The day sits in the middle of the card: a small caption, then the two
+   arrows with the date between them. Both arrows are the same width, so the
+   date is the centre of the row rather than the space left over. The Salah
+   tracker and Salah timings share this navigation. */
+.salah-overview-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.day-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  width: 100%;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
-/* The compact "Stats" button only earns its place on a phone, where the
-   header action is hidden; on desktop the full "View detailed stats" link
-   stays in the page header. */
-.salah-overview-day-row .btn-stats-mobile {
-  display: none;
-  margin-left: auto;
+.day-nav-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
 }
 
-@media (max-width: 768px) {
-  .page-header .btn-stats-desktop { display: none; }
-  .salah-overview-day-row .btn-stats-mobile { display: inline-flex; }
+.day-nav-arrow .material-symbols-rounded { font-size: 1.4rem; }
+
+.day-nav-arrow:not(:disabled):hover {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+.day-nav-arrow:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.day-nav-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+[data-theme="dark"] .day-nav-arrow:not(:disabled):hover { color: var(--color-primary-light); }
+
+@media (prefers-reduced-motion: reduce) {
+  .day-nav-arrow { transition: none; }
 }
 
 .salah-overview-kicker {
@@ -8801,27 +8963,25 @@ input[type="datetime-local"] { color-scheme: light; }
   line-height: 1.15;
 }
 
-/* The date itself is the selector: the day label closes into a button that
-   opens the app's own calendar, and the trailing arrow only marks the label
-   as changeable. */
-.salah-overview-day { min-width: 0; flex: 1 1 auto; }
-
+/* The date itself is the selector: it opens the app's own calendar, so a jump
+   to any day stays possible while the arrows cover the usual day-by-day move. */
 .salah-overview-head .salah-day-picker {
   width: auto;
-  max-width: none;
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
 }
 
 .salah-overview-head .salah-day-picker .app-date-trigger {
   display: inline-flex;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
   width: auto;
+  max-width: 100%;
   min-height: 0;
-  padding: 0;
+  padding: 0.2rem 0.4rem;
   border: 0;
-  border-radius: 0;
+  border-radius: 8px;
   background: none;
   color: var(--color-text);
   font-family: inherit;
@@ -8829,7 +8989,7 @@ input[type="datetime-local"] { color-scheme: light; }
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.15;
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--transition);
@@ -8844,31 +9004,11 @@ input[type="datetime-local"] { color-scheme: light; }
   text-align: inherit;
 }
 
-/* Keep the arrow inline at the end of the label instead of pinned to the
-   field edge. */
-.salah-overview-head .salah-day-picker .app-date-trigger .app-field-icon {
-  position: static;
-  width: auto;
-  height: auto;
-  align-self: center;
-  font-size: 1.3rem;
-  color: var(--color-text-muted);
-  opacity: 0.75;
-  transform: none;
-  pointer-events: none;
-}
-
 .salah-overview-head .salah-day-picker .app-date-trigger:hover,
 .salah-overview-head .salah-day-picker .app-date-trigger:hover .app-field-value {
   color: var(--color-primary-dark);
 }
-.salah-overview-head .salah-day-picker .app-date-trigger:hover .app-field-icon {
-  color: var(--color-primary-dark);
-  opacity: 1;
-}
-.salah-overview-head .salah-day-picker .app-date-trigger[aria-expanded="true"] .app-field-icon {
-  color: var(--color-primary);
-}
+
 .salah-overview-head .salah-day-picker .app-date-trigger:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
@@ -8878,6 +9018,18 @@ input[type="datetime-local"] { color-scheme: light; }
 [data-theme="dark"] .salah-overview-head .salah-day-picker .app-date-trigger:hover,
 [data-theme="dark"] .salah-overview-head .salah-day-picker .app-date-trigger:hover .app-field-value {
   color: var(--color-primary-light);
+}
+
+/* The summary line under the day: the count on the left, the way to the
+   fuller picture on the right. */
+.salah-overview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border-light);
 }
 
 .salah-overview-badge {
@@ -9123,8 +9275,15 @@ input[type="datetime-local"] { color-scheme: light; }
 .salah-form-grid .form-floating { max-width: none; width: 100%; }
 
 @media (max-width: 768px) {
-  .salah-overview-head { flex-direction: column; }
-  .salah-overview-day { width: 100%; }
+  /* The arrows take width the date used to have. A little smaller, and free to
+     take a second line rather than clip the year off the longest date. */
+  .salah-overview-head .salah-day-picker .app-date-trigger { font-size: 1.12rem; }
+  .salah-overview-head .salah-day-picker .app-date-trigger .app-field-value {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    text-wrap: balance;
+  }
   .salah-overview-body { grid-template-columns: 1fr; gap: 1.25rem; }
   .salah-ring { width: 156px; height: 156px; }
   .salah-form-grid { grid-template-columns: 1fr; }
@@ -9845,6 +10004,10 @@ select.form-control option,
 }
 
 .audio-track-meta {
+  /* Take the info block's spare width instead of shrink-wrapping to the
+     title. Otherwise a long reciter name is clipped at the title's width and
+     the picker reads "Mishary Rashid Al Afa…" even on a wide dock. */
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
 }
@@ -10091,8 +10254,15 @@ select.form-control option,
 .audio-speed-btn.is-on { color: var(--accent-brightest); }
 
 .audio-speed-label {
+  /* Text, not an icon: flex-centre the digits and lift them by the one pixel
+     that the line box's descent leaves under the visible number, so "1x" sits
+     on the same centre line as the loop and transport glyphs beside it. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
   white-space: nowrap;
+  transform: translateY(-1px);
 }
 
 .audio-menu {
@@ -10169,6 +10339,28 @@ select.form-control option,
   color: var(--accent-bright);
 }
 
+/* Reciter names are longer than "1.5x"; let the panel grow and keep each row
+   on one line instead of wrapping into a ragged two-line menu. */
+.audio-menu-reciter {
+  max-height: min(340px, 70vh);
+  overflow-y: auto;
+}
+
+.audio-menu-reciter .audio-menu-option > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audio-menu-note {
+  margin: 0;
+  padding: 0.55rem 0.6rem 0.65rem;
+  color: rgba(237, 247, 243, 0.62);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 @keyframes audio-menu-in {
   from { opacity: 0; transform: translateY(6px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -10238,6 +10430,9 @@ body:has(.global-audio-bar) .main-content {
        so `justify-self: end` can actually reach the dock's right edge. */
     justify-self: stretch;
     gap: 0.4rem;
+    /* The reciter line above is a picker now (taller than plain text); a little
+       extra air keeps this row from reading as part of the title block. */
+    margin-top: 0.2rem;
   }
 
   .audio-bar-actions .audio-transport {
@@ -11554,11 +11749,11 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
 }
 
 /* The date is a selector too: the heading text opens the app's own calendar,
-   with the same stripped chrome and trailing arrow as the location below it.
-   The day is a request parameter only - nothing is stored. */
+   with the same stripped chrome as the location below it. The day is a
+   request parameter only - nothing is stored. */
 .timings-context .timings-date-picker {
   width: auto;
-  max-width: none;
+  max-width: 100%;
   margin: 0;
   /* .app-field is left-aligned for form rows; here the inline trigger has to
      centre inside the wrapper, whose width follows the Hijri line below. */
@@ -11566,15 +11761,15 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
 }
 
 .timings-context .timings-date-picker .app-date-trigger {
-  position: relative;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
   width: auto;
+  max-width: 100%;
   min-height: 0;
-  padding: 0;
+  padding: 0.2rem 0.4rem;
   border: 0;
-  border-radius: 0;
+  border-radius: 8px;
   background: none;
   color: var(--color-text);
   font-family: inherit;
@@ -11582,7 +11777,7 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.15;
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--transition);
@@ -11597,37 +11792,9 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
   text-align: inherit;
 }
 
-/* Absolute rather than a flex sibling: an in-flow arrow widened the button and
-   the centring then counted it, pushing the date text left of the Hijri line
-   and of the location below. Out of flow, the text itself is what centres. */
-.timings-context .timings-date-picker .app-date-trigger .app-field-icon {
-  position: absolute;
-  top: 50%;
-  right: auto;
-  left: 100%;
-  width: auto;
-  height: auto;
-  margin-left: 0.3rem;
-  align-self: auto;
-  font-size: 1.3rem;
-  color: var(--color-text-muted);
-  opacity: 0.75;
-  transform: translateY(-50%);
-  pointer-events: auto;
-}
-
 .timings-context .timings-date-picker .app-date-trigger:hover,
 .timings-context .timings-date-picker .app-date-trigger:hover .app-field-value {
   color: var(--color-primary-dark);
-}
-
-.timings-context .timings-date-picker .app-date-trigger:hover .app-field-icon {
-  color: var(--color-primary-dark);
-  opacity: 1;
-}
-
-.timings-context .timings-date-picker .app-date-trigger[aria-expanded="true"] .app-field-icon {
-  color: var(--color-primary);
 }
 
 .timings-context .timings-date-picker .app-date-trigger:focus-visible {

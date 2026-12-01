@@ -70,7 +70,10 @@ function isActive(pathname, linkPath) {
 
 export default function Navbar({ session }) {
   const { pathname } = useLocation();
-  const sidebarRef = useRef(null);
+  // Driving the rail from state, rather than toggling the class by hand, lets
+  // the toggler's arrow point the way the rail will move: left to close, right
+  // to open.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountBtnRef = useRef(null);
   const accountMenuRef = useRef(null);
@@ -151,19 +154,6 @@ export default function Navbar({ session }) {
     };
   }, [accountOpen]);
 
-  useEffect(() => {
-    const sidebar = sidebarRef.current;
-    if (!sidebar) return undefined;
-
-    const sidebarToggler = sidebar.querySelector('.sidebar-toggler');
-    const onCollapse = () => sidebar.classList.toggle('collapsed');
-
-    if (sidebarToggler) sidebarToggler.addEventListener('click', onCollapse);
-    return () => {
-      if (sidebarToggler) sidebarToggler.removeEventListener('click', onCollapse);
-    };
-  }, []);
-
   const link = (item) => (
     <li className="nav-item" key={item.to}>
       <Link to={item.to} className={`nav-link${isActive(pathname, item.path) ? ' active' : ''}`} data-path={item.path}>
@@ -180,7 +170,7 @@ export default function Navbar({ session }) {
   );
 
   return (
-    <aside className="sidebar" ref={sidebarRef}>
+    <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}`}>
       <header className="sidebar-header">
         {/* The brand goes to the app's home, not the marketing page: a guest who is
               already inside should stay inside. The landing page has its own
@@ -340,8 +330,18 @@ export default function Navbar({ session }) {
         </ul>
       </nav>
 
-      <button type="button" className="sidebar-toggler" aria-label="Toggle sidebar">
-        <span className="material-symbols-rounded">chevron_left</span>
+      <button
+        type="button"
+        className="sidebar-toggler"
+        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-expanded={!sidebarCollapsed}
+        onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+      >
+        {/* The arrow points the way the rail will move: right to open it,
+            left to close it. */}
+        <span className="material-symbols-rounded" aria-hidden="true">
+          {sidebarCollapsed ? 'chevron_right' : 'chevron_left'}
+        </span>
       </button>
     </aside>
   );
