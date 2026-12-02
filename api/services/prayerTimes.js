@@ -152,6 +152,34 @@ function aladhanDay(isoDay) {
     return `${day}-${month}-${year}`;
 }
 
+// The Hijri date adjustment the Settings page offers: -2 ... +2 days. Stored as
+// a whole number, and folded into that range on the way out so a stale record
+// or a hand-built request can never move the calendar by a week.
+function hijriAdjustmentValue(value) {
+    const days = Math.trunc(Number(value));
+    if (!Number.isFinite(days)) return 0;
+    return Math.max(-2, Math.min(2, days));
+}
+
+// The calendar day `days` away from a YYYY-MM-DD key. UTC arithmetic because
+// the value is a date, not an instant: adding days across a daylight-saving
+// change must not land on the same date again.
+function shiftIsoDay(isoDay, days) {
+    const [year, month, day] = String(isoDay).split("-").map(Number);
+    if (!year || !month || !day) return isoDay;
+    const date = new Date(Date.UTC(year, month - 1, day + days));
+    return date.toISOString().slice(0, 10);
+}
+
+// Aladhan's Hijri date for one Gregorian day. The data comes back in the same
+// shape as the `date.hijri` block inside a timings response (day, month.en,
+// year), so callers can swap one for the other without reshaping anything.
+async function hijriForDay(isoDay, adjustment = 0) {
+    const day = shiftIsoDay(isoDay, hijriAdjustmentValue(adjustment));
+    const payload = await cachedJsonOrNull(`https://api.aladhan.com/v1/gToH/${aladhanDay(day)}`);
+    return (payload && payload.data && payload.data.hijri) || null;
+}
+
 async function searchLocations(rawQuery, { limit = 6 } = {}) {
     const query = String(rawQuery || "").trim();
     if (query.length < 2) return [];
@@ -228,7 +256,8 @@ async function fetchTimings({
     school,
     dateKey,
     timezone,
-    timeFormat
+    timeFormat,
+    hijriAdjustment
 }) {
     if (!hasCoordinates({ latitude, longitude })) return null;
 
@@ -256,6 +285,16 @@ async function fetchTimings({
         ["Isha", timings.Isha]
     ];
 
+    // The Hijri date can be nudged by -2...+2 days to match a local sighting
+    // (Settings > Hijri Date Adjustment). The prayer times stay on `day`; only
+    // the Hijri label moves, so the times and the date cannot disagree.
+    const adjustment = hijriAdjustmentValue(hijriAdjustment);
+    let hijri = (data.date && data.date.hijri) || null;
+    if (adjustment) {
+        const shifted = await hijriForDay(day, adjustment);
+        if (shifted) hijri = shifted;
+    }
+
     return {
         // Aladhan appends a zone abbreviation in some responses ("05:08 (IST)");
         // only the clock is ever displayed, in the reader's chosen convention.
@@ -269,12 +308,12 @@ async function fetchTimings({
         // control in step with whichever day the server resolved.
         dateKey: day,
         date: (data.date && data.date.readable) || day,
-        hijriDate: formatHijri(data.date && data.date.hijri),
-        hijri: data.date && data.date.hijri
+        hijriDate: formatHijri(hijri),
+        hijri: hijri
             ? {
-                day: data.date.hijri.day,
-                month: (data.date.hijri.month && data.date.hijri.month.en) || "",
-                year: data.date.hijri.year
+                day: hijri.day,
+                month: (hijri.month && hijri.month.en) || "",
+                year: hijri.year
             }
             : null,
         timezone: (data.meta && data.meta.timezone) || timezone || "",
@@ -301,6 +340,9 @@ module.exports = {
     hasCoordinates,
     dateKeyInTimeZone,
     isIsoDay,
+    hijriAdjustmentValue,
+    shiftIsoDay,
+    hijriForDay,
     searchLocations,
     resolveLocation,
     fetchTimings

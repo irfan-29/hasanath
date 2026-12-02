@@ -1367,6 +1367,7 @@ app.get("/api/app/meta", async function(req, res){
         appFont: settings.appFont || "default",
         appFontSize: Number.isFinite(Number(settings.appFontSize)) ? Number(settings.appFontSize) : 100,
         quranFontSize: Number.isFinite(Number(settings.quranFontSize)) ? Number(settings.quranFontSize) : 100,
+        translationFontSize: Number.isFinite(Number(settings.translationFontSize)) ? Number(settings.translationFontSize) : 100,
         banners
     });
 });
@@ -3469,6 +3470,9 @@ app.get("/api/settings", async function(req, res){
                 calculationMethod: prayerTimes.methodId(settings.calculationMethod),
                 asrSchool: prayerTimes.schoolId(settings.asrSchool),
                 timeFormat: prayerTimes.timeFormatId(settings.timeFormat),
+                // -2...+2 days; the calendar, timings and Telegram digest all
+                // move the Hijri date by this much.
+                hijriAdjustment: prayerTimes.hijriAdjustmentValue(settings.hijriAdjustment),
                 favoriteReciter: settings.favoriteReciter || 1,
                 favoriteFont: settings.favoriteFont || "QPC-Hafs",
                 favoriteEdition: getFavoriteEditions(settings),
@@ -3485,7 +3489,8 @@ app.get("/api/settings", async function(req, res){
                 glass: settings.glass === true,
                 appFont: settings.appFont || "default",
                 appFontSize: Number.isFinite(Number(settings.appFontSize)) ? Number(settings.appFontSize) : 100,
-                quranFontSize: Number.isFinite(Number(settings.quranFontSize)) ? Number(settings.quranFontSize) : 100
+                quranFontSize: Number.isFinite(Number(settings.quranFontSize)) ? Number(settings.quranFontSize) : 100,
+                translationFontSize: Number.isFinite(Number(settings.translationFontSize)) ? Number(settings.translationFontSize) : 100
                 // audioProgress removed: no frontend file reads it. The player
                 // restores from GET /api/quran/progress, which is the only
                 // consumer, and it resolves the audio URL itself. Shipping it
@@ -3561,6 +3566,8 @@ app.post("/api/settings", async function(req, res){
     if (body.calculationMethod !== undefined) patch.calculationMethod = Number(body.calculationMethod);
     if (body.asrSchool !== undefined) patch.asrSchool = Number(body.asrSchool);
     if (body.timeFormat !== undefined) patch.timeFormat = String(body.timeFormat);
+    // Whole days -2...+2; userData checks the range and drops anything else.
+    if (body.hijriAdjustment !== undefined) patch.hijriAdjustment = Number(body.hijriAdjustment);
     if (body.primaryTranslation !== undefined) patch.primaryTranslation = String(body.primaryTranslation);
 
     // Interface typography. The font id is one of the fixed ids the settings
@@ -3570,6 +3577,7 @@ app.post("/api/settings", async function(req, res){
     if (body.appFont !== undefined) patch.appFont = String(body.appFont);
     if (body.appFontSize !== undefined) patch.appFontSize = Number(body.appFontSize);
     if (body.quranFontSize !== undefined) patch.quranFontSize = Number(body.quranFontSize);
+    if (body.translationFontSize !== undefined) patch.translationFontSize = Number(body.translationFontSize);
 
     // Reciter is validated against the live catalogue rather than trusted, for
     // the same reason /reciter validates: an unknown id would break playback
@@ -3798,7 +3806,8 @@ app.get("/api/salah-timings", async function(req, res){
             school,
             dateKey,
             timezone: location.timezone,
-            timeFormat
+            timeFormat,
+            hijriAdjustment: settings.hijriAdjustment
         });
         if (!details) return res.status(502).json({ error: "unavailable" });
 
@@ -3850,40 +3859,83 @@ async function fetchSpecialDays() {
     return specialDays;
 }
 
+// Aladhan sends Gregorian days as DD-MM-YYYY. The calendar grid works with a
+// real ISO date so it can shift it and read a weekday from it.
+const CALENDAR_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const CALENDAR_MONTHS = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+];
+
+function aladhanGregorianIso(gregorian) {
+    const [day, month, year] = String(gregorian.date || "").split("-");
+    if (!day || !month || !year) return "";
+    return `${year}-${month}-${day}`;
+}
+
 app.get("/api/calendar", async function(req, res){
     try {
-        // ?month= and ?year= default to the current Hijri month, and the month
-        // name / year labels are taken from the payload rather than computed, so
-        // they always agree with the grid.
+        const settings = await userData.getSettings(req);
+        // The reader may have moved the Hijri date by a day or two to match
+        // their local sighting. That moves the whole Gregorian ↔ Hijri mapping
+        // on this page, not just today's label.
+        const adjustment = prayerTimes.hijriAdjustmentValue(settings.hijriAdjustment);
+
+        // ?month= and ?year= default to the current Hijri month (as the reader
+        // counts it, so through the same adjustment), and the month name / year
+        // labels are taken from the payload rather than computed, so they
+        // always agree with the grid.
         let hijriMonth = parseInt(req.query.month, 10);
         let hijriYear = parseInt(req.query.year, 10);
+        if (!hijriMonth || !hijriYear) {
+            const today = await prayerTimes.hijriForDay(
+                prayerTimes.dateKeyInTimeZone(settings.locationTimezone),
+                adjustment
+            );
+            if (today) {
+                if (!hijriMonth) hijriMonth = Number(today.month.number);
+                if (!hijriYear) hijriYear = Number(today.year);
+            }
+        }
         if (!hijriMonth) hijriMonth = (await cachedJson('https://api.aladhan.com/v1/currentIslamicMonth')).data;
         if (!hijriYear) hijriYear = (await cachedJson('https://api.aladhan.com/v1/currentIslamicYear')).data;
 
         const json = await cachedJson(`https://api.aladhan.com/v1/hToGCalendar/${hijriMonth}/${hijriYear}`);
 
-        const days = json.data.map((d) => ({
-            hijri: d.hijri.day,
-            gregorian: d.gregorian.day,
-            weekday: d.gregorian.weekday.en,
-            date: d.gregorian.date,
-            fullHijri: `${d.hijri.day} ${d.hijri.month.en} ${d.hijri.year}`
-        }));
+        const days = json.data.map((d) => {
+            // A Hijri date that is one day ahead falls on the Gregorian day
+            // before Aladhan's, so the Gregorian side moves back by the
+            // adjustment. The Hijri day numbers themselves stay put.
+            const isoDate = prayerTimes.shiftIsoDay(aladhanGregorianIso(d.gregorian), -adjustment);
+            const date = new Date(isoDate + "T00:00:00Z");
+            return {
+                hijri: d.hijri.day,
+                gregorian: date.getUTCDate(),
+                weekday: CALENDAR_WEEKDAYS[date.getUTCDay()],
+                date: isoDate,
+                fullHijri: `${d.hijri.day} ${d.hijri.month.en} ${d.hijri.year}`
+            };
+        });
 
         // Pad the front so the first day lands under the right weekday column.
-        const first = json.data.find((d) => d && d.gregorian && d.gregorian.date);
-        const firstWeekday = first ? (isNaN(new Date(first.gregorian.date).getDay()) ? 0 : new Date(first.gregorian.date).getDay()) : 0;
+        const firstWeekday = days.length
+            ? new Date(days[0].date + "T00:00:00Z").getUTCDay()
+            : 0;
 
         const padded = Array(firstWeekday).fill(null).concat(days);
         const weeks = [];
         for (let i = 0; i < padded.length; i += 7) weeks.push(padded.slice(i, i + 7));
 
+        // The Gregorian heading belongs to the shifted grid, so it is read from
+        // the first cell rather than from the unadjusted payload.
+        const firstDate = days.length ? new Date(days[0].date + "T00:00:00Z") : new Date();
+
         res.json({
             hijriMonth: json.data[0].hijri.month.en,
             hijriMonthNumber: hijriMonth,
             hijriYear: Number(hijriYear),
-            gregorianMonth: json.data[0].gregorian.month.en,
-            gregorianYear: json.data[0].gregorian.year,
+            gregorianMonth: CALENDAR_MONTHS[firstDate.getUTCMonth()],
+            gregorianYear: firstDate.getUTCFullYear(),
             weeks,
             specialDays: await fetchSpecialDays()
         });

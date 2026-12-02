@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { api } from '../services/api';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
+import { SETTINGS_SECTIONS } from '../services/settingsSections';
 import Avatar from './Avatar';
 
 // Emits the same markup and class names as views/navbar.ejs, so the shared
@@ -54,6 +55,13 @@ const MODULE_NAMES = {
 };
 
 function moduleName(pathname) {
+  // A settings section names itself in the chrome, so the big page title can
+  // stay out of the way on a phone. Unknown sections fall back to "Settings".
+  if (pathname.startsWith('/settings/')) {
+    const id = pathname.split('/')[2];
+    const section = SETTINGS_SECTIONS.find((entry) => entry.id === id);
+    if (section) return section.label;
+  }
   const key = Object.keys(MODULE_NAMES).find(
     (k) => pathname === k || pathname.startsWith(k + '/')
   );
@@ -64,6 +72,7 @@ function moduleName(pathname) {
 // Quran so the section stays highlighted while reading an ayah.
 function isActive(pathname, linkPath) {
   return pathname === linkPath
+    || (linkPath === '/settings' && pathname.startsWith('/settings/'))
     || (linkPath === '/quran' && pathname.startsWith('/surah'))
     || (linkPath === '/hadith' && pathname.startsWith('/hadith'));
 }
@@ -102,8 +111,13 @@ export default function Navbar({ session }) {
   }, [isMobile]);
 
   const currentModule = moduleName(pathname);
-  const displayTitle = isMobile && !showBrand ? currentModule : 'Hasanath';
-  const displaySubtitle = isMobile && !showBrand ? '' : 'Pray · Track · Grow';
+  // A settings section names itself straight away: the page's own heading is
+  // hidden on a phone, so the top bar is the only place that says where you
+  // are. Other pages still let the brand land first.
+  const inSettingsSection = pathname.startsWith('/settings/');
+  const showModule = isMobile && (!showBrand || inSettingsSection);
+  const displayTitle = showModule ? currentModule : 'Hasanath';
+  const displaySubtitle = showModule ? '' : 'Pray · Track · Grow';
 
   const handle = session.username || '';
   // The friendly name is what the chrome greets people with; the handle stays

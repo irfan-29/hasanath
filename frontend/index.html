@@ -97,7 +97,7 @@
             document.documentElement.setAttribute('data-glass', 'on');
           }
           // Typography preferences replay the same trick: the app font id and
-          // the two text-size percents are mirrored by the shell when they
+          // the three text-size percents are mirrored by the shell when they
           // arrive from /api/app/meta, and replayed here before the stylesheet
           // loads so a reload keeps the chosen face and sizes. The keys are
           // duplicated with APP_FONT/APP_SCALE/QURAN_SCALE_STORAGE_KEY in
@@ -113,6 +113,10 @@
           var quranScale = parseFloat(localStorage.getItem('salah-qscale'));
           if (quranScale > 0) {
             document.documentElement.style.setProperty('--quran-font-scale', String(quranScale / 100));
+          }
+          var translationScale = parseFloat(localStorage.getItem('salah-tscale'));
+          if (translationScale > 0) {
+            document.documentElement.style.setProperty('--translation-font-scale', String(translationScale / 100));
           }
         } catch (err) {
           /* Storage can throw in private mode. The default theme still applies. */

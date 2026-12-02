@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { api, settings as settingsApi } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
+import { applyTypography } from '../services/typography';
+import { SETTINGS_SECTIONS } from '../services/settingsSections';
 
 const TG_ERRORS = {
   'bot-not-configured': "Notifications are off: the app's Telegram bot isn't configured on the server yet.",
@@ -41,6 +44,42 @@ const APP_ACCENTS = [
   { value: 'rose', label: 'Rose', from: '#be123c', to: '#fb7185', chrome: '#12050a' },
   { value: 'ocean', label: 'Ocean', from: '#0e7490', to: '#22d3ee', chrome: '#041016' },
 ];
+
+// Hijri date adjustment: how far the app's Hijri date should move to agree
+// with the reader's local sighting. The prayer times themselves never move -
+// only the Hijri label on them. Values are whole days and match the server's
+// -2...+2 range in api/services/userData.js.
+const HIJRI_ADJUSTMENTS = [
+  { value: -2, label: 'Two Days Ago' },
+  { value: -1, label: 'One Day Ago' },
+  { value: 0, label: 'None' },
+  { value: 1, label: 'One Day Ahead' },
+  { value: 2, label: 'Two Days Ahead' },
+];
+
+// The settings index: four headings, each opening its own page. The labels,
+// icons and hints live in services/settingsSections.js so the mobile top bar
+// can name the open section from the same list.
+
+// The heading list shared by the Settings index and each section page's
+// "Other settings" footer. Every row is a link, so the browser handles the
+// history and a phone gets its usual back gesture for free.
+function SettingsLinks({ entries }) {
+  return (
+    <div className="settings-nav">
+      {entries.map((entry) => (
+        <Link key={entry.id} to={`/settings/${entry.id}`} className="settings-nav-row">
+          <span className="settings-nav-icon material-symbols-rounded" aria-hidden="true">{entry.icon}</span>
+          <span className="settings-nav-text">
+            <span className="settings-nav-label">{entry.label}</span>
+            <span className="settings-nav-hint">{entry.hint}</span>
+          </span>
+          <span className="settings-nav-chevron material-symbols-rounded" aria-hidden="true">chevron_right</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 // Native-script names shown at the right of edition rows so a language is
 // recognisable even if the English label is not. Keys match the Quran API
@@ -150,19 +189,15 @@ const RTL_LANGUAGES = new Set([
   'Arabic', 'Dari', 'Divehi', 'Hebrew', 'Kurdish', 'Persian', 'Pushto', 'Sindhi', 'Uighur', 'Urdu',
 ]);
 
-// Text-size picker built to match the reader's "Go to Ayah" navigator
-// (`.ayah-jump`): one slider, a caption, the saved value and a Set button.
-// Deliberately NOT live: dragging only moves the thumb; the label shows the
-// saved value and nothing is applied until Set is pressed.
+// Text-size picker with a live sample, one row for each kind of type the app
+// shows: the interface, the Arabic ayah and the translated text. Dragging only
+// moves the sample - the page keeps its saved size until Set is pressed, which
+// is the behaviour the reader asked for.
 const SIZE_MIN = 80;
 const SIZE_MAX = 150;
 const SIZE_STEP = 5;
 
-function SizeJump({ label, value, hint, saving, onCommit }) {
-  // Two-phase on purpose (the reader asked for it exactly this way): dragging
-  // updates ONLY the number shown in the row - the page itself keeps its
-  // current size until Set saves the choice and reloads, which is what applies
-  // the new size across the app.
+function SizeControl({ label, value, hint, saving, onCommit, preview, kind = 'app', fontFamily }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => {
     // Keep the draft in step with the stored value after externally driven
@@ -176,20 +211,41 @@ function SizeJump({ label, value, hint, saving, onCommit }) {
     if (!ok) setDraft(value); // Save failed: the label rolls back to the saved size.
   }, [draft, value, saving, onCommit]);
 
-  const id = `size-jump-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  const id = `size-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  // The sample is live while the thumb moves: it is drawn at the draft size
+  // relative to the saved one, so "130%" looks 30% bigger whether the saved
+  // size is 100 or 120. The rest of the page waits for Set.
+  const ratio = draft / Math.max(1, Number(value));
+  const base = kind === 'arabic'
+    ? '1.5rem * var(--quran-font-scale, 1)'
+    : kind === 'translation'
+      ? '1rem * var(--translation-font-scale, 1)'
+      : '1rem';
   return (
-    <div className="ayah-jump ayah-jump--settings">
-      <label className="ayah-jump-label" htmlFor={id}>{label}</label>
-      {hint && <p className="form-section-hint">{hint}</p>}
+    <div className="settings-size">
+      <div className="settings-size-head">
+        <label className="settings-size-label" htmlFor={id}>{label}</label>
+        <span className="settings-size-value">{draft}%</span>
+      </div>
+      {hint && <p className="settings-size-hint">{hint}</p>}
       <input
         type="range" id={id} className="form-range"
         min={SIZE_MIN} max={SIZE_MAX} step={SIZE_STEP} value={draft}
         aria-label={label}
         onChange={(e) => setDraft(Number(e.target.value))}
       />
-      <div className="ayah-jump-row">
-        <span className="ayah-jump-caption">Size</span>
-        <span className="ayah-jump-value">{draft}%</span>
+      <div
+        className={`settings-size-preview settings-size-preview--${kind}`}
+        style={{
+          fontSize: `calc(${base} * ${ratio})`,
+          fontFamily: fontFamily || undefined,
+        }}
+        dir={kind === 'arabic' ? 'rtl' : undefined}
+        lang={kind === 'arabic' ? 'ar' : undefined}
+      >
+        {preview}
+      </div>
+      <div className="settings-size-foot">
         <button type="button" className="btn btn-primary btn-sm"
                 disabled={saving || draft === value}
                 onClick={commit}>
@@ -290,6 +346,10 @@ export default function SettingsPage() {
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
   const theme = useSection();
+  const { section } = useParams();
+  // No :section in the URL means the index list; an unknown one falls back to
+  // the index too, so a stale bookmark never shows a blank page.
+  const sectionEntry = SETTINGS_SECTIONS.find((entry) => entry.id === section) || null;
 
   const [editions, setEditions] = useState([]);
   const [editionSearch, setEditionSearch] = useState('');
@@ -424,11 +484,45 @@ export default function SettingsPage() {
   }
   if (!data) return <Loader variant="page" label="Loading settings" />;
 
+  // The settings index: just the four headings. Each opens its own page, so a
+  // phone never has to fit a tab strip or scroll past the other sections.
+  if (!sectionEntry) {
+    return (
+      <>
+        <div className="page-header">
+          <h1>Settings</h1>
+          <p>Customise your experience</p>
+        </div>
+        <div className="settings-nav-wrap">
+          <SettingsLinks entries={SETTINGS_SECTIONS} />
+        </div>
+      </>
+    );
+  }
+
   const s = data.settings;
   const currentAccent = s.accent || 'green';
   const savingError = (section) => (
     section.error ? <div className="auth-alert" role="alert"><span className="material-symbols-rounded">error</span>{section.error}</div> : null
   );
+
+  // One saver for the three text sizes. The applier runs straight away, so the
+  // page reflows at the new size without a reload; refresh() then keeps the
+  // shell's boot metadata (and the pre-paint localStorage copy) in step.
+  async function saveTextSize(key, value) {
+    const ok = await theme.save({ [key]: value });
+    if (!ok) return false;
+    const next = { ...s, [key]: value };
+    setData({ ...data, settings: next });
+    applyTypography({
+      appFont: next.appFont,
+      appFontSize: Number(next.appFontSize) || 100,
+      quranFontSize: Number(next.quranFontSize) || 100,
+      translationFontSize: Number(next.translationFontSize) || 100,
+    });
+    refresh();
+    return true;
+  }
 
   async function saveTg(patch) {
     setBusy('tg');
@@ -517,15 +611,21 @@ export default function SettingsPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Settings</h1>
-        <p>Customise your experience</p>
+        <Link to="/settings" className="settings-back-link">
+          <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+          Settings
+        </Link>
+        <h1>{sectionEntry.label}</h1>
+        <p>{sectionEntry.hint}</p>
       </div>
 
       <div className="settings-panel">
+      {section === 'appearance' && (
+      <div className="settings-tabpanel">
       {/* Appearance - .theme-picker markup copied from views/settings.ejs, so the
           existing styles apply. My first pass invented .theme-options and
           rendered raw radio buttons. */}
-      <div className="form-section-title">Appearance</div>
+      <div className="form-section-title">Theme</div>
       <div className="theme-picker">
         {[
           { value: 'light', icon: 'light_mode', label: 'Light' },
@@ -623,8 +723,8 @@ export default function SettingsPage() {
       </label>
 
       {/* Typography - applies via the shell when the refreshed meta arrives:
-          App.jsx writes data-app-font plus the two scale custom properties and
-          mirrors them into localStorage for the pre-paint script. */}
+          App.jsx writes data-app-font plus the three scale custom properties
+          and mirrors them into localStorage for the pre-paint script. */}
       <SelectRow label="App Font" value={s.appFont || 'default'}
         options={APP_FONTS}
         onChange={async (value) => {
@@ -636,26 +736,37 @@ export default function SettingsPage() {
         hint="Typeface used across the whole app - menus, pages and cards."
         renderLabel={(v) => (APP_FONTS.find((f) => f.value === v) || APP_FONTS[0]).label} />
 
-      <SizeJump label="App Text Size" value={Number(s.appFontSize) || 100}
-        saving={theme.saving}
-        /* Set = the only API hit, followed by a reload so the shell, the
-           pre-paint localStorage replay and the page all apply the new size. */
-        onCommit={async (value) => {
-          const ok = await theme.save({ appFontSize: value });
-          if (ok) window.location.reload();
-          return ok;
-        }}
-        hint="Scales the whole interface, not the Arabic text. Default is 100%." />
+      {/* Three size controls: the interface, the Arabic ayah and the
+          translation. Each saves on Set and applies at once (no reload), so a
+          reader can see the change on this very page. */}
+      <div className="form-section-title">Text Size</div>
 
-      <SizeJump label="Quran Text Size" value={Number(s.quranFontSize) || 100}
+      <SizeControl label="App" value={Number(s.appFontSize) || 100}
         saving={theme.saving}
-        onCommit={async (value) => {
-          const ok = await theme.save({ quranFontSize: value });
-          if (ok) window.location.reload();
-          return ok;
-        }}
-        hint="Sizes only the Arabic ayah text. Default is 100%." />
+        hint="Menus, buttons and page text."
+        kind="app"
+        preview="Settings, menus and page text look like this."
+        onCommit={(value) => saveTextSize('appFontSize', value)} />
 
+      <SizeControl label="Arabic" value={Number(s.quranFontSize) || 100}
+        saving={theme.saving}
+        hint="The Arabic ayah text."
+        kind="arabic"
+        fontFamily={`'${s.favoriteFont || 'QPC-Hafs'}', serif`}
+        preview="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+        onCommit={(value) => saveTextSize('quranFontSize', value)} />
+
+      <SizeControl label="Translation" value={Number(s.translationFontSize) || 100}
+        saving={theme.saving}
+        hint="Translated ayah and hadith text."
+        kind="translation"
+        preview="The translation of the ayah appears at this size."
+        onCommit={(value) => saveTextSize('translationFontSize', value)} />
+      </div>
+      )}
+
+      {section === 'preferences' && (
+      <div className="settings-tabpanel">
       {/* Home */}
       <SelectRow label="Default Home Page" value={s.defaultHome}
         options={Object.entries(data.homeOptions).map(([value, label]) => ({ value, label }))}
@@ -667,6 +778,95 @@ export default function SettingsPage() {
           }
         }} />
 
+      {/* Location - any place on earth, not just the five old cities. The
+          picker saves the label together with its coordinates and timezone,
+          which is what prayer times are computed from. */}
+      <div className="form-section-title">Location</div>
+      <p className="form-section-hint">Prayer times and the Qibla compass use this place.</p>
+      <LocationPicker
+        className="settings-location-picker"
+        value={s.location}
+        disabled={theme.saving}
+        triggerClassName="custom-selector form-control d-flex align-items-center justify-content-between"
+        onSelect={async (place) => {
+          const ok = await theme.save({
+            location: place.label,
+            locationLat: place.latitude,
+            locationLng: place.longitude,
+            locationTimezone: place.timezone,
+          });
+          if (ok) {
+            setData({
+              ...data,
+              settings: {
+                ...s,
+                location: place.label,
+                locationLat: place.latitude,
+                locationLng: place.longitude,
+                locationTimezone: place.timezone,
+              },
+            });
+          }
+        }} />
+
+      <SelectRow label="Calculation Method"
+        hint="Authorities differ on the solar angles used for Fajr and Isha."
+        value={s.calculationMethod}
+        options={(data.calculationMethods || []).map((m) => ({ value: m.id, label: m.label }))}
+        onChange={async (value) => {
+          if (await theme.save({ calculationMethod: Number(value) })) {
+            setData({ ...data, settings: { ...s, calculationMethod: Number(value) } });
+          }
+        }}
+        renderLabel={(v) => (data.calculationMethods || []).find((m) => Number(m.id) === Number(v))?.label || 'Muslim World League (MWL)'} />
+
+      <SelectRow label="Asr Calculation"
+        hint="Hanafi uses the later, longer shadow."
+        value={s.asrSchool}
+        options={(data.asrSchools || []).map((entry) => ({ value: entry.value, label: entry.label }))}
+        onChange={async (value) => {
+          if (await theme.save({ asrSchool: Number(value) })) {
+            setData({ ...data, settings: { ...s, asrSchool: Number(value) } });
+          }
+        }}
+        renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : 'Standard (Shafi, Maliki, Hanbali)')} />
+
+      <SelectRow label="Time Format"
+        hint="Applies to prayer times on the timings page and in Telegram messages."
+        value={s.timeFormat}
+        options={(data.timeFormats || []).map((entry) => ({
+          value: entry.value,
+          label: `${entry.label} · ${entry.sample}`,
+        }))}
+        onChange={async (value) => {
+          if (await theme.save({ timeFormat: value })) {
+            setData({ ...data, settings: { ...s, timeFormat: value } });
+          }
+        }}
+        renderLabel={(v) => {
+          const entry = (data.timeFormats || []).find((item) => item.value === v);
+          return entry ? `${entry.label} · ${entry.sample}` : '12-hour · 6:05 PM';
+        }} />
+
+      {/* Hijri date adjustment, as a normal settings row so it matches the
+          calculation and time-format choices above. The timings page, the
+          calendar and the Telegram digest read it on their next fetch, so
+          there is nothing else to refresh here. */}
+      <SelectRow
+        label="Hijri Date Adjustment"
+        hint="Move the Hijri date to match your masjid's calendar. Prayer times stay the same."
+        value={Number(s.hijriAdjustment) || 0}
+        options={HIJRI_ADJUSTMENTS}
+        onChange={async (value) => {
+          if (await theme.save({ hijriAdjustment: Number(value) })) {
+            setData({ ...data, settings: { ...s, hijriAdjustment: Number(value) } });
+          }
+        }} />
+      </div>
+      )}
+
+      {section === 'quran' && (
+      <div className="settings-tabpanel">
       {/* Font */}
       <SelectRow label="Quran Font" value={s.favoriteFont}
         options={Object.entries(data.fonts).map(([value, f]) => ({ value, label: `${f.label} · ${f.tag}` }))}
@@ -757,77 +957,11 @@ export default function SettingsPage() {
           const [, lang, author] = String(v).split(':');
           return `${author || ''} · ${lang || ''}`;
         }} />
+      </div>
+      )}
 
-      {/* Location - any place on earth, not just the five old cities. The
-          picker saves the label together with its coordinates and timezone,
-          which is what prayer times are computed from. */}
-      <div className="form-section-title">Location</div>
-      <p className="form-section-hint">Prayer times and the Qibla compass use this place.</p>
-      <LocationPicker
-        className="settings-location-picker"
-        value={s.location}
-        disabled={theme.saving}
-        triggerClassName="custom-selector form-control d-flex align-items-center justify-content-between"
-        onSelect={async (place) => {
-          const ok = await theme.save({
-            location: place.label,
-            locationLat: place.latitude,
-            locationLng: place.longitude,
-            locationTimezone: place.timezone,
-          });
-          if (ok) {
-            setData({
-              ...data,
-              settings: {
-                ...s,
-                location: place.label,
-                locationLat: place.latitude,
-                locationLng: place.longitude,
-                locationTimezone: place.timezone,
-              },
-            });
-          }
-        }} />
-
-      <SelectRow label="Calculation Method"
-        hint="Authorities differ on the solar angles used for Fajr and Isha."
-        value={s.calculationMethod}
-        options={(data.calculationMethods || []).map((m) => ({ value: m.id, label: m.label }))}
-        onChange={async (value) => {
-          if (await theme.save({ calculationMethod: Number(value) })) {
-            setData({ ...data, settings: { ...s, calculationMethod: Number(value) } });
-          }
-        }}
-        renderLabel={(v) => (data.calculationMethods || []).find((m) => Number(m.id) === Number(v))?.label || 'Muslim World League (MWL)'} />
-
-      <SelectRow label="Asr Calculation"
-        hint="Hanafi uses the later, longer shadow."
-        value={s.asrSchool}
-        options={(data.asrSchools || []).map((entry) => ({ value: entry.value, label: entry.label }))}
-        onChange={async (value) => {
-          if (await theme.save({ asrSchool: Number(value) })) {
-            setData({ ...data, settings: { ...s, asrSchool: Number(value) } });
-          }
-        }}
-        renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : 'Standard (Shafi, Maliki, Hanbali)')} />
-
-      <SelectRow label="Time Format"
-        hint="Applies to prayer times on the timings page and in Telegram messages."
-        value={s.timeFormat}
-        options={(data.timeFormats || []).map((entry) => ({
-          value: entry.value,
-          label: `${entry.label} · ${entry.sample}`,
-        }))}
-        onChange={async (value) => {
-          if (await theme.save({ timeFormat: value })) {
-            setData({ ...data, settings: { ...s, timeFormat: value } });
-          }
-        }}
-        renderLabel={(v) => {
-          const entry = (data.timeFormats || []).find((item) => item.value === v);
-          return entry ? `${entry.label} · ${entry.sample}` : '12-hour · 6:05 PM';
-        }} />
-
+      {section === 'notifications' && (
+      <div className="settings-tabpanel">
       {/* ---- Phone notifications (Android app only; renders nothing elsewhere) ---- */}
       <PhoneNotifications toast={toast} />
 
@@ -949,6 +1083,8 @@ export default function SettingsPage() {
             </div>
           )}
         </>
+      )}
+      </div>
       )}
       </div>
     </>

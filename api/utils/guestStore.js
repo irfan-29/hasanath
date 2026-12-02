@@ -145,6 +145,11 @@ function sanitize(raw) {
         : undefined,
       asrSchool: Number(s.asrSchool) === 1 ? 1 : Number(s.asrSchool) === 0 ? 0 : undefined,
       timeFormat: s.timeFormat === "12h" || s.timeFormat === "24h" ? s.timeFormat : undefined,
+      // Whole days -2...+2. The cookie is attacker-writable, so the same range
+      // the Settings page offers is enforced here too.
+      hijriAdjustment: Number.isFinite(Number(s.hijriAdjustment)) && Math.abs(Number(s.hijriAdjustment)) <= 2
+        ? Math.trunc(Number(s.hijriAdjustment))
+        : undefined,
       favoriteReciter: Number.isFinite(Number(s.favoriteReciter)) ? Number(s.favoriteReciter) : undefined,
       favoriteFont: s.favoriteFont ? String(s.favoriteFont).slice(0, 40) : undefined,
       favoriteEdition: Array.isArray(s.favoriteEdition)
@@ -169,6 +174,9 @@ function sanitize(raw) {
         : undefined,
       quranFontSize: Number.isFinite(Number(s.quranFontSize))
         ? Math.min(150, Math.max(80, Math.round(Number(s.quranFontSize))))
+        : undefined,
+      translationFontSize: Number.isFinite(Number(s.translationFontSize))
+        ? Math.min(150, Math.max(80, Math.round(Number(s.translationFontSize))))
         : undefined,
       // Absent from this whitelist until now, which silently discarded the field
       // on every cookie write: writeGuest -> withinBudget -> sanitize rebuilds

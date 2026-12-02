@@ -1,7 +1,7 @@
 // Interface typography applier.
 //
 // The Settings page and the shell both need to turn the stored preferences
-// (appFont + the two text-size percents) into live DOM, so the logic lives
+// (appFont + the three text-size percents) into live DOM, so the logic lives
 // here rather than in App.jsx. `persist=false` runs it as a dry preview:
 // the DOM updates for the current page but localStorage keeps the saved
 // values, so a reload replays what is actually stored.
@@ -12,6 +12,7 @@
 export const APP_FONT_STORAGE_KEY = 'salah-appfont';
 export const APP_SCALE_STORAGE_KEY = 'salah-appscale';
 export const QURAN_SCALE_STORAGE_KEY = 'salah-qscale';
+export const TRANSLATION_SCALE_STORAGE_KEY = 'salah-tscale';
 
 // The font ids the Settings page offers, mirrored by the CSS rules keyed off
 // html[data-app-font=...]. "default" deliberately has no attribute: the
@@ -31,13 +32,16 @@ export function applyTypography(t, { persist = true } = {}) {
   else root.setAttribute('data-app-font', font);
   const appSize = clampPercent(t.appFontSize);
   const quranSize = clampPercent(t.quranFontSize);
+  const translationSize = clampPercent(t.translationFontSize);
   root.style.setProperty('--app-font-scale', String(appSize / 100));
   root.style.setProperty('--quran-font-scale', String(quranSize / 100));
+  root.style.setProperty('--translation-font-scale', String(translationSize / 100));
   if (persist) {
     try {
       localStorage.setItem(APP_FONT_STORAGE_KEY, font);
       localStorage.setItem(APP_SCALE_STORAGE_KEY, String(appSize));
       localStorage.setItem(QURAN_SCALE_STORAGE_KEY, String(quranSize));
+      localStorage.setItem(TRANSLATION_SCALE_STORAGE_KEY, String(translationSize));
     } catch (err) {
       // Private mode: the current page still gets the setting applied.
     }

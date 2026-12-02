@@ -211,10 +211,16 @@ function Shell() {
   const metaFont = meta ? meta.appFont : null;
   const metaAppSize = meta ? meta.appFontSize : null;
   const metaQuranSize = meta ? meta.quranFontSize : null;
+  const metaTranslationSize = meta ? meta.translationFontSize : null;
   useEffect(() => {
     if (metaFont === null) return;
-    applyTypography({ appFont: metaFont, appFontSize: metaAppSize, quranFontSize: metaQuranSize });
-  }, [metaFont, metaAppSize, metaQuranSize, applyTypography]);
+    applyTypography({
+      appFont: metaFont,
+      appFontSize: metaAppSize,
+      quranFontSize: metaQuranSize,
+      translationFontSize: metaTranslationSize,
+    });
+  }, [metaFont, metaAppSize, metaQuranSize, metaTranslationSize, applyTypography]);
 
   const resolved = useMemo(() => ({
     isLoggedIn: meta && meta.session ? meta.session.isLoggedIn : null,
@@ -298,6 +304,7 @@ function Shell() {
           <Route path="/salah" element={<SalahPage />} />
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:section" element={<SettingsPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

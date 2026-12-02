@@ -114,7 +114,9 @@ async function buildSalahTimingsMessage(user) {
             school: settings.asrSchool,
             timezone: place.timezone,
             // The digest follows the same clock convention as the page.
-            timeFormat: settings.timeFormat
+            timeFormat: settings.timeFormat,
+            // ...and the same Hijri date the reader sees there.
+            hijriAdjustment: settings.hijriAdjustment
         });
         if (!details) return null;
 

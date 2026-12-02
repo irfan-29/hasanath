@@ -38,6 +38,9 @@ const SETTINGS_FIELDS = [
   "calculationMethod",
   "asrSchool",
   "timeFormat",
+  // How far the Hijri date should be moved (-2...+2 days) to agree with the
+  // reader's local moon sighting. The prayer times themselves never move.
+  "hijriAdjustment",
   "favoriteReciter",
   "favoriteFont",
   "favoriteEdition",
@@ -51,7 +54,8 @@ const SETTINGS_FIELDS = [
   // text. Percent values, 100 meaning exactly today's sizes.
   "appFont",
   "appFontSize",
-  "quranFontSize"
+  "quranFontSize",
+  "translationFontSize"
 ];
 
 // Kept in sync with DEFAULT_TRANSLATION in api/app.js: a guest (or a brand-new
@@ -75,6 +79,9 @@ function defaults() {
     calculationMethod: prayerTimes.DEFAULT_METHOD,
     asrSchool: 0,
     timeFormat: prayerTimes.DEFAULT_TIME_FORMAT,
+    // Aladhan's own Hijri date unless the reader says their masjid is a day or
+    // two away from it.
+    hijriAdjustment: 0,
     favoriteReciter: 1,
     favoriteFont: "QPC-Hafs",
     theme: "light",
@@ -84,7 +91,8 @@ function defaults() {
     primaryTranslation: DEFAULT_EDITION,
     appFont: "default",
     appFontSize: 100,
-    quranFontSize: 100
+    quranFontSize: 100,
+    translationFontSize: 100
   };
 }
 
@@ -108,7 +116,7 @@ async function updateSettings(req, patch) {
   // root font (nothing readable) either by accident or on purpose. A value
   // that does not survive clamping is dropped outright rather than written as
   // undefined into settings.
-  for (const key of ["appFontSize", "quranFontSize"]) {
+  for (const key of ["appFontSize", "quranFontSize", "translationFontSize"]) {
     if (clean[key] !== undefined) {
       const n = Math.round(Number(clean[key]));
       if (Number.isFinite(n)) clean[key] = Math.min(150, Math.max(80, n));
@@ -169,6 +177,13 @@ async function updateSettings(req, patch) {
     const format = String(clean.timeFormat);
     if (prayerTimes.TIME_FORMAT_IDS.includes(format)) clean.timeFormat = format;
     else delete clean.timeFormat;
+  }
+  // Whole days only, and only within the range the Settings page offers. A
+  // value that does not survive that is dropped rather than stored as NaN.
+  if (clean.hijriAdjustment !== undefined) {
+    const days = Number(clean.hijriAdjustment);
+    if (Number.isFinite(days) && days >= -2 && days <= 2) clean.hijriAdjustment = Math.trunc(days);
+    else delete clean.hijriAdjustment;
   }
 
   if (!Object.keys(clean).length) return getSettings(req);

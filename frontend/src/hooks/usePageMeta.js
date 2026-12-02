@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { SETTINGS_SECTIONS } from '../services/settingsSections';
 
 // A title, description and official address for each page.
 //
@@ -62,9 +63,18 @@ export function usePageMeta() {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    // A settings section names itself in the title too: /settings/notifications
+    // must read "Notifications", not the plain "Settings" of the index.
+    const sectionId = pathname.startsWith('/settings/')
+      ? pathname.split('/')[2]
+      : '';
+    const section = SETTINGS_SECTIONS.find((entry) => entry.id === sectionId);
     const match = pathname === '/' ? null : PAGES.find(([prefix]) => pathname.startsWith(prefix));
-    const page = match ? match[1] : HOME;
-    document.title = match ? `${page.title} · ${SITE_NAME}` : HOME.title;
+    const page = section
+      ? { title: section.label, description: section.hint }
+      : match ? match[1] : HOME;
+    // The home page already carries the site name inside its title.
+    document.title = section || match ? `${page.title} · ${SITE_NAME}` : HOME.title;
     setMeta('meta[name="description"]', 'content', page.description || HOME.description);
     // The official address of this page: always the main domain, without any
     // query string, so shared and tracked variants count as one page.

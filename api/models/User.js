@@ -89,6 +89,9 @@ const settingsSchema = new mongoose.Schema({
     asrSchool: { type: Number, default: 0 },
     // "12h" or "24h"; changes presentation only, never the stored times.
     timeFormat: { type: String, default: "12h" },
+    // How far the Hijri date is moved (-2...+2 days) to agree with the
+    // reader's local sighting. Prayer times themselves never move.
+    hijriAdjustment: { type: Number, default: 0 },
     favoriteReciter: { type: Number, default: 1 },
     favoriteFont: String,
     favoriteEdition: [String],
@@ -107,6 +110,9 @@ const settingsSchema = new mongoose.Schema({
     appFont: { type: String, default: "default" },
     appFontSize: { type: Number, default: 100 },
     quranFontSize: { type: Number, default: 100 },
+    // Percent scale for translated ayah and hadith text, separate from the
+    // Arabic mushaf size so the two can be read comfortably side by side.
+    translationFontSize: { type: Number, default: 100 },
     audioProgress: {
         surahNo: Number,
         surahName: String,

@@ -52,7 +52,7 @@
 }
 
 /* --- Typography preferences ---------------------------------------------------
-   Three reader settings, all owned by Settings and applied to <html>:
+   Four reader settings, all owned by Settings and applied to <html>:
 
    - data-app-font selects the UI font. Every rule here only swaps the
      --font-sans custom property, which the whole stylesheet consumes, so one
@@ -60,8 +60,10 @@
    - --app-font-scale resizes the root, so every rem measurement in the app
      (type and rhythm together) follows the App Text Size setting.
    - --quran-font-scale multiplies only the Arabic mushaf text sizes below the
-     tokens, so QURAN TEXT SIZE sets how large the Arabic text displays
+     tokens, so Arabic Text Size sets how large the Arabic text displays
      without touching Latin type at all.
+   - --translation-font-scale multiplies the translated ayah and hadith text,
+     so Translation Text Size is independent of both the app and the Arabic.
 
    --app-base-scale is the shipped baseline: the app renders 5% smaller than
    the raw 16px root. The App Text Size setting still shows and stores 100%
@@ -76,6 +78,7 @@ html[data-app-font="lora"]    { --font-sans: 'Lora', Georgia, serif; }
 :root {
   --app-base-scale: 0.95;
   --quran-font-scale: 1;
+  --translation-font-scale: 1;
 }
 
 html {
@@ -2104,7 +2107,7 @@ body:has(.global-audio-bar) .main-content {
 }
 
 .featured-ayah-translation {
-  font-size: 1.0625rem;
+  font-size: calc(1.0625rem * var(--translation-font-scale, 1));
   line-height: 1.6;
   color: var(--color-text);
   margin: 0;
@@ -8605,6 +8608,166 @@ input[type="datetime-local"] { color-scheme: light; }
 
 .settings-panel .form-section-title:first-child { margin-top: 0; }
 
+/* Settings index and subpages. The index is a list of links, one per section;
+   each link opens /settings/<id> as its own page, so a phone never fits a tab
+   strip or scrolls past sections it did not ask for. */
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.settings-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1rem;
+  color: inherit;
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: 16px;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.settings-nav-row:hover {
+  background: var(--color-primary-glow);
+  border-color: var(--color-primary);
+}
+
+.settings-nav-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.settings-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.3rem;
+  color: var(--color-primary);
+  background: var(--color-primary-glow);
+  border-radius: 12px;
+}
+
+.settings-nav-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.settings-nav-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.settings-nav-hint {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.settings-nav-chevron {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+/* Back to the settings index, above the subpage title. */
+.settings-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.settings-back-link .material-symbols-rounded { font-size: 1.1rem; }
+.settings-back-link:hover { text-decoration: underline; }
+.settings-back-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* The index list sits directly on the page - no panel around it, so a phone
+   never shows a card inside a card. The width matches the page heading. */
+.settings-nav-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.settings-tabpanel { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-nav-row { transition: none; }
+}
+
+/* Text-size cards. Same card language as the Hijri adjustment above: one
+   titled surface per control, with a live sample between the slider and Set. */
+.settings-size {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.settings-size-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.settings-size-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.settings-size-value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-size-hint {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.settings-size .form-range {
+  width: 100%;
+  margin: 0.35rem 0 0.75rem;
+}
+
+.settings-size-preview {
+  display: block;
+  margin: 0 0 0.85rem;
+  padding: 0.75rem 0.9rem;
+  min-height: 2.75rem;
+  color: var(--color-text);
+  line-height: 1.5;
+  background: var(--color-surface-tint);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.settings-size-preview--arabic {
+  line-height: 1.9;
+  text-align: right;
+}
+
+.settings-size-foot { display: flex; justify-content: flex-end; }
+
 @media (prefers-reduced-motion: reduce) {
   .settings-panel { animation: none; }
 }
@@ -8685,42 +8848,6 @@ input[type="datetime-local"] { color-scheme: light; }
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent-fill-2), var(--accent-fill-3));
   box-shadow: 0 4px 14px rgb(var(--accent-rgb) / 0.45);
-}
-
-/* Reused for the Settings text-size pickers: same widget, slightly narrower
-   so it indexes against the settings column instead of the reader's width. */
-/* Settings reuses the widget for text-size pickers: stacked and centred in a
-   narrow card, unlike the reader's single-line strip. */
-.ayah-jump--settings {
-  display: block;
-  max-width: 420px;
-  margin: 1.25rem auto;
-  padding: 1.35rem 1.5rem 1.25rem;
-  text-align: center;
-  border-color: var(--color-border-light);
-  background: var(--color-surface-elevated);
-}
-
-.ayah-jump--settings .ayah-jump-label { margin-bottom: 0.85rem; }
-
-.ayah-jump--settings .form-range { width: 100%; }
-
-.ayah-jump--settings .form-section-hint {
-  margin: -0.55rem auto 0.9rem;
-  max-width: 20rem;
-  text-align: center;
-}
-
-/* Compact single-line footer: the value pill stays on one line at all
-   percents, so the row never wraps into two. */
-.ayah-jump--settings .ayah-jump-row { margin-top: 0.8rem; flex-wrap: nowrap; }
-.ayah-jump--settings .ayah-jump-value {
-  min-width: 3rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 10px;
-  font-size: 0.88rem;
-  line-height: 1.5;
-  white-space: nowrap;
 }
 
 [data-theme="dark"] .form-range::-webkit-slider-runnable-track,
@@ -9339,7 +9466,7 @@ input[type="datetime-local"] { color-scheme: light; }
   margin: 0;
   color: var(--color-text);
   font-family: 'Mukta Malar', sans-serif;
-  font-size: 1.0625rem;
+  font-size: calc(1.0625rem * var(--translation-font-scale, 1));
   line-height: 1.6;
 }
 
@@ -11603,8 +11730,7 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
 .form-control,
 .app-field-control,
 .surah-search-input,
-.hadith-jump-input,
-.ayah-jump--settings {
+.hadith-jump-input {
   background: var(--color-surface);
   border-width: var(--content-border-width);
   box-shadow: none;
@@ -15548,7 +15674,7 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   box-shadow: 0 12px 34px rgb(15 23 42 / 0.07);
 }
 
-.ayah-block--single .ayah-arabic-text { font-size: 1.9rem; }
+.ayah-block--single .ayah-arabic-text { font-size: calc(1.9rem * var(--quran-font-scale, 1)); }
 
 /* Today's reading challenges, above the verse they are counting. */
 .ayah-reading-strip {
@@ -15709,7 +15835,7 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
 
 @media (max-width: 640px) {
   .ayah-block--single { padding: 1.15rem 1rem; border-radius: 16px; }
-  .ayah-block--single .ayah-arabic-text { font-size: 1.6rem; }
+  .ayah-block--single .ayah-arabic-text { font-size: calc(1.6rem * var(--quran-font-scale, 1)); }
   .ayah-nav { grid-template-columns: 1fr 1fr; }
   .ayah-nav-count { display: none; }
   .ayah-nav-value { font-size: 0.82rem; }
@@ -17552,7 +17678,9 @@ html[data-glass="on"] :where(
   .profile-header,
   .quran-challenge-item,
   .salah-status,
+  .settings-nav-row,
   .settings-panel,
+  .settings-size,
   .stats-challenge-card,
   .stats-tile,
   .surah-audio-card,
