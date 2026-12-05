@@ -27,6 +27,10 @@ async function request(path, { method = 'GET', body, formData, signal, retried =
     // Explicit even though same-origin: it documents the requirement and keeps
     // this working if the backend is ever called cross-origin.
     credentials: 'same-origin',
+    // The server sends no-store on every API answer. Repeating it here means a
+    // browser that ignored the header (or a proxy that stripped it) still
+    // cannot hand one account's settings to the next request.
+    cache: 'no-store',
     // A FormData body must not get a Content-Type header: the browser adds the
     // multipart boundary itself, and overriding it would make the upload
     // unparseable on the server.

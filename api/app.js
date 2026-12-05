@@ -234,6 +234,17 @@ app.use(function refuseSuspended(req, res, next) {
 // data. After the session is read, so signed-in people are counted per account.
 app.use("/api", apiLimiter, writeLimiter);
 
+// Nothing under /api is public. Every answer carries the signed-in account's
+// settings, favourites or history, or is computed for one visitor's location.
+// A browser or proxy that stores one answer can serve it to the next person,
+// and a signed-out copy served after sign-in looks exactly like settings that
+// were reset. /api/app/meta already sent this for the boot payload; the other
+// routes did not, so the platform's default "public" header applied.
+app.use("/api", function(req, res, next) {
+    res.set("Cache-Control", "no-store");
+    next();
+});
+
 // The guest store needs `res` to set its cookie; expose it on `req` once.
 app.use(userData.attachResponse);
 // attachUser is gone: it only set res.locals.currentUser for the EJS templates.
@@ -2343,11 +2354,7 @@ app.post("/api/admin/login", loginIpLimiter, resolveLoginIdentifier, loginAccoun
         if (!user) return res.status(401).json({ error: "invalid-credentials" });
         if (!postModeration.isAdmin(user)) return res.status(403).json({ error: "not-admin" });
 
-        req.logIn(user, function(loginErr){
-            if (loginErr) return res.status(500).json({ error: "failed" });
-            userData.clearGuestCookie(req, res);
-            res.json({ ok: true, username: user.username || null });
-        });
+        completeSignIn(req, res, user);
     })(req, res, next);
 });
 
@@ -4178,6 +4185,25 @@ const AUTH_MESSAGES = {
     'signup-weekly-limit': 'Hasanath is in early access and has reached its signup limit for this week. To ask for early access, write to support@hasanath.app.'
 };
 
+// Every way into an account ends here: establish the session, fold in whatever
+// the reader did while signed out, then drop the guest cookie. Login, password
+// reset and the admin portal all used to clear the cookie on their own, and the
+// React login route had lost the merge entirely - so a font or translation
+// chosen on a signed-out screen vanished the moment the person signed in.
+function completeSignIn(req, res, user) {
+    req.logIn(user, async (err) => {
+        if (err) return res.status(500).json({ error: "failed" });
+        try {
+            await mergeGuestIntoUser(req, user);
+        } catch (mergeErr) {
+            // A failed merge must not cost the person their sign-in.
+            console.error("guest merge:", mergeErr.message);
+        }
+        userData.clearGuestCookie(req, res);
+        res.json({ ok: true, username: user.username || null });
+    });
+}
+
 app.post("/api/auth/register", otpIpLimiter, resolveOtpTarget, otpEmailLimiter, async function(req, res){
     const email = String(req.body.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
@@ -4332,14 +4358,9 @@ app.post("/api/auth/login", loginIpLimiter, resolveLoginIdentifier, loginAccount
         // someone guessing at accounts.
         if (user.suspended) return res.status(403).json({ error: "account-suspended", message: AUTH_MESSAGES });
 
-        req.logIn(user, (err) => {
-            if (err) return res.status(500).json({ error: "failed" });
-            // The guest cookie is cleared only after the session is established,
-            // same order as the EJS route - clearing it first would lose the
-            // data being merged.
-            userData.clearGuestCookie(req, res);
-            res.json({ ok: true, username: user.username || null });
-        });
+        // Fold anything the reader set while signed out into the account
+        // before the guest cookie is cleared.
+        completeSignIn(req, res, user);
     })(req, res, next);
 });
 
@@ -4448,11 +4469,7 @@ app.post("/api/auth/reset", async function(req, res){
 
         // The mailbox just proved ownership, so signing in here is the same
         // promise the login form makes - no extra round trip through /login.
-        req.logIn(user, (err) => {
-            if (err) return res.status(500).json({ error: "failed" });
-            userData.clearGuestCookie(req, res);
-            res.json({ ok: true, username: user.username || null });
-        });
+        completeSignIn(req, res, user);
     } catch (err) {
         console.error("api/auth/reset:", err.message);
         res.status(500).json({ error: "failed" });

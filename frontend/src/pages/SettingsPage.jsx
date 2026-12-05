@@ -544,10 +544,13 @@ export default function SettingsPage() {
     setEditionPreviews(editionPreviewsRef.current);
   }
 
-  function toggleEdition(value, on) {
+  async function toggleEdition(value, on) {
+    const previous = editions;
     const next = on ? editions.filter((x) => x !== value) : [...editions, value];
     setEditions(next);
-    theme.save({ edition: next });
+    // Put the list back if the save did not land, so the page never shows a
+    // choice the account does not actually have.
+    if (!(await theme.save({ edition: next }))) setEditions(previous);
   }
 
   function toggleEvent(key) {
@@ -620,6 +623,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="settings-panel">
+      {savingError(theme)}
       {section === 'appearance' && (
       <div className="settings-tabpanel">
       {/* Appearance - .theme-picker markup copied from views/settings.ejs, so the
@@ -655,7 +659,6 @@ export default function SettingsPage() {
           </label>
         ))}
       </div>
-      {savingError(theme)}
 
       {/* Accent palette. Painted immediately through the shell's setter, then
           saved; a failed save rolls the paint back to the stored choice. */}
@@ -949,8 +952,9 @@ export default function SettingsPage() {
           return { value: e, label: `${author || lang} · ${lang}` };
         })}
         onChange={async (value) => {
+          const previous = primary;
           setPrimary(value);
-          await theme.save({ primaryTranslation: value });
+          if (!(await theme.save({ primaryTranslation: value }))) setPrimary(previous);
         }}
         renderLabel={(v) => {
           if (!v) return 'Select editions first';
