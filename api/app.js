@@ -244,6 +244,12 @@ app.use("/api", apiLimiter, writeLimiter);
 // routes did not, so the platform's default "public" header applied.
 app.use("/api", function(req, res, next) {
     res.set("Cache-Control", "no-store");
+    // The day every "today" decision below uses. The browser sends its local
+    // YYYY-MM-DD because the server's clock can be on the other side of the
+    // date line; resolveToday() clamps it to within a day of the server's own.
+    // A request without the header (an older client, a direct call) keeps the
+    // server's day, exactly as before.
+    req.today = challengeDays.resolveToday(req.get("x-local-day"));
     next();
 });
 
@@ -1549,7 +1555,7 @@ app.post("/api/challenges/:id/checkin", requireLogin, async function(req, res){
         if (result.error === "read-required") return res.status(400).json({ error: "read-required" });
         if (result.error) return res.status(404).json({ error: result.error });
 
-        const today = challengeDays.isoDay();
+        const today = req.today;
         const key = String(req.body.date || today);
         const tracked = result.challenges.filter((challenge) => !challenge.oneTime);
         // Only today's action is a streak update worth messaging about: a
@@ -1597,7 +1603,7 @@ app.post("/api/challenges/:id/ayah", requireLogin, async function(req, res){
         // Same message the manual check-in sends, so a reading streak shows up
         // in Telegram like any other. Only the day it completed is announced.
         if (result.justCompleted) {
-            const today = challengeDays.isoDay();
+            const today = req.today;
             const tracked = result.challenges.filter((challenge) => !challenge.oneTime);
             await notifyStreakUpdate(req, {
                 formattedDate: challengeDays.displayLabel(today),
@@ -1764,14 +1770,17 @@ app.delete("/api/charity/:id/donation/:index", requireLogin, async function(req,
 app.get("/api/salah", async function(req, res){
     try {
         const entries = await userData.listSalah(req);
-        // Optional ?date=YYYY-MM-DD, defaulting to today in the SERVER's zone.
-        // The client's clock is not trusted: a device set to the wrong date
-        // should not be able to write into another day.
-        const day = userData.resolveSalahDay(req.query.date);
-        const label = day.label || userData.resolveSalahDay().label;
+        // Optional ?date=YYYY-MM-DD. Without one, the reader's local day (sent
+        // by the browser) is used, not the server's: at 02:00 in India the UTC
+        // server is still on yesterday, which is exactly how a day's log
+        // disappeared. A device with a wrong clock is still bounded by
+        // resolveToday() in the API middleware.
+        const fallback = userData.resolveSalahDay(req.today);
+        const day = userData.resolveSalahDay(req.query.date || req.today);
+        const label = day.label || fallback.label;
         res.json({
             date: label,
-            isoDate: day.parsed ? day.iso : userData.resolveSalahDay().iso,
+            isoDate: day.parsed ? day.iso : fallback.iso,
             entries: userData.entriesForDay(entries, day),
             canManage: Boolean(req.isAuthenticated && req.isAuthenticated())
         });
@@ -1851,8 +1860,13 @@ app.get("/api/stats", requireLogin, async function(req, res){
         const payload = statsService.buildStats(req.user, {
             days: Number(req.query.days) || 30,
             charityMonths: Number(req.query.charityMonths) || 6,
-            // Separate module windows: the stats page gives each report its
-            // own filter, so salah and challenges can span different ranges.
+            // The reader's local day, so a report opened at 02:00 in India does
+            // not stop at yesterday's UTC date. The browser supplies it (or the
+            // X-Local-Day header set for every API call); the service validates
+            // it and falls back to the server's date.
+            today: req.query.today || req.today,
+            // Separate module windows: the stats page gives each report its own
+            // filter, so salah and challenges can span different ranges.
             challengeDays: req.query.challengeDays === undefined
                 ? undefined
                 : Number(req.query.challengeDays) || undefined
@@ -3100,7 +3114,7 @@ app.post("/api/notifications/:id/read", requireLogin, async function(req, res){
 
 app.get("/api/friend-challenges", requireLogin, async function(req, res){
     try {
-        const challenges = await friendChallengesService.listChallenges(req.user._id);
+        const challenges = await friendChallengesService.listChallenges(req.user._id, req.today);
         res.json({ challenges });
     } catch (err) {
         console.error("api/friend-challenges:", err.message);
@@ -3118,7 +3132,7 @@ app.post("/api/friend-challenges", requireLogin, async function(req, res){
             endDate: req.body.endDate,
             kind: req.body.kind,
             dailyTarget: req.body.dailyTarget
-        });
+        }, req.today);
         if (result.error === "invalid-name") return res.status(400).json({ error: "invalid-name" });
         if (result.error === "no-friends") return res.status(400).json({ error: "no-friends" });
         if (result.error) return res.status(400).json({ error: result.error });
@@ -3132,7 +3146,7 @@ app.post("/api/friend-challenges", requireLogin, async function(req, res){
 app.post("/api/friend-challenges/:id/respond", requireLogin, async function(req, res){
     try {
         const action = String(req.body.action || "");
-        const result = await friendChallengesService.respond(req.user, req.params.id, action);
+        const result = await friendChallengesService.respond(req.user, req.params.id, action, req.today);
         if (result.error === "invalid-action") return res.status(400).json({ error: "invalid-action" });
         if (result.error) return res.status(404).json({ error: result.error });
         res.json({ ok: true, declined: Boolean(result.declined), challenge: result.challenge || null });
@@ -3157,7 +3171,7 @@ app.patch("/api/friend-challenges/:id", requireLogin, async function(req, res){
             endDate: req.body.endDate,
             noEnd: Boolean(req.body.noEnd),
             dailyTarget: req.body.dailyTarget
-        });
+        }, req.today);
         if (CHALLENGE_EDIT_ERRORS.has(result.error)) {
             return res.status(400).json({ error: result.error });
         }
@@ -3177,7 +3191,7 @@ app.post("/api/friend-challenges/:id/checkin", requireLogin, async function(req,
     try {
         const result = await friendChallengesService.toggleCheckin(req.user, req.params.id, {
             date: req.body.date
-        });
+        }, req.today);
         if (result.error === "invalid-date") return res.status(400).json({ error: "invalid-date" });
         // A reading challenge has no manual checkbox; the reader is the only
         // way to earn its day.
@@ -3197,7 +3211,7 @@ app.post("/api/friend-challenges/:id/ayah", requireLogin, async function(req, re
         const result = await friendChallengesService.recordAyah(req.user, req.params.id, {
             surahNo: req.body.surahNo,
             ayahNo: req.body.ayahNo
-        });
+        }, req.today);
         if (result.error === "not-found") return res.status(404).json({ error: "not-found" });
         if (result.error) return res.status(400).json({ error: result.error });
         res.json({

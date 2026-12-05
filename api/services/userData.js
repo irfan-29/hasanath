@@ -30,6 +30,13 @@ const {
 const User = require("../models/User.js");
 const prayerTimes = require("./prayerTimes.js");
 
+// The calendar day this request belongs to. Express sets req.today from the
+// browser's local day (see the /api middleware in app.js); a caller without a
+// request falls back to the server's day.
+function requestToday(req) {
+  return (req && req.today) || isoDay();
+}
+
 // --- Settings ---------------------------------------------------------------
 
 const SETTINGS_FIELDS = [
@@ -473,7 +480,7 @@ async function listChallenges(req) {
   const challenges = (req.isAuthenticated && req.isAuthenticated())
     ? (req.user.challenges || [])
     : (readGuest(req).challenges || []);
-  return presentChallenges(challenges, isoDay());
+  return presentChallenges(challenges, requestToday(req));
 }
 
 async function addChallenge(req, challenge, opts = {}) {
@@ -491,7 +498,7 @@ async function addChallenge(req, challenge, opts = {}) {
   // One-time tasks are a checkbox, not a streak, so they never get a window.
   let window = { startDate: "", endDate: "" };
   if (!oneTime) {
-    const validated = validateChallengeDates(opts, isoDay());
+    const validated = validateChallengeDates(opts, requestToday(req));
     if (validated.error) return { error: validated.error };
     window = validated;
   }
@@ -538,6 +545,10 @@ async function updateChallenge(req, id, changes = {}) {
     : source.find((entry) => String(entry._id) === String(id));
   if (!item) return { error: "not-found" };
 
+  // The reader's day, so moving a start date or reading a streak does not
+  // depend on where the server's clock sits.
+  const today = requestToday(req);
+
   const name = changes.challenge === undefined ? undefined : String(changes.challenge || "").trim();
   if (name !== undefined && !name) return { error: "invalid" };
 
@@ -558,7 +569,7 @@ async function updateChallenge(req, id, changes = {}) {
     const checked = validateChallengeStart({
       startDate: changes.startDate,
       endDate: item.endDate
-    }, isoDay());
+    }, today);
     if (checked.error) return { error: checked.error };
     startDate = checked.startDate;
   }
@@ -573,7 +584,7 @@ async function updateChallenge(req, id, changes = {}) {
       startDate: startDate !== undefined ? startDate : item.startDate,
       endDate: changes.endDate,
       noEnd: Boolean(changes.noEnd)
-    }, isoDay());
+    }, today);
     if (checked.error) return { error: checked.error };
     endDate = checked.endDate;
   }
@@ -589,8 +600,8 @@ async function updateChallenge(req, id, changes = {}) {
     if (previousStart && startDate > previousStart) {
       item.history = Array.from(item.history || [])
         .filter((day) => day && day >= startDate);
-      const status = challengeStatus(isoDay(), item.startDate, item.endDate);
-      const anchor = status === "ended" && item.endDate ? item.endDate : isoDay();
+      const status = challengeStatus(today, item.startDate, item.endDate);
+      const anchor = status === "ended" && item.endDate ? item.endDate : today;
       item.currentStreak = computeStreak(item.history, anchor);
       item.maxStreak = bestRunFrom(item.history).best;
     }
@@ -600,7 +611,7 @@ async function updateChallenge(req, id, changes = {}) {
 
   if (authenticated) await req.user.save();
   else writeGuest(req, res_of(req), guest);
-  return { challenge: presentChallenge(item, isoDay()) };
+  return { challenge: presentChallenge(item, today) };
 }
 
 async function deleteChallenge(req, id) {
@@ -741,7 +752,7 @@ function toggleChallengeOnDay(challenge, key, today) {
 }
 
 async function toggleChallengeCheckin(req, id, { date } = {}) {
-  const today = isoDay();
+  const today = requestToday(req);
   const key = String(date || today);
   if (!isRealDay(key)) return { error: "invalid-date" };
 
@@ -795,7 +806,7 @@ async function recordChallengeAyah(req, id, { surahNo, ayahNo } = {}) {
   if (!Number.isInteger(s) || s < 1 || s > 114) return { error: "invalid-surah" };
   if (!Number.isInteger(a) || a < 1 || a > MAX_AYAHS_PER_SURAH) return { error: "invalid-ayah" };
 
-  const today = isoDay();
+  const today = requestToday(req);
   const authenticated = Boolean(req.isAuthenticated && req.isAuthenticated());
   const guest = authenticated ? null : readGuest(req);
   const source = authenticated ? req.user.challenges : (guest.challenges || []);
@@ -953,7 +964,7 @@ async function listCharities(req, referenceDateKey) {
   // Newest first, like challenges and friends' challenges, so adding a target
   // puts it at the top instead of the bottom.
   return newestFirst(req.user.charities || [])
-    .map((charity) => presentCharity(charity, referenceDateKey));
+    .map((charity) => presentCharity(charity, referenceDateKey || requestToday(req)));
 }
 
 async function addCharity(req, { name, targetAmount, period }) {
@@ -978,7 +989,7 @@ async function addCharity(req, { name, targetAmount, period }) {
   });
   await req.user.save();
   const added = req.user.charities[0];
-  return presentCharity(added);
+  return presentCharity(added, requestToday(req));
 }
 
 // Only the editable fields can change; donation rows are never overwritten by
@@ -1006,7 +1017,7 @@ async function updateCharity(req, id, patch = {}) {
   }
 
   await req.user.save();
-  return presentCharity(charity);
+  return presentCharity(charity, requestToday(req));
 }
 
 async function deleteCharity(req, id) {
@@ -1072,7 +1083,7 @@ async function deleteDonation(req, id, index) {
 
   charity.donations.splice(i, 1);
   await req.user.save();
-  return presentCharity(charity);
+  return presentCharity(charity, requestToday(req));
 }
 
 // --- Salah log --------------------------------------------------------------
@@ -1091,8 +1102,8 @@ const SALAH_DATE_OPTS = {
 };
 
 function isoDateKey(date) {
-  // Local calendar day, not UTC: the server's own zone is what "today" means
-  // here, and toISOString() would roll back across the date line.
+  // Local calendar day, not UTC: toISOString() would roll back across the date
+  // line. Callers pass the reader's day (req.today) where it matters.
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");

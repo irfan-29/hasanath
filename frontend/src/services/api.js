@@ -10,6 +10,11 @@
 // this app does, and a cross-origin call would force SameSite=None and break
 // the guest store that holds a signed-out visitor's data.
 
+// The local calendar day rides on every request. The API runs in UTC, so a
+// reader in India at 02:00 used to have their "today" read as yesterday; the
+// header lets the server file the day where the reader actually is.
+import { localDateKey } from '../utils/date';
+
 const BASE = '/api';
 
 class ApiError extends Error {
@@ -34,7 +39,10 @@ async function request(path, { method = 'GET', body, formData, signal, retried =
     // A FormData body must not get a Content-Type header: the browser adds the
     // multipart boundary itself, and overriding it would make the upload
     // unparseable on the server.
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      'X-Local-Day': localDateKey(),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
     body: formData || (body ? JSON.stringify(body) : undefined),
     signal,
   });
@@ -346,11 +354,12 @@ export const charity = {
 export const stats = {
   // Each stats module carries its own window on the report now, so every
   // parameter is optional and only the defined ones reach the query string.
-  get: ({ days, charityMonths, challengeDays } = {}) => {
+  get: ({ days, charityMonths, challengeDays, today } = {}) => {
     const params = new URLSearchParams();
     if (days !== undefined) params.set('days', days);
     if (charityMonths !== undefined) params.set('charityMonths', charityMonths);
     if (challengeDays !== undefined) params.set('challengeDays', challengeDays);
+    if (today) params.set('today', today);
     const qs = params.toString();
     return api.get(`/stats${qs ? `?${qs}` : ''}`);
   },

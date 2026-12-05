@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { stats as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
+import { localDateKey } from '../utils/date';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(Number(value) || 0);
 
@@ -182,6 +183,9 @@ export default function StatsPage() {
         days: nextFilters.salah,
         challengeDays: nextFilters.challenges,
         charityMonths: nextFilters.charityMonths,
+        // The day where the reader is standing. The server runs in UTC; using
+        // its date made a log written after local midnight look empty.
+        today: localDateKey(),
       });
       setData(payload);
       setError('');

@@ -44,10 +44,9 @@ function label(user) {
 }
 
 // `doc` is expected to have creator and participants.user populated with at
-// least `username`.
-function present(doc, viewerId) {
+// least `username`. `today` is the viewer's local day (see req.today).
+function present(doc, viewerId, today = isoDay()) {
     const raw = doc && typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
-    const today = isoDay();
     const viewer = String(viewerId);
 
     const startDate = raw.startDate || "";
@@ -178,7 +177,7 @@ function populated(id) {
         .populate("participants.user", "username name avatarUrl");
 }
 
-async function listChallenges(viewerId) {
+async function listChallenges(viewerId, today = isoDay()) {
     if (!viewerId) return [];
     const docs = await FriendChallenge.find({
         participants: {
@@ -189,10 +188,10 @@ async function listChallenges(viewerId) {
         .populate("participants.user", "username name avatarUrl")
         .sort({ createdAt: -1 });
 
-    return docs.map((doc) => present(doc, viewerId));
+    return docs.map((doc) => present(doc, viewerId, today));
 }
 
-async function createChallenge(viewer, { name, friends, startDate, period, endDate, kind, dailyTarget } = {}) {
+async function createChallenge(viewer, { name, friends, startDate, period, endDate, kind, dailyTarget } = {}, today = isoDay()) {
     const cleanName = String(name || "").trim().slice(0, 80);
     if (!cleanName) return { error: "invalid-name" };
 
@@ -209,7 +208,7 @@ async function createChallenge(viewer, { name, friends, startDate, period, endDa
     }
 
     // The window is shared by every participant, so it is validated once here.
-    const dates = validateChallengeDates({ startDate, period, endDate }, isoDay());
+    const dates = validateChallengeDates({ startDate, period, endDate }, today);
     if (dates.error) return { error: dates.error };
 
     const usernames = Array.from(new Set(
@@ -275,10 +274,10 @@ async function createChallenge(viewer, { name, friends, startDate, period, endDa
     }
 
     const doc = await populated(challenge._id);
-    return { challenge: present(doc, viewer._id) };
+    return { challenge: present(doc, viewer._id, today) };
 }
 
-async function respond(viewer, challengeId, action) {
+async function respond(viewer, challengeId, action, today = isoDay()) {
     if (action !== "accept" && action !== "decline") return { error: "invalid-action" };
 
     const challenge = await FriendChallenge.findOne({
@@ -315,17 +314,16 @@ async function respond(viewer, challengeId, action) {
     if (action === "decline") return { ok: true, declined: true };
 
     const doc = await populated(challenge._id);
-    return { ok: true, challenge: present(doc, viewer._id) };
+    return { ok: true, challenge: present(doc, viewer._id, today) };
 }
 
-async function toggleCheckin(viewer, challengeId, { date } = {}) {
+async function toggleCheckin(viewer, challengeId, { date } = {}, today = isoDay()) {
     const challenge = await FriendChallenge.findOne({
         _id: challengeId,
         participants: { $elemMatch: { user: viewer._id, status: "accepted" } }
     });
     if (!challenge) return { error: "not-found" };
 
-    const today = isoDay();
     const key = String(date || today);
     if (!isRealDay(key)) return { error: "invalid-date" };
 
@@ -335,9 +333,10 @@ async function toggleCheckin(viewer, challengeId, { date } = {}) {
     // A reading challenge can only be completed by reading. A checkbox would
     // let someone claim the streak without opening the Qur'an.
     if (challenge.kind === "quran") return { error: "read-required" };
-    // Dates are validated against the server's day, so a client clock cannot
-    // open the future or rewrite an old week. The challenge window narrows the
-    // rolling week further: nothing before the start date or after the end.
+    // Dates are validated against the reader's day (not the server's), so a
+    // client in another timezone can still log its own today. The challenge
+    // window narrows the rolling week further: nothing before the start date
+    // or after the end.
     const range = challengeWindow(today, challenge.startDate, challenge.endDate);
     if (key < range.start || key > range.end) return { error: "invalid-date" };
 
@@ -358,14 +357,14 @@ async function toggleCheckin(viewer, challengeId, { date } = {}) {
     await challenge.save();
 
     const doc = await populated(challenge._id);
-    return { ok: true, checkedIn, challenge: present(doc, viewer._id) };
+    return { ok: true, checkedIn, challenge: present(doc, viewer._id, today) };
 }
 
 // A reading challenge is completed by opening verses. The reader posts one
 // call per ayah; the server owns the day boundary, dedupes by "surah:ayah" and
 // checks the day in the moment the shared target is met. Only accepted members
 // count, so a pending invitation cannot build a streak.
-async function recordAyah(viewer, challengeId, { surahNo, ayahNo } = {}) {
+async function recordAyah(viewer, challengeId, { surahNo, ayahNo } = {}, today = isoDay()) {
     const s = Number(surahNo);
     const a = Number(ayahNo);
     if (!Number.isInteger(s) || s < 1 || s > 114) return { error: "invalid-surah" };
@@ -378,7 +377,6 @@ async function recordAyah(viewer, challengeId, { surahNo, ayahNo } = {}) {
     if (!challenge) return { error: "not-found" };
     if (challenge.kind !== "quran") return { error: "not-reading" };
 
-    const today = isoDay();
     const status = challengeStatus(today, challenge.startDate, challenge.endDate);
     if (status !== "active") return { error: "not-active" };
 
@@ -420,7 +418,7 @@ async function recordAyah(viewer, challengeId, { surahNo, ayahNo } = {}) {
 
     const doc = await populated(challenge._id);
     return {
-        challenge: present(doc, viewer._id),
+        challenge: present(doc, viewer._id, today),
         todayAyahs: ayahs.length,
         checkedIn: reached,
         justCompleted: reached && !alreadyChecked
@@ -433,7 +431,7 @@ async function recordAyah(viewer, challengeId, { surahNo, ayahNo } = {}) {
 //
 // The end date is editable (extend it, or clear it to run with no end) while the
 // start date stays fixed: every participant's check-ins already belong to it.
-async function updateChallenge(viewer, challengeId, { name, friends, endDate, noEnd, dailyTarget } = {}) {
+async function updateChallenge(viewer, challengeId, { name, friends, endDate, noEnd, dailyTarget } = {}, today = isoDay()) {
     const challenge = await FriendChallenge.findOne({
         _id: challengeId,
         creator: viewer._id
@@ -463,7 +461,7 @@ async function updateChallenge(viewer, challengeId, { name, friends, endDate, no
             startDate: challenge.startDate,
             endDate,
             noEnd: Boolean(noEnd)
-        }, isoDay());
+        }, today);
         if (checked.error) return { error: checked.error };
         challenge.endDate = checked.endDate;
     }
@@ -530,7 +528,7 @@ async function updateChallenge(viewer, challengeId, { name, friends, endDate, no
 
     const doc = await populated(challenge._id);
     return {
-        challenge: present(doc, viewer._id),
+        challenge: present(doc, viewer._id, today),
         invited: invited.map((user) => user.username)
     };
 }

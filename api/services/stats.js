@@ -33,6 +33,22 @@ function clampDayCount(value) {
     return Math.min(Math.max(days, 7), 365);
 }
 
+// The report is anchored to the reader's calendar day, not the server's.
+// Vercel runs in UTC, so between local midnight and the UTC date change an
+// entry logged for "today" (say 02:00 in India) sat one day after the range's
+// last day and the whole report read as empty. The browser sends its local
+// YYYY-MM-DD; a missing or malformed value falls back to the server's date.
+// Noon avoids a daylight-saving shift moving the key to the previous day.
+function resolveReportDay(value) {
+    if (value instanceof Date && !isNaN(value.getTime())) return value;
+    const raw = String(value || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        const parsed = new Date(`${raw}T12:00:00`);
+        if (!isNaN(parsed.getTime())) return parsed;
+    }
+    return new Date();
+}
+
 // Build the day range oldest-first. It is inclusive on both ends, including
 // today, so a report generated at 08:00 still shows what has already been
 // logged that day.
@@ -319,8 +335,11 @@ function buildCharityStats(charities, months = 6, today = new Date()) {
     };
 }
 
-function buildStats(user, { days = 30, charityMonths = 6, challengeDays } = {}) {
-    const today = new Date();
+function buildStats(user, { days = 30, charityMonths = 6, challengeDays, today } = {}) {
+    const generatedAt = new Date();
+    // Anchor every report to the reader's day. The server's clock only decides
+    // the timestamp on the report; it must not decide which day is "today".
+    const reportDay = resolveReportDay(today);
     const windowDays = clampDayCount(days);
     // Challenges keep their own window: the module filter on the stats page
     // selects salah and challenges independently, so the challenge report no
@@ -330,13 +349,13 @@ function buildStats(user, { days = 30, charityMonths = 6, challengeDays } = {}) 
         ? Math.min(windowDays, 90)
         : Math.min(clampDayCount(challengeDays), 90);
     return {
-        generatedAt: today.toISOString(),
+        generatedAt: generatedAt.toISOString(),
         days: windowDays,
         challengeDays: challengeWindow,
         charityMonths,
-        salah: buildSalahStats(user.salahLog || [], windowDays, today),
-        challenges: buildChallengeStats(user.challenges || [], challengeWindow, today),
-        charity: buildCharityStats(user.charities || [], Math.max(3, Math.min(charityMonths, 12)), today)
+        salah: buildSalahStats(user.salahLog || [], windowDays, reportDay),
+        challenges: buildChallengeStats(user.challenges || [], challengeWindow, reportDay),
+        charity: buildCharityStats(user.charities || [], Math.max(3, Math.min(charityMonths, 12)), reportDay)
     };
 }
 

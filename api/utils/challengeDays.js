@@ -34,7 +34,9 @@ function clampDailyTarget(value) {
     return Math.min(MAX_DAILY_AYAHS, Math.max(MIN_DAILY_AYAHS, n));
 }
 
-// The server's calendar day, matching the personal tracker's day boundary.
+// The server's calendar day, or the reader's when a caller passes one. Most
+// request paths use req.today, which the API middleware resolves from the
+// browser's local day; this default is for direct service calls.
 function isoDay(date = new Date()) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -92,6 +94,22 @@ function isRealDay(key) {
     const [y, m, d] = key.split("-").map(Number);
     const date = new Date(y, m - 1, d, 12);
     return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+// The reader's calendar day, when the browser offers one.
+//
+// The server runs in UTC on Vercel while a reader can be up to a day ahead or
+// behind it. Taking "today" from the server's clock filed a 02:00 check-in
+// under yesterday and rejected a local "today" as the future. The API accepts
+// the browser's local YYYY-MM-DD, but only trusts it within one day of the
+// server's own day: that is the most any real timezone can differ, so a wrong
+// device clock still cannot open next week.
+function resolveToday(value, now = new Date()) {
+    const raw = String(value || "").trim();
+    const serverDay = isoDay(now);
+    if (!isRealDay(raw)) return serverDay;
+    if (Math.abs(daysBetween(serverDay, raw)) > 1) return serverDay;
+    return raw;
 }
 
 // The days a check-in may name: never before the rolling week, never the
@@ -258,6 +276,7 @@ module.exports = {
     MAX_DAILY_AYAHS,
     clampDailyTarget,
     isoDay,
+    resolveToday,
     shiftDay,
     daysBetween,
     computeStreak,
