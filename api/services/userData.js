@@ -17,7 +17,10 @@ const {
   validateChallengeEnd,
   challengeStatus,
   challengeWindow,
-  daysRemaining
+  daysRemaining,
+  MIN_DAILY_AYAHS,
+  MAX_DAILY_AYAHS,
+  clampDailyTarget
 } = require("../utils/challengeDays.js");
 // Imported rather than passed in: clearAudioProgress is the first function in
 // this file that needs to reach the collection directly. Every other write goes
@@ -391,17 +394,8 @@ async function clearAudioProgress(req) {
 // cannot be allowed to grow without limit.
 const MAX_CHALLENGE_HISTORY = 730;
 
-// A reading challenge counts distinct ayahs per day. The ceiling is a guard
-// against a typo creating a ten-thousand-ayah day; 50 is already a generous
-// daily sitting.
-const MIN_DAILY_AYAHS = 1;
-const MAX_DAILY_AYAHS = 50;
-
-function clampDailyTarget(value) {
-  const n = Math.round(Number(value));
-  if (!Number.isFinite(n)) return 0;
-  return Math.min(MAX_DAILY_AYAHS, Math.max(MIN_DAILY_AYAHS, n));
-}
+// A reading challenge counts distinct ayahs per day. The bounds and the clamp
+// live in utils/challengeDays.js so friends' challenges use the same numbers.
 
 // Serialise a personal challenge the same way a shared one is serialised: the
 // raw record plus the window state and the two fields the check-in card

@@ -194,6 +194,7 @@ export default function ChallengesPage() {
   const [sharedSelected, setSharedSelected] = useState([]);
   const [sharedEndDate, setSharedEndDate] = useState('');
   const [sharedNoEnd, setSharedNoEnd] = useState(false);
+  const [sharedTarget, setSharedTarget] = useState('5');
   const [sharedDateError, setSharedDateError] = useState('');
   const [sharedSaving, setSharedSaving] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(false);
@@ -379,9 +380,9 @@ export default function ChallengesPage() {
     const withFriends = tab === 'friends';
     if (withFriends && selectedFriends.length === 0) return;
 
-    // Reading challenges are personal and counted from the reader, so they
-    // cannot be one-time tasks or shared with friends.
-    const reading = !withFriends && kind === 'quran';
+    // A reading challenge is counted from the reader. Personal and shared
+    // challenges both use a daily target; a shared one applies to everyone.
+    const reading = kind === 'quran';
     if (reading) {
       const parsed = Number(dailyTarget);
       if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
@@ -413,8 +414,15 @@ export default function ChallengesPage() {
     setDateError('');
     try {
       if (withFriends) {
-        await sharedApi.create({ name, friends: selectedFriends, ...windowPayload });
-        toast(`Challenge sent to ${selectedFriends.length} ${selectedFriends.length === 1 ? 'friend' : 'friends'}`);
+        await sharedApi.create({
+          name,
+          friends: selectedFriends,
+          ...(reading ? { kind: 'quran', dailyTarget: Number(dailyTarget) } : {}),
+          ...windowPayload,
+        });
+        toast(reading
+          ? `Reading challenge sent to ${selectedFriends.length} ${selectedFriends.length === 1 ? 'friend' : 'friends'}`
+          : `Challenge sent to ${selectedFriends.length} ${selectedFriends.length === 1 ? 'friend' : 'friends'}`);
       } else {
         await api.create({
           name,
@@ -623,6 +631,7 @@ export default function ChallengesPage() {
     setSharedSelected([]);
     setSharedEndDate(challenge.endDate || '');
     setSharedNoEnd(Boolean(challenge.startDate) && !challenge.endDate);
+    setSharedTarget(String(challenge.dailyTarget || 5));
     setSharedDateError('');
     setSharedError('');
   }
@@ -631,6 +640,7 @@ export default function ChallengesPage() {
     setEditingShared(null);
     setSharedDraft('');
     setSharedSelected([]);
+    setSharedTarget('5');
     setSharedDateError('');
   }
 
@@ -664,6 +674,18 @@ export default function ChallengesPage() {
     }
 
     const invitedCount = sharedSelected.length;
+    // A reading challenge can move its daily target without touching the
+    // window or the streak already earned.
+    const targetChanged = challenge.kind === 'quran'
+      && String(sharedTarget) !== String(challenge.dailyTarget || '');
+    if (targetChanged) {
+      const parsed = Number(sharedTarget);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
+        setSharedDateError('Choose between 1 and 50 ayahs a day.');
+        return;
+      }
+    }
+
     setSharedSaving(true);
     setSharedError('');
     setSharedDateError('');
@@ -671,6 +693,7 @@ export default function ChallengesPage() {
       const result = await sharedApi.update(challenge.id, {
         name,
         friends: sharedSelected,
+        ...(targetChanged ? { dailyTarget: Number(sharedTarget) } : {}),
         ...(windowChanged
           ? { endDate: sharedNoEnd ? '' : sharedEndDate, noEnd: sharedNoEnd }
           : {}),
@@ -711,6 +734,7 @@ export default function ChallengesPage() {
     setEditingShared(null);
     setSharedDraft('');
     setSharedSelected([]);
+    setSharedTarget('5');
     resetWindow();
     setError('');
     setSharedError('');
@@ -825,10 +849,9 @@ export default function ChallengesPage() {
             <label>Challenge</label>
           </div>
 
-          {/* Habit or Qur'an reading. Reading challenges are counted from the
-              reader, so they are personal only - the Friends tab keeps the
-              original shared-streak form. */}
-          {creating && tab === 'self' && (
+          {/* Habit or Qur'an reading. A reading challenge is counted from the
+              reader, whether it is personal or shared with friends. */}
+          {creating && (
             <div className="challenge-kind-row">
               <span className="challenge-kind-label">Type</span>
               <div className="challenge-kind-toggle" role="group" aria-label="Challenge type">
@@ -854,7 +877,7 @@ export default function ChallengesPage() {
             </div>
           )}
 
-          {creating && tab === 'self' && kind === 'quran' && (
+          {creating && kind === 'quran' && (
             <div className="challenge-target-row">
               <div className="form-floating">
                 <input
@@ -871,7 +894,8 @@ export default function ChallengesPage() {
               </div>
               <p className="help-text">
                 Each ayah you open in the reader counts once. Reaching the target
-                checks the day in automatically.
+                checks the day in automatically
+                {tab === 'friends' ? ' for everyone working toward the same goal.' : '.'}
               </p>
             </div>
           )}
@@ -1356,7 +1380,7 @@ export default function ChallengesPage() {
             <div className="friend-challenge-head friend-challenge-head-row">
               <div>
                 <h2>Friends’ challenges</h2>
-                <p>Shared streaks. Check in daily and see where you stand.</p>
+                <p>Share a habit or a daily Qur’an reading goal, then see where you stand.</p>
               </div>
               {canManage && (
                 <button
@@ -1398,11 +1422,13 @@ export default function ChallengesPage() {
                     selected={sharedSelected}
                     endDate={sharedEndDate}
                     noEnd={sharedNoEnd}
+                    target={sharedTarget}
                     dateError={sharedDateError}
                     onDraftChange={setSharedDraft}
                     onToggleFriend={toggleSharedFriend}
                     onEndDateChange={(next) => { setSharedEndDate(next); setSharedDateError(''); }}
                     onNoEndChange={(next) => { setSharedNoEnd(next); setSharedDateError(''); }}
+                    onTargetChange={(next) => { setSharedTarget(next); setSharedDateError(''); }}
                     onStartEdit={startEditShared}
                     onSave={saveSharedEdit}
                     onCancel={cancelSharedEdit}
@@ -1424,8 +1450,8 @@ export default function ChallengesPage() {
 // once accepted.
 function FriendChallengeCard({
   challenge, busy, friends = [], editing, draft, saving, selected = [],
-  endDate = '', noEnd = false, dateError = '',
-  onDraftChange, onToggleFriend, onEndDateChange, onNoEndChange,
+  endDate = '', noEnd = false, target = '5', dateError = '',
+  onDraftChange, onToggleFriend, onEndDateChange, onNoEndChange, onTargetChange,
   onStartEdit, onSave, onCancel,
   onCheckin, onRespond, onRemove,
 }) {
@@ -1434,6 +1460,21 @@ function FriendChallengeCard({
   const status = challenge.status || 'active';
   const mine = challenge.me || {};
   const creatorIsYou = challenge.creator.username === username;
+  // A reading challenge is counted from the reader; the manual check-in and
+  // the catch-up strip belong only to the original habit challenge.
+  const reading = challenge.kind === 'quran';
+  const dailyTarget = Number(challenge.dailyTarget) || 0;
+  const todayAyahs = Number(mine.todayAyahs) || 0;
+  const percent = dailyTarget ? Math.min(100, Math.round((todayAyahs / dailyTarget) * 100)) : 0;
+  // Reopen at the verse this challenge last counted, else at the reader's own
+  // position - the same rule the personal reading card uses.
+  const readingTo = (() => {
+    const [surahNo, ayahNo] = String(mine.lastAyah || '').split(':').map(Number);
+    if (Number.isInteger(surahNo) && surahNo >= 1 && Number.isInteger(ayahNo) && ayahNo >= 1) {
+      return `/surah/${surahNo}?ayah=${ayahNo}&view=single`;
+    }
+    return '/quran';
+  })();
   // Existing members and pending invitees are already in the challenge; the
   // picker offers only friends who could actually be added.
   const taken = new Set([
@@ -1448,7 +1489,7 @@ function FriendChallengeCard({
       <div className="friend-challenge-top">
         <div>
           <span className="challenge-card-eyebrow">
-            {pending ? 'Invitation' : 'Friends’ challenge'}
+            {pending ? 'Invitation' : reading ? 'Qur’an reading · Friends' : 'Friends’ challenge'}
           </span>
           <h3 className="friend-challenge-name">{challenge.name}</h3>
           <p className="friend-challenge-creator">
@@ -1527,6 +1568,28 @@ function FriendChallengeCard({
             maxLength={80}
             onChange={(event) => onDraftChange(event.target.value)}
           />
+
+          {reading && (
+            <div className="challenge-target-row">
+              <div className="form-floating">
+                <input
+                  id={`friend-challenge-target-${challenge.id}`}
+                  className="form-control form-control-sm"
+                  type="number"
+                  min="1"
+                  max="50"
+                  placeholder="5"
+                  value={target}
+                  onChange={(event) => onTargetChange(event.target.value)}
+                />
+                <label htmlFor={`friend-challenge-target-${challenge.id}`}>Ayahs per day</label>
+              </div>
+              <p className="help-text">
+                Everyone works toward the same daily target. Changing it affects
+                today&apos;s progress, not the streak already earned.
+              </p>
+            </div>
+          )}
 
           {challenge.startDate && (
             <div className="challenge-window-form challenge-window-form--edit">
@@ -1636,58 +1699,103 @@ function FriendChallengeCard({
         </div>
       ) : (
         <>
-          <div className="challenge-checkin-meta">
-            <span className="streak-badge">
-              <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-              {mine.currentStreak || 0} day streak
-            </span>
-            <span className="challenge-best-badge">Best {mine.maxStreak || 0}</span>
-            {status === 'active' && (
-              <button
-                type="button"
-                className={`btn btn-sm ${mine.checkedInToday ? 'btn-outline' : 'btn-primary'}`}
-                disabled={busy}
-                aria-pressed={Boolean(mine.checkedInToday)}
-                title={mine.checkedInToday ? 'Undo today’s check-in' : 'Mark today complete'}
-                onClick={() => onCheckin(challenge)}
-              >
-                {mine.checkedInToday ? 'Checked in today' : 'Check in today'}
-              </button>
-            )}
-          </div>
-
-          {Array.isArray(mine.recentDays) && mine.recentDays.length > 0 && (
-            <div className="challenge-backfill">
-              <div className="backfill-head">
-                <span className="backfill-title">Catch up on the week</span>
-                <span className="backfill-hint">Tap a day to log or undo · last 7 days</span>
+          {reading ? (
+            <>
+              {/* A shared reading challenge is never ticked by hand: the reader
+                  counts the verses and the server checks each member's day in
+                  when the shared target is reached. */}
+              <div className="challenge-reading-progress">
+                <div className="challenge-reading-head">
+                  <span className="challenge-reading-label">Today’s reading</span>
+                  <span className="challenge-reading-count">
+                    {todayAyahs} of {dailyTarget} ayahs
+                  </span>
+                </div>
+                <span
+                  className="challenge-reading-bar"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={dailyTarget}
+                  aria-valuenow={todayAyahs}
+                  aria-label={`${challenge.name}: ${todayAyahs} of ${dailyTarget} ayahs today`}
+                >
+                  <span style={{ width: `${percent}%` }} />
+                </span>
+                <p className="challenge-reading-hint">
+                  {mine.checkedInToday
+                    ? 'Target reached — today is checked in.'
+                    : `${Math.max(dailyTarget - todayAyahs, 0)} more ${Math.max(dailyTarget - todayAyahs, 0) === 1 ? 'ayah' : 'ayahs'} to check in today.`}
+                </p>
               </div>
-              <div className="backfill-days">
-                {mine.recentDays.map((day) => (
+              <div className="challenge-checkin-meta">
+                <span className="streak-badge">
+                  <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
+                  {mine.currentStreak || 0} day streak
+                </span>
+                <span className="challenge-best-badge">Best {mine.maxStreak || 0}</span>
+                {status === 'active' && (
+                  <Link className="btn btn-primary btn-sm" to={readingTo}>
+                    {mine.checkedInToday ? 'Read more' : 'Continue reading'}
+                  </Link>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="challenge-checkin-meta">
+                <span className="streak-badge">
+                  <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
+                  {mine.currentStreak || 0} day streak
+                </span>
+                <span className="challenge-best-badge">Best {mine.maxStreak || 0}</span>
+                {status === 'active' && (
                   <button
-                    key={day.key}
                     type="button"
-                    className={`backfill-day${day.checked ? ' is-done' : ''}`}
-                    aria-pressed={day.checked}
-                    aria-label={`${day.checked ? 'Remove' : 'Log'} check-in for ${dayFull(day.key)}`}
-                    title={dayFull(day.key)}
+                    className={`btn btn-sm ${mine.checkedInToday ? 'btn-outline' : 'btn-primary'}`}
                     disabled={busy}
-                    onClick={() => onCheckin(challenge, day.key)}
+                    aria-pressed={Boolean(mine.checkedInToday)}
+                    title={mine.checkedInToday ? 'Undo today’s check-in' : 'Mark today complete'}
+                    onClick={() => onCheckin(challenge)}
                   >
-                    <span className="backfill-weekday">{shortDay(day.key)}</span>
-                    <span className="backfill-date">
-                      {dayNumber(day.key)}
-                      {day.checked && (
-                        <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                      )}
-                    </span>
+                    {mine.checkedInToday ? 'Checked in today' : 'Check in today'}
                   </button>
-                ))}
+                )}
               </div>
-            </div>
+
+              {Array.isArray(mine.recentDays) && mine.recentDays.length > 0 && (
+                <div className="challenge-backfill">
+                  <div className="backfill-head">
+                    <span className="backfill-title">Catch up on the week</span>
+                    <span className="backfill-hint">Tap a day to log or undo · last 7 days</span>
+                  </div>
+                  <div className="backfill-days">
+                    {mine.recentDays.map((day) => (
+                      <button
+                        key={day.key}
+                        type="button"
+                        className={`backfill-day${day.checked ? ' is-done' : ''}`}
+                        aria-pressed={day.checked}
+                        aria-label={`${day.checked ? 'Remove' : 'Log'} check-in for ${dayFull(day.key)}`}
+                        title={dayFull(day.key)}
+                        disabled={busy}
+                        onClick={() => onCheckin(challenge, day.key)}
+                      >
+                        <span className="backfill-weekday">{shortDay(day.key)}</span>
+                        <span className="backfill-date">
+                          {dayNumber(day.key)}
+                          {day.checked && (
+                            <span className="material-symbols-rounded" aria-hidden="true">check</span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
-          <ChallengeLeaderboard entries={challenge.leaderboard} />
+          <ChallengeLeaderboard entries={challenge.leaderboard} kind={challenge.kind} />
 
           {challenge.invited.length > 0 && (
             <p className="friend-challenge-invited">
@@ -1710,7 +1818,7 @@ function FriendChallengeCard({
 // Top three stand on pedestals: first in the middle, second to its right, third
 // to its left, each profile above its place. Ranks 4+ keep the compact list so
 // a large challenge still reads at a glance.
-function ChallengeLeaderboard({ entries }) {
+function ChallengeLeaderboard({ entries, kind }) {
   if (!entries || entries.length === 0) return null;
   const podium = entries.slice(0, 3);
   const rest = entries.slice(3);
@@ -1719,7 +1827,7 @@ function ChallengeLeaderboard({ entries }) {
     <div className="leaderboard-shell">
       <div className="leaderboard-head">
         <span>Leaderboard</span>
-        <span>Current streak</span>
+        <span>{kind === 'quran' ? 'Streak · today' : 'Current streak'}</span>
       </div>
 
       <ol className="podium-list" aria-label="Top three">
@@ -1753,6 +1861,9 @@ function ChallengeLeaderboard({ entries }) {
               <span className="podium-streak">
                 <strong>{entry.currentStreak}</strong> day{entry.currentStreak === 1 ? '' : 's'}
               </span>
+              {kind === 'quran' && (
+                <span className="podium-today">{entry.todayAyahs} today</span>
+              )}
             </div>
             <div className="podium-base" aria-hidden="true">
               <span className="podium-place">{entry.rank}</span>
@@ -1782,6 +1893,9 @@ function ChallengeLeaderboard({ entries }) {
               </Link>
               <span className="leaderboard-streak">
                 {entry.currentStreak}<span className="leaderboard-unit">d</span>
+                {kind === 'quran' && (
+                  <span className="leaderboard-today">{entry.todayAyahs} today</span>
+                )}
               </span>
             </div>
           ))}

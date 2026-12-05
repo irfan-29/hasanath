@@ -3113,7 +3113,9 @@ app.post("/api/friend-challenges", requireLogin, async function(req, res){
             friends: req.body.friends,
             startDate: req.body.startDate,
             period: req.body.period,
-            endDate: req.body.endDate
+            endDate: req.body.endDate,
+            kind: req.body.kind,
+            dailyTarget: req.body.dailyTarget
         });
         if (result.error === "invalid-name") return res.status(400).json({ error: "invalid-name" });
         if (result.error === "no-friends") return res.status(400).json({ error: "no-friends" });
@@ -3141,7 +3143,8 @@ app.post("/api/friend-challenges/:id/respond", requireLogin, async function(req,
 // Creator-only: rename the challenge, extend its end date, and/or invite
 // friends who joined later.
 const CHALLENGE_EDIT_ERRORS = new Set([
-    "invalid-name", "invalid-end", "end-before-start", "end-in-past", "period-too-long"
+    "invalid-name", "invalid-end", "end-before-start", "end-in-past", "period-too-long",
+    "invalid-target", "not-reading"
 ]);
 
 app.patch("/api/friend-challenges/:id", requireLogin, async function(req, res){
@@ -3150,7 +3153,8 @@ app.patch("/api/friend-challenges/:id", requireLogin, async function(req, res){
             name: req.body.name,
             friends: req.body.friends,
             endDate: req.body.endDate,
-            noEnd: Boolean(req.body.noEnd)
+            noEnd: Boolean(req.body.noEnd),
+            dailyTarget: req.body.dailyTarget
         });
         if (CHALLENGE_EDIT_ERRORS.has(result.error)) {
             return res.status(400).json({ error: result.error });
@@ -3173,10 +3177,36 @@ app.post("/api/friend-challenges/:id/checkin", requireLogin, async function(req,
             date: req.body.date
         });
         if (result.error === "invalid-date") return res.status(400).json({ error: "invalid-date" });
+        // A reading challenge has no manual checkbox; the reader is the only
+        // way to earn its day.
+        if (result.error === "read-required") return res.status(400).json({ error: "read-required" });
         if (result.error) return res.status(404).json({ error: result.error });
         res.json({ ok: true, checkedIn: result.checkedIn, challenge: result.challenge });
     } catch (err) {
         console.error("api/friend-challenges checkin:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Reading progress for a shared Qur'an challenge: one call per verse opened.
+// The server dedupes and checks the day in when the shared target is reached.
+app.post("/api/friend-challenges/:id/ayah", requireLogin, async function(req, res){
+    try {
+        const result = await friendChallengesService.recordAyah(req.user, req.params.id, {
+            surahNo: req.body.surahNo,
+            ayahNo: req.body.ayahNo
+        });
+        if (result.error === "not-found") return res.status(404).json({ error: "not-found" });
+        if (result.error) return res.status(400).json({ error: result.error });
+        res.json({
+            ok: true,
+            challenge: result.challenge,
+            todayAyahs: result.todayAyahs,
+            checkedIn: result.checkedIn,
+            justCompleted: result.justCompleted
+        });
+    } catch (err) {
+        console.error("api/friend-challenges ayah:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });

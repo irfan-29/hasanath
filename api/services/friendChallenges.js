@@ -23,11 +23,16 @@ const {
     validateChallengeEnd,
     challengeStatus,
     challengeWindow,
-    daysRemaining
+    daysRemaining,
+    MIN_DAILY_AYAHS,
+    MAX_DAILY_AYAHS,
+    clampDailyTarget
 } = require("../utils/challengeDays.js");
 
 const MAX_FRIENDS = 20;
 const MAX_HISTORY = 730;
+// The same ceiling the personal reader uses (the longest surah, Al-Baqarah).
+const MAX_AYAHS_PER_SURAH = 286;
 
 // "Aisha (@aisha)" for notifications; the display name is optional and never
 // replaces the unique handle as the identity.
@@ -48,6 +53,10 @@ function present(doc, viewerId) {
     const startDate = raw.startDate || "";
     const endDate = raw.endDate || "";
     const status = challengeStatus(today, startDate, endDate);
+    // A reading challenge counts today's distinct ayahs against a shared
+    // target. Manual challenges keep the original hand-ticked day.
+    const kind = raw.kind === "quran" ? "quran" : "manual";
+    const dailyTarget = kind === "quran" ? clampDailyTarget(raw.dailyTarget) : 0;
     // Dated challenges recompute every streak from its history, so a missed day
     // cannot leave a stale number on the leaderboard. An ended challenge is
     // read at its final day instead of today. Only a start date makes a
@@ -59,6 +68,10 @@ function present(doc, viewerId) {
     const participants = (raw.participants || []).map((entry) => {
         const user = entry.user && entry.user._id ? entry.user : { _id: entry.user, username: "" };
         const history = (entry.history || []).filter(Boolean);
+        // Progress belongs to one day, exactly like the personal card: a new
+        // day starts a new count without touching the streak already earned.
+        const progressAyahs = (entry.progressDate === today ? entry.progressAyahs || [] : [])
+            .filter(Boolean);
         return {
             id: String(user._id),
             username: user.username || "",
@@ -71,7 +84,13 @@ function present(doc, viewerId) {
                 : Number(entry.currentStreak) || 0,
             maxStreak: Number(entry.maxStreak) || 0,
             checkedInToday: history.includes(today),
+            // Only a reading challenge has progress to show; the leaderboard
+            // reads the count but never the verse keys.
+            todayAyahs: kind === "quran" ? progressAyahs.length : 0,
+            targetReached: kind === "quran" && dailyTarget > 0 && progressAyahs.length >= dailyTarget,
+            lastAyah: progressAyahs[progressAyahs.length - 1] || "",
             history,
+            progressAyahs,
             isYou: String(user._id) === viewer
         };
     });
@@ -83,6 +102,9 @@ function present(doc, viewerId) {
         .filter((entry) => entry.status === "accepted")
         .sort((a, b) => (
             (b.currentStreak - a.currentStreak)
+            // On a reading day, the person who has read more of the shared
+            // target stands higher when streaks are level.
+            || (b.todayAyahs - a.todayAyahs)
             || (b.maxStreak - a.maxStreak)
             || a.username.localeCompare(b.username)
         ));
@@ -104,6 +126,8 @@ function present(doc, viewerId) {
         createdAt: raw.createdAt,
         startDate,
         endDate,
+        kind,
+        dailyTarget,
         status,
         daysRemaining: daysRemaining(today, endDate),
         me: you
@@ -112,13 +136,18 @@ function present(doc, viewerId) {
                 currentStreak: you.currentStreak,
                 maxStreak: you.maxStreak,
                 checkedInToday: you.checkedInToday,
+                todayAyahs: you.todayAyahs,
+                targetReached: you.targetReached,
+                lastAyah: you.lastAyah,
                 // Only your own history leaves the server; the leaderboard below
-                // strips it so nobody can read a friend's private days.
+                // strips it so nobody can read a friend's private days. The same
+                // goes for the exact verses behind your progress.
                 history: you.history,
+                progressAyahs: you.progressAyahs,
                 recentDays: recentDays(you, today, { startDate, endDate })
             }
             : null,
-        leaderboard: accepted.map(({ history, ...entry }, index) => ({
+        leaderboard: accepted.map(({ history, progressAyahs, ...entry }, index) => ({
             ...entry,
             rank: index + 1
         })),
@@ -156,9 +185,21 @@ async function listChallenges(viewerId) {
     return docs.map((doc) => present(doc, viewerId));
 }
 
-async function createChallenge(viewer, { name, friends, startDate, period, endDate } = {}) {
+async function createChallenge(viewer, { name, friends, startDate, period, endDate, kind, dailyTarget } = {}) {
     const cleanName = String(name || "").trim().slice(0, 80);
     if (!cleanName) return { error: "invalid-name" };
+
+    // A reading challenge is completed by opening verses, so its target is
+    // required and shared by every participant. Manual challenges keep no
+    // target at all.
+    const challengeKind = kind === "quran" ? "quran" : "manual";
+    let target = 0;
+    if (challengeKind === "quran") {
+        target = Number(dailyTarget);
+        if (!Number.isInteger(target) || target < MIN_DAILY_AYAHS || target > MAX_DAILY_AYAHS) {
+            return { error: "invalid-target" };
+        }
+    }
 
     // The window is shared by every participant, so it is validated once here.
     const dates = validateChallengeDates({ startDate, period, endDate }, isoDay());
@@ -197,6 +238,8 @@ async function createChallenge(viewer, { name, friends, startDate, period, endDa
     const challenge = await FriendChallenge.create({
         name: cleanName,
         creator: viewer._id,
+        kind: challengeKind,
+        dailyTarget: target,
         startDate: dates.startDate,
         endDate: dates.endDate,
         participants: [
@@ -282,6 +325,9 @@ async function toggleCheckin(viewer, challengeId, { date } = {}) {
     const participant = challenge.participants.find(
         (entry) => String(entry.user) === String(viewer._id)
     );
+    // A reading challenge can only be completed by reading. A checkbox would
+    // let someone claim the streak without opening the Qur'an.
+    if (challenge.kind === "quran") return { error: "read-required" };
     // Dates are validated against the server's day, so a client clock cannot
     // open the future or rewrite an old week. The challenge window narrows the
     // rolling week further: nothing before the start date or after the end.
@@ -308,13 +354,79 @@ async function toggleCheckin(viewer, challengeId, { date } = {}) {
     return { ok: true, checkedIn, challenge: present(doc, viewer._id) };
 }
 
+// A reading challenge is completed by opening verses. The reader posts one
+// call per ayah; the server owns the day boundary, dedupes by "surah:ayah" and
+// checks the day in the moment the shared target is met. Only accepted members
+// count, so a pending invitation cannot build a streak.
+async function recordAyah(viewer, challengeId, { surahNo, ayahNo } = {}) {
+    const s = Number(surahNo);
+    const a = Number(ayahNo);
+    if (!Number.isInteger(s) || s < 1 || s > 114) return { error: "invalid-surah" };
+    if (!Number.isInteger(a) || a < 1 || a > MAX_AYAHS_PER_SURAH) return { error: "invalid-ayah" };
+
+    const challenge = await FriendChallenge.findOne({
+        _id: challengeId,
+        participants: { $elemMatch: { user: viewer._id, status: "accepted" } }
+    });
+    if (!challenge) return { error: "not-found" };
+    if (challenge.kind !== "quran") return { error: "not-reading" };
+
+    const today = isoDay();
+    const status = challengeStatus(today, challenge.startDate, challenge.endDate);
+    if (status !== "active") return { error: "not-active" };
+
+    const target = clampDailyTarget(challenge.dailyTarget);
+    if (!target) return { error: "invalid-target" };
+
+    const participant = challenge.participants.find(
+        (entry) => String(entry.user) === String(viewer._id)
+    );
+
+    // A new day starts a new count. Yesterday's keys are only a progress bar,
+    // so dropping them loses nothing the history does not already record.
+    const key = `${s}:${a}`;
+    const existing = (participant.progressDate === today ? Array.from(participant.progressAyahs || []) : [])
+        .filter(Boolean);
+    const ayahs = existing.includes(key)
+        ? existing
+        : [...existing, key].slice(-MAX_DAILY_AYAHS);
+    participant.progressDate = today;
+    participant.progressAyahs = ayahs;
+
+    // Re-reading a verse must not add a second unit, and the check-in is
+    // written once per day even if the target is crossed on a later visit.
+    const alreadyChecked = (participant.history || []).includes(today);
+    const reached = ayahs.length >= target;
+    if (reached && !alreadyChecked) {
+        const history = Array.from(new Set([today, ...(participant.history || [])]))
+            .sort((x, y) => y.localeCompare(x))
+            .slice(0, MAX_HISTORY);
+        participant.history = history;
+        participant.currentStreak = computeStreak(history, today);
+        const best = bestRunFrom(history);
+        participant.maxStreak = best.best;
+        participant.bestStart = best.start || "";
+        participant.bestEnd = best.end || "";
+    }
+
+    await challenge.save();
+
+    const doc = await populated(challenge._id);
+    return {
+        challenge: present(doc, viewer._id),
+        todayAyahs: ayahs.length,
+        checkedIn: reached,
+        justCompleted: reached && !alreadyChecked
+    };
+}
+
 // Only the creator edits a challenge. Adding a friend who accepted after the
 // challenge started is the main reason to edit: participants are copied into
 // the document at creation, so a new friendship does not join by itself.
 //
 // The end date is editable (extend it, or clear it to run with no end) while the
 // start date stays fixed: every participant's check-ins already belong to it.
-async function updateChallenge(viewer, challengeId, { name, friends, endDate, noEnd } = {}) {
+async function updateChallenge(viewer, challengeId, { name, friends, endDate, noEnd, dailyTarget } = {}) {
     const challenge = await FriendChallenge.findOne({
         _id: challengeId,
         creator: viewer._id
@@ -325,6 +437,18 @@ async function updateChallenge(viewer, challengeId, { name, friends, endDate, no
         const cleanName = String(name || "").trim().slice(0, 80);
         if (!cleanName) return { error: "invalid-name" };
         challenge.name = cleanName;
+    }
+
+    // Only a reading challenge has a target, and only the creator may change
+    // it. The change affects today's remaining count, not a streak already
+    // earned - the same rule the personal card follows.
+    if (dailyTarget !== undefined) {
+        if (challenge.kind !== "quran") return { error: "not-reading" };
+        const target = Number(dailyTarget);
+        if (!Number.isInteger(target) || target < MIN_DAILY_AYAHS || target > MAX_DAILY_AYAHS) {
+            return { error: "invalid-target" };
+        }
+        challenge.dailyTarget = target;
     }
 
     if (endDate !== undefined || noEnd) {
@@ -442,5 +566,6 @@ module.exports = {
     respond,
     updateChallenge,
     toggleCheckin,
+    recordAyah,
     removeOrLeave
 };

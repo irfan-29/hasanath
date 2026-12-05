@@ -21,6 +21,19 @@ const PERIOD_DAYS = [10, 30, 90];
 // years is far beyond any habit this app tracks.
 const MAX_CHALLENGE_DAYS = 3660;
 
+// A reading challenge counts distinct ayahs per day. The ceiling is a guard
+// against a typo creating a ten-thousand-ayah day; 50 is already a generous
+// daily sitting. Personal and friends' challenges share these bounds, so the
+// two forms cannot drift apart.
+const MIN_DAILY_AYAHS = 1;
+const MAX_DAILY_AYAHS = 50;
+
+function clampDailyTarget(value) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return 0;
+    return Math.min(MAX_DAILY_AYAHS, Math.max(MIN_DAILY_AYAHS, n));
+}
+
 // The server's calendar day, matching the personal tracker's day boundary.
 function isoDay(date = new Date()) {
     const y = date.getFullYear();
@@ -241,6 +254,9 @@ module.exports = {
     BACKFILL_DAYS,
     PERIOD_DAYS,
     MAX_CHALLENGE_DAYS,
+    MIN_DAILY_AYAHS,
+    MAX_DAILY_AYAHS,
+    clampDailyTarget,
     isoDay,
     shiftDay,
     daysBetween,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setPageTitle } from '../hooks/usePageMeta';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { challenges as challengesApi, quran } from '../services/api';
+import { challenges as challengesApi, friendChallenges as sharedApi, quran } from '../services/api';
 import { useFavourites } from '../hooks/useFavourites';
 import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
@@ -68,6 +68,9 @@ export default function SurahPage() {
   // own one (creating needs an account), so this stays empty for them and the
   // reader never posts progress.
   const [readingChallenges, setReadingChallenges] = useState([]);
+  // Shared Qur'an challenges the reader has accepted. Kept apart from the
+  // personal list because their update payloads use a different id field.
+  const [sharedReadingChallenges, setSharedReadingChallenges] = useState([]);
 
   const totalAyahs = data?.arabic?.length || 0;
   const urlAyah = Number(params.get('ayah'));
@@ -294,16 +297,28 @@ export default function SurahPage() {
   }, [data, view, selectedAyah]);
 
   // Active reading challenges, loaded once per surah visit. A failure only
-  // hides the progress strip; the reader itself does not depend on it.
+  // hides the progress strip; the reader itself does not depend on it. Personal
+  // and friends' challenges load independently so one failing list does not
+  // hide the other.
   useEffect(() => {
     if (!data || !data.isLoggedIn) return undefined;
     let cancelled = false;
-    challengesApi.list()
-      .then((payload) => {
+    Promise.allSettled([challengesApi.list(), sharedApi.list()])
+      .then(([personal, shared]) => {
         if (cancelled) return;
-        setReadingChallenges((payload.challenges || []).filter(
-          (challenge) => challenge.kind === 'quran' && (challenge.status || 'active') === 'active'
-        ));
+        if (personal.status === 'fulfilled') {
+          setReadingChallenges((personal.value.challenges || []).filter(
+            (challenge) => challenge.kind === 'quran' && (challenge.status || 'active') === 'active'
+          ));
+        }
+        if (shared.status === 'fulfilled') {
+          setSharedReadingChallenges((shared.value.challenges || []).filter(
+            (challenge) => challenge.kind === 'quran'
+              && challenge.status === 'active'
+              && challenge.me
+              && challenge.me.status === 'accepted'
+          ));
+        }
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -316,39 +331,64 @@ export default function SurahPage() {
   //
   // All challenges are posted together and applied in one state update: posting
   // them one by one would update state after the first, re-run this effect and
-  // cancel the rest of the loop.
+  // cancel the rest of the loop. Personal and shared challenges use different
+  // routes, so each entry carries the flag that decides which one to call.
   const postedAyahs = useRef(new Set());
   useEffect(() => {
-    if (!data || view !== 'single' || !readingChallenges.length) return undefined;
+    if (!data || view !== 'single'
+      || (!readingChallenges.length && !sharedReadingChallenges.length)) return undefined;
     const key = `${data.surahNo}:${selectedAyah}`;
     if (postedAyahs.current.has(key)) return undefined;
 
     const timer = window.setTimeout(async () => {
       postedAyahs.current.add(key);
-      const results = await Promise.all(readingChallenges.map(async (challenge) => {
+      const entries = [
+        ...readingChallenges.map((challenge) => ({
+          id: String(challenge._id), shared: false, challenge
+        })),
+        ...sharedReadingChallenges.map((challenge) => ({
+          id: String(challenge.id), shared: true, challenge
+        })),
+      ];
+      const results = await Promise.all(entries.map(async ({ id, shared }) => {
         try {
-          const result = await challengesApi.recordAyah(String(challenge._id), data.surahNo, selectedAyah);
-          return { id: String(challenge._id), result };
+          const result = shared
+            ? await sharedApi.recordAyah(id, data.surahNo, selectedAyah)
+            : await challengesApi.recordAyah(id, data.surahNo, selectedAyah);
+          return { id, shared, result };
         } catch (err) {
           // Progress is additive; a failed write just leaves the count as it was.
           return null;
         }
       }));
 
-      const byId = new Map(results.filter(Boolean).map((entry) => [entry.id, entry.result]));
-      if (!byId.size) return;
+      const done = results.filter(Boolean);
+      if (!done.length) return;
+      const personalById = new Map(
+        done.filter((entry) => !entry.shared).map((entry) => [entry.id, entry.result])
+      );
+      const sharedById = new Map(
+        done.filter((entry) => entry.shared).map((entry) => [entry.id, entry.result])
+      );
       setReadingChallenges((current) => current.map((entry) => (
-        byId.has(String(entry._id)) ? byId.get(String(entry._id)).challenge : entry
+        personalById.has(String(entry._id))
+          ? personalById.get(String(entry._id)).challenge
+          : entry
       )));
-      results.filter(Boolean).forEach((entry) => {
+      setSharedReadingChallenges((current) => current.map((entry) => (
+        sharedById.has(String(entry.id))
+          ? sharedById.get(String(entry.id)).challenge
+          : entry
+      )));
+      done.forEach((entry) => {
         if (entry.result.justCompleted) {
-          toast(`${entry.result.challenge.challenge} complete for today`);
+          toast(`${entry.result.challenge.challenge || entry.result.challenge.name} complete for today`);
         }
       });
     }, 500);
 
     return () => window.clearTimeout(timer);
-  }, [data, view, selectedAyah, readingChallenges, toast]);
+  }, [data, view, selectedAyah, readingChallenges, sharedReadingChallenges, toast]);
 
   function changeView(next) {
     if (next === view) return;
@@ -533,20 +573,25 @@ export default function SurahPage() {
 
       {view === 'single' ? (
         <>
-          {readingChallenges.length > 0 && (
+          {(readingChallenges.length > 0 || sharedReadingChallenges.length > 0) && (
             <div className="ayah-reading-strip" aria-label="Reading challenge progress">
-              {readingChallenges.map((challenge) => {
+              {[
+                ...readingChallenges.map((challenge) => ({ challenge, shared: false })),
+                ...sharedReadingChallenges.map((challenge) => ({ challenge, shared: true })),
+              ].map(({ challenge, shared }) => {
                 const target = Number(challenge.dailyTarget) || 0;
                 const count = Number(challenge.todayAyahs) || 0;
                 const percent = target ? Math.min(100, Math.round((count / target) * 100)) : 0;
+                const id = shared ? challenge.id : challenge._id;
+                const name = challenge.challenge || challenge.name;
                 return (
                   <div
                     className={`ayah-reading-item${challenge.targetReached ? ' is-done' : ''}`}
-                    key={challenge._id}
+                    key={`${shared ? 'shared' : 'self'}-${id}`}
                   >
                     <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
                     <div className="ayah-reading-copy">
-                      <strong>{challenge.challenge}</strong>
+                      <strong>{name}</strong>
                       <span>{count} of {target} ayahs today</span>
                       <span
                         className="ayah-reading-bar"
@@ -554,7 +599,7 @@ export default function SurahPage() {
                         aria-valuemin={0}
                         aria-valuemax={target}
                         aria-valuenow={count}
-                        aria-label={`${challenge.challenge}: ${count} of ${target} ayahs today`}
+                        aria-label={`${name}: ${count} of ${target} ayahs today`}
                       >
                         <span style={{ width: `${percent}%` }} />
                       </span>

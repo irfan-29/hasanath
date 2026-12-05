@@ -306,6 +306,8 @@ export const friendChallenges = {
   // `date` is optional: omitted means today, otherwise an ISO day inside the
   // server's backfill window (it answers 400 outside it).
   checkin: (id, date) => api.post(`/friend-challenges/${id}/checkin`, date ? { date } : {}),
+  // Reading progress for a shared Qur'an challenge: one call per verse opened.
+  recordAyah: (id, surahNo, ayahNo) => api.post(`/friend-challenges/${id}/ayah`, { surahNo, ayahNo }),
   remove: (id) => api.request(`/friend-challenges/${id}`, { method: 'DELETE' }),
 };
 
