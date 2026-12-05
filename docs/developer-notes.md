@@ -5,7 +5,7 @@ it depends on, the settings each needs, and the things that are easy to forget.
 Nothing secret is written here. Keys and passwords live only in Vercel's
 environment variables and in your password manager.
 
-Last reviewed: 28 November 2026.
+Last reviewed: 5 December 2026.
 
 ## How the pieces fit
 
@@ -35,6 +35,7 @@ and `www.hasanath.app` all redirect to `https://hasanath.app`.
 | **Upstash QStash** | The timer that triggers Telegram reminders | Free tier is 1,000 messages a day; see the cost note in `.env.example` before changing the interval. |
 | **Telegram (@BotFather)** | The bot that sends reminders and announcements | One shared bot; users supply their own chat id in Settings. |
 | **Google Search Console** | Getting the site into Google and seeing search terms | Domain property, verified by a DNS record. Sitemap: `https://hasanath.app/sitemap.xml`. |
+| **Google Cloud** | “Sign in with Google” for the website | One OAuth **web** client ID. No billing, no client secret. Add `https://hasanath.app` and `http://localhost:5173` under Authorised JavaScript origins. |
 | **GitHub** | The code | The signing key, `.env` files and patch files must never be committed. |
 
 ## Outside services the code calls
@@ -57,6 +58,7 @@ None of these needs a key unless the table says so.
 | Telegram Bot API | Sending reminders and announcements | `api/services/` | Needs `TELEGRAM_BOT_TOKEN`. |
 | Upstash QStash | Calling the API on a schedule | `api/utils/qstash.js` | Needs the `QSTASH_...` settings. |
 | Resend, or Gmail SMTP | Sending email | `api/services/email.js` | Chosen by `EMAIL_PROVIDER`. |
+| Google Identity Services | Signing in with a Google account | `api/services/googleAuth.js`, `frontend/src/components/GoogleSignIn.jsx` | Needs `GOOGLE_CLIENT_ID`; no client secret. The browser loads Google's sign-in script only on the sign-in screens. |
 | Vercel Blob | Storing profile photos | `api/utils/avatarStore.js` | Needs `BLOB_READ_WRITE_TOKEN`; free tier is 1 GB. |
 | Google Fonts, YouTube | Fonts; video posts | `frontend/` | Loaded by the browser. |
 
@@ -71,6 +73,7 @@ in more detail.
 | `MONGO_URI` | Yes | The Atlas connection string. The database name is the part after the last `/`; a wrong or missing name connects to an empty database and the app looks as if all data is gone. |
 | `COOKIE_SECRET`, `SESSION_SECRET` | Yes | Long random strings that sign logins. Changing them signs everyone out. |
 | `FRONTEND_URL` | Yes | `https://hasanath.app`. Used in share links and redirects. |
+| `GOOGLE_CLIENT_ID` | Optional | The public OAuth web client ID for “Sign in with Google”. Leave unset to hide the button. Apply a change with a redeploy. |
 | `ADMIN_EMAILS` | Optional | Comma-separated emails that are always administrators. Others can be made admins from Admin > Users. |
 | `EMAIL_PROVIDER` | Yes | `resend` (current) or `gmail`. |
 | `RESEND_API_KEY` | With Resend | Starts with `re_`. The name must be exactly this. |
@@ -134,6 +137,7 @@ What is in place, and what each part is for.
 | Protective headers | No framing by other sites, no content-type guessing, HTTPS only, a referrer policy | `api/app.js` for the API, `frontend/vercel.json` for the website |
 | Sessions | Changing or resetting a password signs the account out everywhere else | `endSessionsFor()` in `api/app.js` |
 | Suspension | Admin > Users. Signs the account out, blocks sign-in, hides its posts. Reversible | `PATCH /api/admin/users/:id` |
+| Google sign-in | The ID token is verified on the server: signature, issuer, audience, expiry, and a verified email. An account is only linked to Google after that check | `api/services/googleAuth.js` |
 | Sign-in redirect | After signing in, only a path inside the site is followed | `safeReturnPath()` in `AuthPage.jsx` |
 
 The two general ceilings are kept in the server's memory, not the database,

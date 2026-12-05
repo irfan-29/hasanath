@@ -3369,6 +3369,105 @@ hr {
   color: var(--color-text-muted);
 }
 
+/* Google sign-in: the app's own button, with Google's real button laid over it
+   invisibly. Google draws its button in an iframe, so its type, height and
+   corners cannot be matched. The iframe stays clickable, which keeps Google's
+   account chooser, while the reader sees the app's pill-shaped button. */
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 42px;
+}
+
+.google-signin-control {
+  position: relative;
+  width: 100%;
+  min-height: 42px;
+}
+
+.auth-google-button {
+  width: 100%;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+}
+
+.auth-google-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.auth-google-mark {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Covering Google button. opacity 0 leaves it clickable but hides the styling
+   that does not belong to the card. */
+.google-signin-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.google-signin-overlay.is-inactive {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The pointer sits on the overlay, so the styled button borrows its hover and
+   focus states from the wrapper. */
+.google-signin-control:hover .auth-google-button:not(:disabled) {
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+[data-theme="dark"] .google-signin-control:hover .auth-google-button:not(:disabled) {
+  color: var(--color-primary-light);
+}
+
+.google-signin-control:focus-within .auth-google-button:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.18);
+}
+
+[data-theme="dark"] .google-signin-control:focus-within .auth-google-button:not(:disabled) {
+  color: var(--color-primary-light);
+}
+
+.google-signin-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.auth-google-consent {
+  margin-top: 0.625rem;
+  text-align: center;
+}
+
+.auth-google-consent a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-google-consent a:hover {
+  text-decoration: underline;
+}
+
+/* When Google is shown there is no divider between it and the guest link,
+   because the "or" above the Google button already separates the two ways in.
+   Keep the same breathing room the divider used to give. */
+.auth-google-consent + .auth-guest {
+  margin-top: 1rem;
+}
+
 /* --- Nav: signed-in state --- */
 .nav-user {
   display: flex;

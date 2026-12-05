@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
+import GoogleSignIn from '../components/GoogleSignIn';
 import Loader from '../components/Loader';
 
 // One component for login / register / verify, because they are three steps of
@@ -22,6 +23,9 @@ const MESSAGES = {
   'too-many-attempts': 'Too many incorrect attempts. Please request a new code.',
   'email-not-sent': 'We could not send the email. Please try again shortly.',
   'account-suspended': 'This account has been suspended. If you think this is a mistake, write to support@hasanath.app.',
+  'google-unavailable': 'Google sign-in is not available right now. Please use your email and password.',
+  'google-invalid': 'That Google sign-in could not be verified. Please try again.',
+  'google-account-conflict': 'This email is already linked to a different Google account. Sign in with your email and password instead.',
   // Early access wording (temporary, until the public launch): a refused
   // signup is told why, and how to ask to be let in.
   'signups-closed': 'Hasanath is in early access and is not open for new signups yet. To ask for early access, write to support@hasanath.app.',
@@ -82,6 +86,28 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [params] = useSearchParams();
+  // The public Google client ID, fetched only on the two screens that offer
+  // Google. Null means the feature is not configured (or this is the Android
+  // app), and the button is not shown at all.
+  const [googleClientId, setGoogleClientId] = useState(null);
+
+  useEffect(() => {
+    if (mode !== 'login' && mode !== 'register') return undefined;
+    // Google blocks its sign-in page inside an embedded browser, which is what
+    // the Android app is. Showing a button that cannot work would be worse than
+    // leaving the email form alone there.
+    if (typeof window !== 'undefined' && window.HasanathAndroid) return undefined;
+
+    let cancelled = false;
+    api.get('/auth/config')
+      .then((data) => {
+        if (!cancelled) setGoogleClientId(data?.googleClientId || null);
+      })
+      // A failed config read just means no Google button. Signing in with an
+      // email address must not depend on it.
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [mode]);
 
   // Where to go after signing in, if the link asked for somewhere. Only a path
   // inside this site is accepted: it must start with a single "/" and contain
@@ -121,6 +147,24 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
         setError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
       } else {
         setError(MESSAGES[err.body?.error] || 'Could not sign you in.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitGoogle(credential) {
+    setBusy(true); setError('');
+    try {
+      await api.post('/auth/google', { credential });
+      done();
+    } catch (err) {
+      if (err.body?.error === 'rate-limited') {
+        const seconds = Number(err.body.retryAfter) || 0;
+        const minutes = Math.max(1, Math.ceil(seconds / 60));
+        setError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+      } else {
+        setError(MESSAGES[err.body?.error] || 'Could not sign you in with Google.');
       }
     } finally {
       setBusy(false);
@@ -415,13 +459,36 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
           <>
             <p className="auth-switch">New here? <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>Create an account</a></p>
             <div className="auth-divider"><span>or</span></div>
+            {googleClientId && (
+              <>
+                <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />
+                <p className="auth-note auth-google-consent">
+                  By continuing with Google, you agree to the{' '}
+                  <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+                </p>
+              </>
+            )}
             <Link className="auth-guest" to="/quran">Continue without an account</Link>
             <p className="auth-note">Your progress is kept in this browser and carried over the moment you sign in.</p>
           </>
         )}
 
         {mode === 'register' && (
-          <p className="auth-switch">Already have an account? <a href="/login" onClick={(e) => { e.preventDefault(); go('/login', 'login'); }}>Sign in</a></p>
+          <>
+            {googleClientId && (
+              <>
+                <div className="auth-divider"><span>or</span></div>
+                <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />
+                <p className="auth-note auth-google-consent">
+                  By continuing with Google, you agree to the{' '}
+                  <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+                </p>
+              </>
+            )}
+            <p className="auth-switch">Already have an account? <a href="/login" onClick={(e) => { e.preventDefault(); go('/login', 'login'); }}>Sign in</a></p>
+          </>
         )}
       </div>
     </div>

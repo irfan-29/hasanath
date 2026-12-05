@@ -13,7 +13,7 @@ import { SUPPORT_EMAIL } from '../utils/contact';
 // These were drafted with care but not by a lawyer. Have them read by someone
 // qualified before relying on them.
 
-const UPDATED = '30 November 2026';
+const UPDATED = '5 December 2026';
 const OPERATOR = 'Mohammed Irfan U';
 
 function Mail({ subject }) {
@@ -73,7 +73,8 @@ export function PrivacyPage() {
         <h3>If you create an account</h3>
         <ul>
           <li><strong>Your email address</strong>, to sign you in, send you verification and password-reset codes, and reach you about your account.</li>
-          <li><strong>Your password</strong>, stored only as a salted hash. Nobody, including the developer, can read it.</li>
+          <li><strong>Your password, if you set one</strong>, stored only as a salted hash. Nobody, including the developer, can read it.</li>
+          <li><strong>If you sign in with Google</strong>, Google confirms your email address and gives the app a stable identifier for your Google account. The app never receives your Google password.</li>
           <li><strong>Your username, display name and profile photo</strong>, if you add one. These are public.</li>
           <li><strong>What you record</strong>: your salah log, challenges and streaks, charity goals and the donations you note against them, Qur’an, hadith and dua bookmarks, and where you last read.</li>
           <li><strong>Your settings</strong>: theme, translation, reciter, prayer-time method and similar choices.</li>
@@ -125,6 +126,7 @@ export function PrivacyPage() {
           <li><strong>MongoDB Atlas</strong> holds the database, in a data centre in Mumbai, India.</li>
           <li><strong>Resend</strong> delivers the emails the app sends you.</li>
           <li><strong>Zoho Mail</strong> receives the emails you send to support.</li>
+          <li><strong>Google</strong>, only if you choose “Continue with Google”, confirms your email address and gives the app an identifier for your account. The app never sees your Google password.</li>
           <li><strong>Telegram</strong>, only if you connect it, delivers your reminders to your chat.</li>
         </ul>
         <p>
@@ -334,6 +336,7 @@ export function CreditsPage() {
       <section>
         <h2>Design and software</h2>
         <ul>
+          <li><strong>Signing in with Google</strong>: Google Identity Services.</li>
           <li><strong>Icons</strong>: Material Symbols by Google.</li>
           <li><strong>Typefaces</strong>: from Google Fonts.</li>
           <li><strong>Built with</strong> React, Vite, Express and MongoDB, all open-source.</li>

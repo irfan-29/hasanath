@@ -3,6 +3,7 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const serverless = require("serverless-http");
 const path = require("path");
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const fetch = require("node-fetch");
 const cheerio = require("cheerio");
@@ -28,6 +29,7 @@ const displayName = require("./utils/displayName.js");
 const avatarStore = require("./utils/avatarStore.js");
 const avatarUpload = require("./utils/avatarUpload.js");
 const emailService = require("./services/email.js");
+const googleAuth = require("./services/googleAuth.js");
 const passwordUtil = require("./utils/password.js");
 const favourites = require("./services/favourites.js");
 const statsService = require("./services/stats.js");
@@ -4212,6 +4214,9 @@ const AUTH_MESSAGES = {
     'too-many-attempts': 'Too many incorrect attempts. Please register again.',
     'email-not-sent': 'We could not send a verification email. Please try again.',
     'terms-required': 'Please confirm that you agree to the Terms of Use and the Privacy Policy.',
+    'google-unavailable': 'Google sign-in is not available right now. Please use your email and password.',
+    'google-invalid': 'That Google sign-in could not be verified. Please try again.',
+    'google-account-conflict': 'This email is already linked to a different Google account. Sign in with your email and password instead.',
     'account-suspended': 'This account has been suspended. If you think this is a mistake, write to support@hasanath.app.',
     // Early access wording (temporary, until the public launch): a refused
     // signup is told why, and how to ask to be let in.
@@ -4238,6 +4243,126 @@ function completeSignIn(req, res, user) {
         res.json({ ok: true, username: user.username || null });
     });
 }
+
+// Attach a Google identity to an account that was found by its email address.
+//
+// This is safe because verifyIdToken() has already checked that Google proved
+// the mailbox. An account already linked to a different Google identity is
+// never overwritten: that would let one Google account take over another.
+async function linkGoogleIdentity(user, identity) {
+    if (user.googleId && user.googleId !== identity.sub) {
+        const err = new Error("google-account-conflict");
+        err.code = "google-account-conflict";
+        throw err;
+    }
+
+    const updates = {};
+    if (!user.googleId) updates.googleId = identity.sub;
+    if (!user.emailVerifiedAt) updates.emailVerifiedAt = new Date();
+
+    if (!Object.keys(updates).length) return user;
+    await User.updateOne({ _id: user._id }, { $set: updates });
+    Object.assign(user, updates);
+    return user;
+}
+
+// The public client ID for the Google button. Only the client ID is exposed;
+// the app uses a token flow, so there is no client secret to keep.
+app.get("/api/auth/config", function(req, res){
+    res.json({ googleClientId: String(process.env.GOOGLE_CLIENT_ID || "").trim() || null });
+});
+
+app.post("/api/auth/google", loginIpLimiter, async function(req, res){
+    const clientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+    if (!clientId) return res.status(503).json({ error: "google-unavailable", message: AUTH_MESSAGES });
+
+    const credential = String((req.body || {}).credential || "");
+    if (!credential) return res.status(400).json({ error: "google-invalid", message: AUTH_MESSAGES });
+
+    let identity;
+    try {
+        identity = await googleAuth.verifyIdToken(credential, clientId);
+    } catch (err) {
+        if (err.code === "google-invalid") {
+            return res.status(401).json({ error: "google-invalid", message: AUTH_MESSAGES });
+        }
+        console.error("api/auth/google verify:", err.message);
+        return res.status(503).json({ error: "google-unavailable", message: AUTH_MESSAGES });
+    }
+
+    try {
+        let user = await User.findOne({ googleId: identity.sub });
+        if (!user) {
+            user = await User.findOne({ email: identity.email });
+            if (user) user = await linkGoogleIdentity(user, identity);
+        }
+
+        if (!user) {
+            // The same early-access gate as the emailed-code signup: closed or
+            // at a daily/weekly cap means no new account, whichever way it is
+            // being created.
+            try {
+                const check = await limits.checkSignupAllowed(identity.email);
+                if (!check.allowed) {
+                    return res.status(check.error === "signups-closed" ? 403 : 429)
+                        .json({ error: check.error, message: AUTH_MESSAGES });
+                }
+            } catch (err) {
+                // Matches /api/auth/register: a failed check does not block an
+                // account, because the limits service is a guard, not the
+                // source of truth.
+                console.error("google signup limit check:", err.message);
+            }
+
+            try {
+                const account = new User({
+                    email: identity.email,
+                    googleId: identity.sub,
+                    username: await allocateUsername(identity.email),
+                    emailVerifiedAt: new Date(),
+                    // Continuing with Google is stated to accept both documents
+                    // beside the button, the same promise the sign-up checkbox
+                    // records.
+                    termsAcceptedAt: new Date(),
+                    name: identity.name || undefined
+                });
+                // A Google account still gets a password record, filled with a
+                // random value nobody is told. Without one, a later attempt to
+                // sign in with this address and a typed password makes the
+                // local strategy raise NoSaltValueStoredError, which surfaced
+                // as "Request failed (500)" instead of the ordinary wrong-
+                // password answer. "Forgot password?" can replace it later.
+                await account.setPassword(crypto.randomBytes(32).toString("hex"));
+                user = await account.save();
+            } catch (err) {
+                // Two taps at once can race to create the same address. The
+                // unique email index is the real guard; re-read the winner and
+                // sign in to it.
+                if (!err || err.code !== 11000) throw err;
+                user = await User.findOne({ email: identity.email });
+                if (user) user = await linkGoogleIdentity(user, identity);
+                if (!user) throw err;
+            }
+        }
+
+        if (user.suspended) {
+            return res.status(403).json({ error: "account-suspended", message: AUTH_MESSAGES });
+        }
+
+        // Same bookkeeping as the emailed-code signup: if this address was on
+        // the early-access list, note that it has now been used. Idempotent, so
+        // signing in again changes nothing.
+        earlyAccess.markSignedUp(user.email).catch((err) => console.error("early access mark:", err.message));
+
+        completeSignIn(req, res, user);
+    } catch (err) {
+        if (err && err.code === "google-account-conflict") {
+            return res.status(409).json({ error: "google-account-conflict", message: AUTH_MESSAGES });
+        }
+        console.error("api/auth/google:", err);
+        res.status(500).json({ error: "failed" });
+    }
+});
 
 app.post("/api/auth/register", otpIpLimiter, resolveOtpTarget, otpEmailLimiter, async function(req, res){
     const email = String(req.body.email || "").trim().toLowerCase();

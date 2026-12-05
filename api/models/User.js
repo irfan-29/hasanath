@@ -139,6 +139,11 @@ const userSchema = new mongoose.Schema({
     // sparse so an account that predates this field does not collide with
     // every other account at the single null value.
     username: { type: String, unique: true, sparse: true },
+    // Google's stable account id ("sub") for people who use Sign in with
+    // Google. Sparse because most accounts are created with an email code.
+    // Set once, and only after Google has confirmed the address, so an account
+    // can be reached by Google even if the address on the account changes.
+    googleId: { type: String, unique: true, sparse: true },
     // Portal administrator. ADMIN_EMAILS addresses are always admins; this
     // column is how an existing admin hands the same access to another account
     // without a redeploy. Revoking it takes effect on the target's next request
