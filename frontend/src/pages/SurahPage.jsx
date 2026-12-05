@@ -7,19 +7,22 @@ import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 
-// The reader has two presentations of the same surah: the long list (the
-// original page) and one ayah at a time with previous/next. The chosen one is
-// remembered so opening the reader again feels the same, while an explicit
-// `?view=` in the URL wins - that is what "Continue reading" and shared links
-// send.
-const VIEW_STORAGE_KEY = 'salah-quran-view';
+// The reader has two presentations of the same surah: the long list and one
+// ayah at a time with previous/next. Single ayah is the default and the first
+// choice. The key is versioned because the old default was the list: a stored
+// "list" from that time must not keep overriding the new default. A choice made
+// after this version is still remembered.
+const VIEW_STORAGE_KEY = 'salah-quran-view-v2';
 
 function storedView() {
   try {
-    return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'single' ? 'single' : 'list';
+    // Single ayah is the default. It is what a reading challenge counts and
+    // gives each verse room; someone who explicitly chose the long list keeps
+    // it. The old default was the list, so only an explicit "list" opts out.
+    return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'single';
   } catch (err) {
-    // Private mode or a blocked store: fall back to the original list view.
-    return 'list';
+    // Private mode or a blocked store: fall back to the single-ayah view.
+    return 'single';
   }
 }
 
@@ -333,24 +336,30 @@ export default function SurahPage() {
   // them one by one would update state after the first, re-run this effect and
   // cancel the rest of the loop. Personal and shared challenges use different
   // routes, so each entry carries the flag that decides which one to call.
+  //
+  // The posted set is keyed by challenge as well as verse. A single
+  // surah:ayah key used to be enough, but the two lists load separately: when
+  // the personal list arrived first it marked the verse done and the shared
+  // challenge was never posted.
   const postedAyahs = useRef(new Set());
   useEffect(() => {
-    if (!data || view !== 'single'
-      || (!readingChallenges.length && !sharedReadingChallenges.length)) return undefined;
-    const key = `${data.surahNo}:${selectedAyah}`;
-    if (postedAyahs.current.has(key)) return undefined;
+    if (!data || view !== 'single') return undefined;
+    const stamp = `${data.surahNo}:${selectedAyah}`;
+    const entries = [
+      ...readingChallenges.map((challenge) => ({
+        id: String(challenge._id), shared: false, challenge
+      })),
+      ...sharedReadingChallenges.map((challenge) => ({
+        id: String(challenge.id), shared: true, challenge
+      })),
+    ];
+    const postKey = (entry) => `${entry.shared ? 'shared' : 'personal'}-${entry.id}:${stamp}`;
+    const pending = entries.filter((entry) => !postedAyahs.current.has(postKey(entry)));
+    if (!pending.length) return undefined;
 
     const timer = window.setTimeout(async () => {
-      postedAyahs.current.add(key);
-      const entries = [
-        ...readingChallenges.map((challenge) => ({
-          id: String(challenge._id), shared: false, challenge
-        })),
-        ...sharedReadingChallenges.map((challenge) => ({
-          id: String(challenge.id), shared: true, challenge
-        })),
-      ];
-      const results = await Promise.all(entries.map(async ({ id, shared }) => {
+      pending.forEach((entry) => postedAyahs.current.add(postKey(entry)));
+      const results = await Promise.all(pending.map(async ({ id, shared }) => {
         try {
           const result = shared
             ? await sharedApi.recordAyah(id, data.surahNo, selectedAyah)
@@ -494,65 +503,82 @@ export default function SurahPage() {
         </div>
       )}
 
-      <header className="page-header reader-header" ref={headerRef}>
-        <p className="surah-page-kicker">Surah {data.surahNo} of 114</p>
-        <h1>{data.surahName}</h1>
-        <p className="surah-arabic-line">
-          <span
-            className="surah-arabic-name"
-            dir="rtl"
-            lang="ar"
-            style={{ fontFamily: `'${data.favoriteFont}', serif` }}
-          >
-            {data.surahNameArabic}
-          </span>
-          <span className="surah-arabic-translation">· {data.surahNameTranslation}</span>
-        </p>
-        <div className="surah-meta-row">
-          <span className="surah-meta-pill">
-            <span className="material-symbols-rounded" aria-hidden="true">place</span>
-            {data.revelationPlace}
-          </span>
-          <span className="surah-meta-pill">
-            <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
-            {data.totalAyah} Ayahs
-          </span>
+      {/* Two rows on every screen: the name with the Arabic title beside it,
+          then the facts and the view switch. The earlier header stacked four
+          short lines, which left little room for the verses on a phone. */}
+      <header className="page-header reader-header surah-reader-header" ref={headerRef}>
+        <div className="surah-header-top">
+          <div className="surah-header-title">
+            <p className="surah-page-kicker">Surah {data.surahNo} of 114</p>
+            <h1>{data.surahName}</h1>
+          </div>
+          <p className="surah-arabic-line">
+            <span
+              className="surah-arabic-name"
+              dir="rtl"
+              lang="ar"
+              style={{ fontFamily: `'${data.favoriteFont}', serif` }}
+            >
+              {data.surahNameArabic}
+            </span>
+            <span className="surah-arabic-translation">{data.surahNameTranslation}</span>
+          </p>
+        </div>
+
+        <div className="surah-header-bar">
+          <div className="surah-meta-row">
+            <span className="surah-meta-pill">
+              <span className="material-symbols-rounded" aria-hidden="true">place</span>
+              {data.revelationPlace}
+            </span>
+            <span className="surah-meta-pill">
+              <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
+              {data.totalAyah} Ayahs
+            </span>
+          </div>
+
+          {/* The two presentations of the same surah. Single ayah comes first
+              and is the default: it is what reading challenges count and gives
+              each verse room. Icon-only, with the name kept for screen readers
+              and as a tooltip. */}
+          <div className="reader-view-toggle" role="group" aria-label="Reading view">
+            <button
+              type="button"
+              className={`reader-view-btn${view === 'single' ? ' is-active' : ''}`}
+              aria-pressed={view === 'single'}
+              aria-label="Single ayah"
+              title="Single ayah"
+              onClick={() => changeView('single')}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
+            </button>
+            <button
+              type="button"
+              className={`reader-view-btn${view === 'list' ? ' is-active' : ''}`}
+              aria-pressed={view === 'list'}
+              aria-label="Full surah list"
+              title="Full surah list"
+              onClick={() => changeView('list')}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">list</span>
+            </button>
+          </div>
         </div>
       </header>
-
-      {/* The two presentations of the same surah. The list keeps the original
-          continuous read; single ayah gives the verse room and a clear way to
-          move one step at a time - which is also what reading challenges
-          count. */}
-      <div className="reader-view-row">
-        <span className="reader-view-label">View</span>
-        <div className="reader-view-toggle" role="group" aria-label="Reading view">
-          <button
-            type="button"
-            className={`reader-view-btn${view === 'list' ? ' is-active' : ''}`}
-            aria-pressed={view === 'list'}
-            onClick={() => changeView('list')}
-          >
-            <span className="material-symbols-rounded" aria-hidden="true">list</span>
-            List
-          </button>
-          <button
-            type="button"
-            className={`reader-view-btn${view === 'single' ? ' is-active' : ''}`}
-            aria-pressed={view === 'single'}
-            onClick={() => changeView('single')}
-          >
-            <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
-            Single ayah
-          </button>
-        </div>
-      </div>
 
       {/* Ayah navigator. views/surah.ejs had this between the surah meta and the
           ayah list; the port dropped it, so there was no way to jump to an ayah
           in a long surah. Same markup and same inline styling as the original. */}
       <div className="ayah-jump">
-        <label htmlFor="ayahRange" className="ayah-jump-label">Go to Ayah</label>
+        <div className="ayah-jump-head">
+          <label htmlFor="ayahRange" className="ayah-jump-label">
+            Go to ayah
+            <span className="ayah-jump-value">{selectedAyah}</span>
+          </label>
+          {view === 'list' && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => goToAyah(selectedAyah)}>Go</button>
+          )}
+        </div>
         <input
           type="range" id="ayahRange" className="form-range"
           min="1" max={data.arabic.length} value={selectedAyah}
@@ -562,13 +588,6 @@ export default function SurahPage() {
             else setSelectedAyah(n);
           }}
         />
-        <div className="ayah-jump-row">
-          <span className="ayah-jump-caption">Ayah</span>
-          <span className="ayah-jump-value">{selectedAyah}</span>
-          {view === 'list' && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => goToAyah(selectedAyah)}>Go</button>
-          )}
-        </div>
       </div>
 
       {view === 'single' ? (

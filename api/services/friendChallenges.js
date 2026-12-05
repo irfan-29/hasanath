@@ -128,6 +128,13 @@ function present(doc, viewerId) {
         endDate,
         kind,
         dailyTarget,
+        // The viewer's own progress at the top level, matching the personal
+        // challenge shape. The surah page's reading strip reads these fields
+        // directly; without them a shared challenge always showed 0 of target
+        // even while the server was counting the verses.
+        todayAyahs: you ? you.todayAyahs : 0,
+        targetReached: you ? you.targetReached : false,
+        lastAyah: you ? you.lastAyah : "",
         status,
         daysRemaining: daysRemaining(today, endDate),
         me: you

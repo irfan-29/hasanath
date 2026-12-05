@@ -4005,7 +4005,12 @@ app.get("/api/editions", async function(req, res){
             const hits = [];
             for (const [language, list] of Object.entries(grouped)) {
                 for (const e of list) {
-                    if (`${e.author} ${language}`.toLowerCase().includes(q)) hits.push({ ...e, language });
+                    // Search the edition name as well as the author and
+                    // language: the picker's visible label is the author, but
+                    // callers may know an edition by its catalogue name.
+                    if (`${e.author} ${e.name} ${language}`.toLowerCase().includes(q)) {
+                        hits.push({ ...e, language });
+                    }
                 }
             }
             return res.json({ editions: hits.slice(0, 50), truncated: hits.length > 50 });

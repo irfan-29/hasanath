@@ -8,6 +8,7 @@ import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
+import useDropdownPlacement from '../hooks/useDropdownPlacement';
 
 const TG_ERRORS = {
   'bot-not-configured': "Notifications are off: the app's Telegram bot isn't configured on the server yet.",
@@ -294,9 +295,10 @@ function useCloseOutside(open, setOpen) {
   return ref;
 }
 
-function SelectRow({ label, hint, value, options, onChange, renderLabel }) {
+function SelectRow({ label, hint, value, options, onChange, renderLabel, renderOption }) {
   const [open, setOpen] = useState(false);
   const rootRef = useCloseOutside(open, setOpen);
+  const placement = useDropdownPlacement(open, rootRef);
   const selected = options.find((opt) => String(opt.value) === String(value));
   return (
     <div className="custom-select-wrapper" ref={rootRef}>
@@ -316,7 +318,16 @@ function SelectRow({ label, hint, value, options, onChange, renderLabel }) {
           .custom-dropdown-menu rule is display:none and there is no .show rule,
           so adding a class here would leave it permanently closed. */}
       {open && (
-        <div className="custom-dropdown-menu" style={{ display: 'block' }} role="listbox">
+        <div
+          className={`custom-dropdown-menu${placement.up ? ' is-up' : ''}`}
+          style={{
+            display: 'block',
+            maxHeight: placement.maxHeight,
+            overflowY: 'auto',
+            ...(placement.up ? { bottom: placement.bottom } : null),
+          }}
+          role="listbox"
+        >
           <div className="options-list">
             {options.map((opt) => {
               const selected = String(opt.value) === String(value);
@@ -325,7 +336,7 @@ function SelectRow({ label, hint, value, options, onChange, renderLabel }) {
                      className={`option-item-custom${selected ? ' is-selected' : ''}`}
                      role="option" aria-selected={selected}
                      onClick={() => { onChange(opt.value); setOpen(false); }}>
-                  <span>{opt.label}</span>
+                  {renderOption ? renderOption(opt, selected) : <span>{opt.label}</span>}
                   {selected && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
                 </div>
               );
@@ -397,6 +408,10 @@ export default function SettingsPage() {
   const [editionGroups, setEditionGroups] = useState(null);
   const [editionLoading, setEditionLoading] = useState(false);
   const editionRef = useCloseOutside(editionOpen, setEditionOpen);
+  // The picker's menu is absolutely positioned, so it does not add to the
+  // page height. It has to stop above the fixed tab bar / audio dock, or its
+  // last rows (and the search field, when flipped) sit under the chrome.
+  const editionMenu = useDropdownPlacement(editionOpen, editionRef, 350);
 
   useEffect(() => {
     if (!editionOpen || editionGroups) return undefined;
@@ -420,23 +435,60 @@ export default function SettingsPage() {
   }, [editionOpen, editionGroups]);
 
 
+  // Search is deliberately forgiving about spacing, accents and punctuation:
+  // "Abdul Hameed" finds "Abdulhameed", and "Qur'an" finds "Quran". A short
+  // query only matches the start of a word, so "tam" means Tamil rather than
+  // every author whose name happens to contain those letters.
+  const foldEditionSearch = (value) => String(value || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+  function editionMatches(query, value) {
+    const q = foldEditionSearch(query);
+    if (!q) return true;
+    const hay = foldEditionSearch(value);
+    if (!hay) return false;
+    const qCompact = q.replace(/\s+/g, '');
+    if (hay === q) return true;
+    if (hay.split(' ').some((word) => word.startsWith(qCompact))) return true;
+    // Longer queries may match inside a run-together word ("hameed" inside
+    // "Abdulhameed"); short ones must start a word to stay precise.
+    return qCompact.length >= 4 && hay.replace(/\s+/g, '').includes(qCompact);
+  }
+
   // Previews load behind the list rather than in front of it: the rows draw as
   // soon as /editions answers, then each chunk of first-ayah text slots in as
   // it arrives. The request is one batched server call per chunk instead of one
   // browser call per edition to jsdelivr.
   const visibleEditionGroups = useMemo(() => {
     if (!editionGroups) return [];
-    const q = editionSearch.trim().toLowerCase();
-    return Object.keys(editionGroups).sort((a, b) => a.localeCompare(b)).map((lang) => {
+    const q = editionSearch.trim();
+    const qFold = foldEditionSearch(q);
+    const qCompact = qFold.replace(/\s+/g, '');
+    return Object.keys(editionGroups).map((lang) => {
       const rows = editionGroups[lang] || [];
-      if (!q) return { lang, rows };
-      const preview = (LANGUAGE_PREVIEW[lang] || '').toLowerCase();
-      const langHit = lang.toLowerCase().includes(q) || preview.includes(q);
+      if (!q) return { lang, rows, score: 0 };
+      const langFold = foldEditionSearch(lang);
+      const preview = LANGUAGE_PREVIEW[lang] || '';
+      // The native-script name is a visual aid, not a search field: only let
+      // it answer a query of four or more letters, so "tam" does not pull in
+      // Berber's "Tamaziɣt" alongside Tamil.
+      const langHit = editionMatches(q, lang)
+        || (qCompact.length >= 4 && editionMatches(q, preview));
       const filtered = langHit
         ? rows
-        : rows.filter((e) => `${e.author || ''} ${e.name || ''}`.toLowerCase().includes(q));
-      return { lang, rows: filtered };
-    }).filter((g) => g.rows.length > 0);
+        : rows.filter((e) => editionMatches(q, `${e.author || ''} ${e.name || ''}`));
+      // Put the language the reader asked for above authors that merely
+      // mention the query, so a direct language search starts with its rows.
+      const score = langFold === qFold ? 100
+        : langFold.startsWith(qFold) ? 90
+          : langHit ? 80 : 50;
+      return { lang, rows: filtered, score };
+    }).filter((group) => group.rows.length > 0)
+      .sort((a, b) => b.score - a.score || a.lang.localeCompare(b.lang));
   }, [editionGroups, editionSearch]);
 
   useEffect(() => {
@@ -876,7 +928,24 @@ export default function SettingsPage() {
         onChange={async (value) => {
           if (await theme.save({ font: value })) setData({ ...data, settings: { ...s, favoriteFont: value } });
         }}
-        renderLabel={(v) => (data.fonts[v] ? data.fonts[v].label : 'Choose Font')} />
+        renderOption={(opt) => (
+          <span className="settings-font-option">
+            <span className="settings-font-option-label">{opt.label}</span>
+            <span className="settings-font-option-sample" dir="rtl" lang="ar"
+                  style={{ fontFamily: `'${opt.value}', serif` }}>بِسْمِ اللَّهِ</span>
+          </span>
+        )}
+        renderLabel={(v) => {
+          const font = data.fonts[v];
+          if (!font) return 'Choose Font';
+          return (
+            <span className="settings-font-selected">
+              <span>{font.label}</span>
+              <span className="settings-font-option-sample" dir="rtl" lang="ar"
+                    style={{ fontFamily: `'${v}', serif` }}>بِسْمِ اللَّهِ</span>
+            </span>
+          );
+        }} />
 
       {/* Reciter */}
       <SelectRow label="Reciter" value={String(s.favoriteReciter)}
@@ -913,7 +982,15 @@ export default function SettingsPage() {
               })}
         </div>
         {editionOpen && (
-          <div className="custom-dropdown-menu" style={{ display: 'block', maxHeight: 350, overflowY: 'auto' }}>
+          <div
+            className={`custom-dropdown-menu edition-menu${editionMenu.up ? ' is-up' : ''}`}
+            style={{
+              display: 'block',
+              maxHeight: editionMenu.maxHeight,
+              overflowY: 'auto',
+              ...(editionMenu.up ? { bottom: editionMenu.bottom } : null),
+            }}
+          >
             <input type="text" className="dropdown-search-custom" placeholder="Search language or author..."
                    value={editionSearch} onChange={(e) => setEditionSearch(e.target.value)} />
             <div id="editionOptions">

@@ -2339,6 +2339,17 @@ body:has(.global-audio-bar) .main-content {
   box-shadow: var(--shadow-lg);
   text-align: left;
   overflow: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Custom dropdowns open upward when the phone has more room above the
+   selector than below it, so their last rows never sit under the tab bar.
+   The inline `bottom` from useDropdownPlacement sets the exact gap. */
+.custom-dropdown-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  margin-top: 0;
 }
 
 .option-item-custom {
@@ -2455,6 +2466,42 @@ body:has(.global-audio-bar) .main-content {
   background: var(--color-primary-glow) !important;
   color: var(--color-primary-dark) !important;
   font-weight: 600;
+}
+
+/* Quran font picker: each row shows a short Arabic sample in that face, the
+   same way the translation picker shows a first-ayah preview. The closed
+   control also carries the sample, so the chosen face is visible without
+   reopening the menu. */
+.settings-font-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.settings-font-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-font-option-sample {
+  flex: none;
+  color: var(--color-text);
+  font-size: 1.2rem;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.settings-font-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .dropdown-search-custom {
@@ -8784,21 +8831,32 @@ input[type="datetime-local"] { color-scheme: light; }
 /* Ayah navigator and the reading column. Keeping the text narrower than the
    surah meta card makes long translations comfortable to read. */
 /* Ayah navigator: no surface of its own - it sits straight on the page
-   background, outlined just enough to read as one control. Inside, it keeps
-   the original stacked layout: label, slider, then the value/Go row. */
+   background, outlined just enough to read as one control. Two lines only:
+   the current ayah number rides on the label, then the slider. */
 .ayah-jump {
   max-width: 820px;
   margin: 0 auto 1.9rem;
-  padding: 1.1rem 1.5rem 1.05rem;
+  padding: 0.85rem 1.5rem 0.8rem;
   text-align: center;
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: transparent;
 }
 
+.ayah-jump-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
 .ayah-jump-label {
-  display: block;
-  margin: 0 0 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
   color: var(--color-primary-dark);
   font-size: 0.72rem;
   font-weight: 800;
@@ -8854,16 +8912,6 @@ input[type="datetime-local"] { color-scheme: light; }
 [data-theme="dark"] .form-range::-moz-range-track {
   background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.36), rgba(56, 189, 248, 0.3));
 }
-
-.ayah-jump-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  margin-top: 0.9rem;
-}
-
-.ayah-jump-caption { color: var(--color-text-secondary); font-size: 0.82rem; }
 
 .ayah-jump-value {
   min-width: 2.2rem;
@@ -8930,22 +8978,83 @@ input[type="datetime-local"] { color-scheme: light; }
 
 [data-theme="dark"] .page-header .surah-page-kicker { color: var(--color-primary-light); }
 
+/* The surah reader header is deliberately two rows: the name with the Arabic
+   title beside it, then the facts with the view switch. The old header stacked
+   four short lines and left a phone with very little room for the verses. */
+.surah-reader-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 1.35rem;
+}
+
+.surah-header-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  flex-wrap: wrap;
+}
+
+.surah-header-title { min-width: 0; }
+
+.surah-header-title .surah-page-kicker { margin-bottom: 0.15rem; }
+
+/* The decorative rule under a page heading costs a line of height; the reader
+   header is already tight, so drop it here. */
+.surah-reader-header h1::after { display: none; }
+
+.surah-reader-header h1 {
+  font-size: clamp(1.65rem, 2.6vw, 2.35rem);
+  line-height: 1.08;
+}
+
+/* Arabic title and its meaning sit to the right of the surah name, stacked so
+   both stay readable without adding another full row. */
+.surah-header-top .surah-arabic-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.05rem;
+  margin: 0 0 0 auto;
+  text-align: right;
+  line-height: 1.25;
+}
+
 /* The Arabic surah name is set in the reader's chosen Qur'an face - the same
    font as the ayah text - so the header and the verses share one script. */
-.page-header .surah-arabic-line {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.1rem 0.55rem;
-}
-
-.page-header .surah-arabic-name {
+.surah-header-top .surah-arabic-name {
   color: var(--color-text);
-  font-size: clamp(1.5rem, 2.3vw, 1.8rem);
-  line-height: 1.8;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  line-height: 1.5;
 }
 
-.page-header .surah-arabic-translation { color: var(--color-text-secondary); }
+.surah-header-top .surah-arabic-translation {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.surah-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  flex-wrap: wrap;
+}
+
+.surah-header-bar .surah-meta-row { margin-top: 0; }
+
+.surah-header-bar .reader-view-toggle { margin-left: auto; }
+
+@media (max-width: 600px) {
+  .surah-reader-header { gap: 0.65rem; }
+  .surah-header-top { align-items: center; }
+  .surah-reader-header h1 { font-size: 1.55rem; }
+  .surah-header-top .surah-arabic-name { font-size: 1.3rem; }
+  .surah-header-top .surah-arabic-translation { font-size: 0.78rem; }
+  .surah-header-bar .surah-meta-pill { padding: 0.3rem 0.55rem; font-size: 0.72rem; }
+  .surah-header-bar .reader-view-btn { min-width: 2rem; padding: 0.3rem 0.45rem; }
+}
 
 /* Surah meta used to sit alone in a full-width card, which read as a large
    empty panel. Keep the same facts beside the title as compact pills. */
@@ -10848,6 +10957,9 @@ body:has(.global-audio-bar) .main-content {
   right: 8px;
   z-index: 1200;
   min-width: 216px;
+  max-height: calc(100dvh - var(--header-height, 64px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.4rem;
   border: 1px solid var(--color-border-light);
   border-radius: 14px;
@@ -15622,25 +15734,6 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
    challenge counts and what "Continue reading" reopens. Both views share the
    same ayah markup, so only the frame and the pager below are new. */
 
-.reader-view-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  max-width: 820px;
-  margin: 0 auto 1rem;
-  padding: 0 0.15rem;
-}
-
-.reader-view-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 .reader-view-toggle {
   display: inline-flex;
   gap: 0.15rem;
@@ -15653,8 +15746,9 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
 .reader-view-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.42rem 0.9rem;
+  justify-content: center;
+  min-width: 2.6rem;
+  padding: 0.42rem 0.7rem;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -15666,7 +15760,7 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   transition: background var(--transition), color var(--transition);
 }
 
-.reader-view-btn .material-symbols-rounded { font-size: 1.05rem; }
+.reader-view-btn .material-symbols-rounded { font-size: 1.1rem; }
 
 .reader-view-btn:hover { color: var(--color-text); }
 

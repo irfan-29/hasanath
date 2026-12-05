@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { dropdownBottomBound } from '../utils/dropdownPlacement';
 
 // App-wide select. Native <select> popups are drawn by the browser and cannot
 // be themed, so the closed state and the menu are both ours. The trigger keeps
@@ -52,15 +53,19 @@ export default function FormSelect({
       const rect = trigger.getBoundingClientRect();
       const width = Math.min(Math.max(rect.width, compact ? 168 : 0), window.innerWidth - 16);
       const gap = 6;
-      const below = window.innerHeight - rect.bottom - gap - 6;
+      // Stop at the fixed tab bar / audio dock, not the raw viewport edge:
+      // otherwise the last options sit underneath the chrome where they cannot
+      // be tapped or scrolled to.
+      const bottomBound = dropdownBottomBound();
+      const below = bottomBound - rect.bottom - gap - 6;
       const above = rect.top - gap - 6;
       const openUp = below < 180 && above > below;
-      const available = Math.max(120, openUp ? above : below);
+      const available = Math.max(80, openUp ? above : below);
       setMenuPos({
         top: openUp ? Math.max(8, rect.top - Math.min(270, available) - gap) : rect.bottom + gap,
         left: Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - width - 8)),
         width,
-        maxHeight: Math.max(120, Math.min(270, available)),
+        maxHeight: Math.max(80, Math.min(270, available)),
       });
     };
     place();

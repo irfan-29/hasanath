@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { dropdownBottomBound } from '../utils/dropdownPlacement';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const pad = (value) => String(value).padStart(2, '0');
@@ -101,15 +102,29 @@ export default function DateField({
       // On a phone the anchored popup has to fit between the field and the
       // viewport edge, which left a short scroll box whenever the field sat low
       // on the screen. A bottom sheet gives the calendar its natural height.
+      // It has to stop above the fixed tab bar / audio dock, or the last week
+      // of the calendar is hidden behind the chrome.
       if (window.innerWidth <= 600) {
-        setMenuPos((current) => (current?.mobile ? current : { mobile: true }));
+        const chrome = Math.max(0, Math.round(window.innerHeight - dropdownBottomBound()));
+        const aboveChrome = window.innerHeight - chrome - 24;
+        // A very short screen cannot fit both the calendar and the chrome. The
+        // scrim already dims the tab bar and audio dock, so let the sheet cover
+        // them rather than pushing the calendar off the top of the screen.
+        const coverChrome = aboveChrome < 300;
+        const bottom = coverChrome ? 12 : chrome + 12;
+        const maxHeight = Math.max(0, window.innerHeight - bottom - 12);
+        setMenuPos((current) => (
+          current?.mobile && current.bottom === bottom && current.maxHeight === maxHeight
+            ? current
+            : { mobile: true, bottom, maxHeight }
+        ));
         return;
       }
 
       const rect = trigger.getBoundingClientRect();
       const gap = 6;
       const width = Math.min(318, window.innerWidth - 16);
-      const below = window.innerHeight - rect.bottom - gap - 6;
+      const below = dropdownBottomBound() - rect.bottom - gap - 6;
       const above = rect.top - gap - 6;
       const openUp = below < 250 && above > below;
       const available = Math.max(150, openUp ? above : below);
@@ -248,9 +263,9 @@ export default function DateField({
               top: 'auto',
               left: '12px',
               right: '12px',
-              bottom: '12px',
+              bottom: `${menuPos.bottom}px`,
               width: 'auto',
-              maxHeight: 'calc(100dvh - 24px)',
+              maxHeight: `${menuPos.maxHeight}px`,
               visibility: 'visible',
             } : {
               top: menuPos ? `${menuPos.top}px` : undefined,
