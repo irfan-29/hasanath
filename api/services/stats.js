@@ -64,14 +64,22 @@ function dayRange(days, today = new Date()) {
 // history, not just the displayed window, and feels more like an honest
 // "did I stop?" answer.
 function activeStreak(loggedDays, today = new Date()) {
+    const todayKey = isoKey(today);
+    // A future date is not history yet. Ignoring it keeps a mistaken forward
+    // entry (or an older client) from counting towards "best", while today and
+    // every earlier day still count normally.
+    const pastDays = new Set(
+        [...loggedDays].filter((dateKey) => dateKey <= todayKey)
+    );
+
     let cursor = new Date(today.getTime());
     // A person who opens at 07:59 has not yet lost today's streak, so if today
     // is empty we start counting from yesterday.
-    if (!loggedDays.has(isoKey(cursor))) {
+    if (!pastDays.has(todayKey)) {
         cursor.setDate(cursor.getDate() - 1);
     }
     let current = 0;
-    while (loggedDays.has(isoKey(cursor))) {
+    while (pastDays.has(isoKey(cursor))) {
         current += 1;
         cursor.setDate(cursor.getDate() - 1);
     }
@@ -79,7 +87,7 @@ function activeStreak(loggedDays, today = new Date()) {
     let best = 0;
     let run = 0;
     let previous = null;
-    for (const dateKey of [...loggedDays].sort()) {
+    for (const dateKey of [...pastDays].sort()) {
         if (previous && new Date(dateKey).getTime() - new Date(previous).getTime() === 24 * 60 * 60 * 1000) {
             run += 1;
         } else {

@@ -96,6 +96,24 @@ export default function SalahPage() {
   // Local calendar day, not UTC: a reader east of UTC was opening the tracker
   // on yesterday's date until their offset had passed.
   const [findDate, setFindDate] = useState(localDateKey);
+  // Salah records what has already happened. The selector stops at today so a
+  // prayer cannot be filed against a day that has not begun. Held in state and
+  // refreshed just after midnight, so a page left open overnight does not keep
+  // the new day's prayers locked out.
+  const [todayKey, setTodayKey] = useState(() => localDateKey());
+  useEffect(() => {
+    let timer;
+    const schedule = () => {
+      const now = new Date();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+      timer = window.setTimeout(() => {
+        setTodayKey(localDateKey());
+        schedule();
+      }, midnight.getTime() - now.getTime());
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const [history, setHistory] = useState({ loading: true, label: '', entries: [] });
   const [savingName, setSavingName] = useState('');
@@ -120,6 +138,10 @@ export default function SalahPage() {
   // second GET.
   async function updateStatus(prayer, nextValue) {
     if (savingName || history.loading) return;
+    if (findDate > todayKey) {
+      setError('A prayer cannot be logged for a future day.');
+      return;
+    }
     const current = history.entries.find((entry) => entry.name === prayer)?.value || '';
     if (nextValue === current) return;
 
@@ -133,7 +155,9 @@ export default function SalahPage() {
       setHistory((h) => ({ ...h, entries: data.entries || h.entries }));
       toast(nextValue ? `${prayerLabel(prayer, findDate)} logged` : `${prayerLabel(prayer, findDate)} cleared`);
     } catch (err) {
-      setError('Could not save that change.');
+      setError(err?.body?.error === 'future-date'
+        ? 'A prayer cannot be logged for a future day.'
+        : 'Could not save that change.');
     } finally {
       setSavingName('');
     }
@@ -211,12 +235,14 @@ export default function SalahPage() {
                   triggerIcon={null}
                   valueLabel={history.loading ? 'Loading…' : (history.label || 'Choose a date')}
                   value={findDate}
+                  max={todayKey}
                   onChange={setFindDate}
                 />
                 <button
                   type="button"
                   className="day-nav-arrow"
                   aria-label="Next day"
+                  disabled={findDate >= todayKey}
                   onClick={() => setFindDate(shiftDateKey(findDate, 1))}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>

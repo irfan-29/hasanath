@@ -1797,6 +1797,10 @@ app.post("/api/salah", requireLogin, async function(req, res){
         // selection-by-date drop half of every user's history.
         const date = userData.normaliseSalahDate(req.body.date);
         if (!date) return res.status(400).json({ error: "bad-date" });
+        // A prayer cannot be recorded before it has happened. req.today is the
+        // reader's local day; a forward date would sit outside the stats window
+        // now and then count later as if it had been lived.
+        if (date > req.today) return res.status(400).json({ error: "future-date" });
         if (!req.body.name || !req.body.value) {
             return res.status(400).json({ error: "bad-request" });
         }
