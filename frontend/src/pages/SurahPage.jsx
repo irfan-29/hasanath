@@ -58,6 +58,10 @@ export default function SurahPage() {
   const [error, setError] = useState('');
   const [view, setView] = useState(() => viewFromParams(params));
   const [selectedAyah, setSelectedAyah] = useState(() => ayahFromParams(params));
+  // Where the slider is pointing in the single-ayah view. It follows the
+  // displayed ayah, but dragging it does not move the page or count as
+  // reading until the reader presses Go.
+  const [jumpAyah, setJumpAyah] = useState(() => ayahFromParams(params));
   const [shareNotice, setShareNotice] = useState({ ayah: 0, status: '' });
   const shareTimer = useRef(null);
   // Debounced writer for the exact verse. Shared by the single-ayah view and
@@ -137,6 +141,12 @@ export default function SurahPage() {
   useEffect(() => {
     setSelectedAyah((current) => (totalAyahs && current > totalAyahs ? totalAyahs : current));
   }, [totalAyahs]);
+
+  // The slider trails the verse that is actually on screen, so arrows, the
+  // keyboard and deep links all move it without the slider driving the page.
+  useEffect(() => {
+    setJumpAyah(selectedAyah);
+  }, [selectedAyah]);
 
   useEffect(() => {
     let cancelled = false;
@@ -573,18 +583,23 @@ export default function SurahPage() {
         <div className="ayah-jump-head">
           <label htmlFor="ayahRange" className="ayah-jump-label">
             Go to ayah
-            <span className="ayah-jump-value">{selectedAyah}</span>
+            <span className="ayah-jump-value">{view === 'single' ? jumpAyah : selectedAyah}</span>
           </label>
-          {view === 'list' && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => goToAyah(selectedAyah)}>Go</button>
-          )}
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => goToAyah(view === 'single' ? jumpAyah : selectedAyah, { scroll: view === 'list' })}
+          >
+            Go
+          </button>
         </div>
         <input
           type="range" id="ayahRange" className="form-range"
-          min="1" max={data.arabic.length} value={selectedAyah}
+          min="1" max={data.arabic.length}
+          value={view === 'single' ? jumpAyah : selectedAyah}
           onChange={(e) => {
             const n = Number(e.target.value);
-            if (view === 'single') goToAyah(n, { scroll: false });
+            if (view === 'single') setJumpAyah(n);
             else setSelectedAyah(n);
           }}
         />
@@ -605,25 +620,22 @@ export default function SurahPage() {
                 const name = challenge.challenge || challenge.name;
                 return (
                   <div
-                    className={`ayah-reading-item${challenge.targetReached ? ' is-done' : ''}`}
+                    className={`ayah-reading-chip${challenge.targetReached ? ' is-done' : ''}`}
                     key={`${shared ? 'shared' : 'self'}-${id}`}
                   >
                     <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
-                    <div className="ayah-reading-copy">
-                      <strong>{name}</strong>
-                      <span>{count} of {target} ayahs today</span>
-                      <span
-                        className="ayah-reading-bar"
-                        role="progressbar"
-                        aria-valuemin={0}
-                        aria-valuemax={target}
-                        aria-valuenow={count}
-                        aria-label={`${name}: ${count} of ${target} ayahs today`}
-                      >
-                        <span style={{ width: `${percent}%` }} />
-                      </span>
-                    </div>
-                    <Link to="/challenges" className="ayah-reading-link">Challenges</Link>
+                    <span className="ayah-reading-name">{name}</span>
+                    <span className="ayah-reading-count" aria-hidden="true">{count}/{target}</span>
+                    <span
+                      className="ayah-reading-bar"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={target}
+                      aria-valuenow={count}
+                      aria-label={`${name}: ${count} of ${target} ayahs today`}
+                    >
+                      <span style={{ width: `${percent}%` }} />
+                    </span>
                   </div>
                 );
               })}
@@ -636,34 +648,27 @@ export default function SurahPage() {
             <button
               type="button"
               className="ayah-nav-btn"
+              aria-label="Previous ayah"
+              title="Previous ayah"
               disabled={selectedAyah <= 1}
               onClick={() => stepAyah(-1)}
             >
               <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-              <span className="ayah-nav-copy">
-                <span className="ayah-nav-label">Previous ayah</span>
-                <span className="ayah-nav-value">
-                  {selectedAyah > 1 ? `Ayah ${selectedAyah - 1}` : 'Start of surah'}
-                </span>
-              </span>
             </button>
 
-            <span className="ayah-nav-count" aria-hidden="true">
-              {selectedAyah} / {totalAyahs}
-            </span>
+            <Link to="/quran" className="ayah-nav-done" title="Back to the Qur’an page">
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
+              <span>I’m done</span>
+            </Link>
 
             <button
               type="button"
-              className="ayah-nav-btn is-next"
+              className="ayah-nav-btn"
+              aria-label="Next ayah"
+              title="Next ayah"
               disabled={selectedAyah >= totalAyahs}
               onClick={() => stepAyah(1)}
             >
-              <span className="ayah-nav-copy">
-                <span className="ayah-nav-label">Next ayah</span>
-                <span className="ayah-nav-value">
-                  {selectedAyah < totalAyahs ? `Ayah ${selectedAyah + 1}` : 'End of surah'}
-                </span>
-              </span>
               <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
             </button>
           </nav>
