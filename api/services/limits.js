@@ -61,6 +61,12 @@ const LIMITS = [
         label: "Account age before posts go to Telegram", unit: "days",
         min: 1, max: 365, default: 7,
         offText: "Every account's posts are broadcast"
+    },
+    {
+        key: "charitiesPerUser", group: "charity", kind: "cap",
+        label: "Charity targets per person", unit: "targets",
+        min: 0, max: 50, default: 3,
+        offText: "No limit", zeroText: "Charity targets are closed"
     }
 ];
 

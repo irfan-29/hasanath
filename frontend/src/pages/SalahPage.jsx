@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { salah as api } from '../services/api';
+import { api as http, salah as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
@@ -9,6 +9,16 @@ import FormSelect from '../components/FormSelect';
 import { localDateKey, shiftDateKey } from '../utils/date';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
+
+// The timings page says "Asr" and "Maghrib"; the tracker stores "Asar" and
+// "Magrib". Both sides name the same prayer when the active one is looked up.
+const PRAYER_KEYS = {
+  Fajr: 'fajr',
+  Zuhur: 'dhuhr',
+  Asar: 'asr',
+  Magrib: 'maghrib',
+  Isha: 'isha',
+};
 
 // The stored values predate the landing page's transliterations. Keep the
 // stored API names and show the familiar English spellings.
@@ -118,6 +128,9 @@ export default function SalahPage() {
   const [history, setHistory] = useState({ loading: true, label: '', entries: [] });
   const [savingName, setSavingName] = useState('');
   const [error, setError] = useState('');
+  // The prayer whose window is open now at the saved place. Only today has
+  // one; a past day is a record, not a clock.
+  const [activePrayer, setActivePrayer] = useState('');
 
   const load = useCallback(async (forDate) => {
     setHistory((h) => ({ ...h, loading: true }));
@@ -131,6 +144,28 @@ export default function SalahPage() {
   }, []);
 
   useEffect(() => { load(findDate); }, [findDate, load]);
+
+  // The active prayer comes from the same times the timings page shows, so the
+  // two surfaces cannot disagree. A marker is trusted only for the day its
+  // times were calculated for: close to midnight the saved place and the
+  // browser can be on different days.
+  useEffect(() => {
+    if (!isLoggedIn || findDate !== todayKey) {
+      setActivePrayer('');
+      return undefined;
+    }
+    let cancelled = false;
+    http.get('/salah-timings')
+      .then((payload) => {
+        if (cancelled) return;
+        const details = payload && payload.details;
+        setActivePrayer(details && details.dateKey === findDate ? (details.activePrayer || '') : '');
+      })
+      .catch(() => {
+        if (!cancelled) setActivePrayer('');
+      });
+    return () => { cancelled = true; };
+  }, [isLoggedIn, findDate, todayKey]);
 
   // One tap per prayer. A real status is written through the existing record
   // route; "Not logged" removes the row so the day can be corrected. The API
@@ -268,8 +303,9 @@ export default function SalahPage() {
               {CORE_PRAYERS.map((prayer) => {
                 const status = statusByName.get(prayer);
                 const meta = STATUS_META[status] || EMPTY_STATUS;
+                const isNow = activePrayer === PRAYER_KEYS[prayer];
                 return (
-                  <div className={`salah-status is-${meta.key}`} key={prayer}>
+                  <div className={`salah-status is-${meta.key}${isNow ? ' is-now' : ''}`} key={prayer}>
                     <span className="salah-status-icon material-symbols-rounded" aria-hidden="true">{meta.icon}</span>
                     <span className="salah-status-name">{prayerLabel(prayer, findDate)}</span>
                     {/* The value is the control: picking a status writes it

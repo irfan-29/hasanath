@@ -29,6 +29,7 @@ const {
 // passport-local-mongoose, so there is no cycle back into here.
 const User = require("../models/User.js");
 const prayerTimes = require("./prayerTimes.js");
+const limits = require("./limits.js");
 
 // The calendar day this request belongs to. Express sets req.today from the
 // browser's local day (see the /api middleware in app.js); a caller without a
@@ -869,6 +870,20 @@ const CHARITY_PERIOD_LABELS = {
   yearly: "This year"
 };
 
+// Zakat is 2.5% of the wealth a person has held for a lunar year. The rate is
+// fixed; what the calculator asks for is the wealth, not the rate.
+const ZAKAT_RATE = 0.025;
+const ZAKAT_RATE_PERCENT = 2.5;
+const ZAKAT_MAX_LINES = 12;
+
+// Two decimals is enough for money written in any currency, and rounding here
+// keeps a saved target identical to the figure the person saw.
+function roundMoney(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.round((number + Number.EPSILON) * 100) / 100;
+}
+
 // Boundaries are local dates, matching the ISO keys salah log and donations
 // use. `midnight` forces start/end comparisons into separate day boundary
 // rather than relying on the caller having passed a parseable date string.
@@ -930,9 +945,30 @@ function presentCharity(charity, referenceDateKey) {
   const remaining = Math.max(target - donated, 0);
   const percent = target > 0 ? Math.min((donated / target) * 100, 100) : 0;
 
+  const presentLine = (line) => ({
+    label: String((line && line.label) || ""),
+    amount: Number(line && line.amount) || 0
+  });
+  const storedZakat = raw.kind === "zakat" && raw.zakat ? raw.zakat : null;
+  const zakat = storedZakat
+    ? {
+        assets: (Array.isArray(storedZakat.assets) ? storedZakat.assets : []).map(presentLine),
+        liabilities: (Array.isArray(storedZakat.liabilities) ? storedZakat.liabilities : []).map(presentLine),
+        nisab: Number(storedZakat.nisab) || 0,
+        net: Number(storedZakat.net) || 0,
+        due: Number(storedZakat.due) || 0,
+        rate: Number(storedZakat.rate) || ZAKAT_RATE_PERCENT,
+        calculatedAt: storedZakat.calculatedAt || null
+      }
+    : null;
+
   return {
     id: String(raw._id || ""),
     name: raw.name || "",
+    // "zakat" tells the page to label the card and offer Recalculate instead
+    // of the ordinary target editor.
+    kind: raw.kind === "zakat" ? "zakat" : "target",
+    zakat,
     period: raw.period || "monthly",
     periodLabel: CHARITY_PERIOD_LABELS[raw.period] || "",
     targetAmount: target,
@@ -981,6 +1017,14 @@ async function addCharity(req, { name, targetAmount, period }) {
   const existing = (req.user.charities || []).find((charity) => charity.name.toLowerCase() === cleanName.toLowerCase());
   if (existing) return { duplicate: true };
 
+  // A short list is deliberate: three targets cover the way people actually
+  // give, and a longer list buries the one they are working on. The number is
+  // an admin limit, so it can be changed without a deploy.
+  const max = await limits.get("charitiesPerUser");
+  if (max !== null && (req.user.charities || []).length >= max) {
+    return { limitReached: true, max };
+  }
+
   req.user.charities.unshift({
     name: cleanName,
     targetAmount: amount,
@@ -990,6 +1034,99 @@ async function addCharity(req, { name, targetAmount, period }) {
   await req.user.save();
   const added = req.user.charities[0];
   return presentCharity(added, requestToday(req));
+}
+
+// Normalise the calculator's rows. Blank rows are the form's spare slots, so
+// they are dropped; a label without an amount is worth nothing either.
+function cleanZakatLines(input) {
+  if (!Array.isArray(input)) return [];
+  return input
+    .slice(0, ZAKAT_MAX_LINES)
+    .map((line) => ({
+      label: String((line && line.label) || "").trim().slice(0, 60),
+      amount: roundMoney(line && line.amount)
+    }))
+    .filter((line) => line.amount > 0);
+}
+
+// The whole calculation in one place, so the server never trusts a total sent
+// by the browser. `belowNisab` is kept for the answer the page shows.
+function computeZakat(input = {}) {
+  const assets = cleanZakatLines(input.assets);
+  const liabilities = cleanZakatLines(input.liabilities);
+  const totalAssets = roundMoney(assets.reduce((sum, line) => sum + line.amount, 0));
+  const totalLiabilities = roundMoney(liabilities.reduce((sum, line) => sum + line.amount, 0));
+  const net = roundMoney(Math.max(totalAssets - totalLiabilities, 0));
+
+  // A nisab of 0 means the person did not enter one. Zakat is then worked out
+  // on the net wealth as entered, and the page says so.
+  const rawNisab = Number(input.nisab);
+  const nisab = Number.isFinite(rawNisab) && rawNisab > 0 ? roundMoney(rawNisab) : 0;
+  const belowNisab = nisab > 0 && net < nisab;
+  const due = net > 0 && !belowNisab ? roundMoney(net * ZAKAT_RATE) : 0;
+
+  return {
+    assets,
+    liabilities,
+    nisab,
+    totalAssets,
+    totalLiabilities,
+    net,
+    due,
+    rate: ZAKAT_RATE_PERCENT,
+    belowNisab
+  };
+}
+
+// Add the calculator's result as the account's Zakat charity, or move the
+// existing one to the new target. There is only ever one: recalculating after
+// a purchase changes the target in place, so the donations recorded against
+// it stay attached.
+async function saveZakat(req, input = {}) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) return { loginRequired: true };
+
+  const calculation = computeZakat(input);
+  if (!calculation.assets.length) return { invalid: true };
+
+  const existing = (req.user.charities || []).find((charity) => charity.kind === "zakat");
+  if (!existing) {
+    const max = await limits.get("charitiesPerUser");
+    if (max !== null && (req.user.charities || []).length >= max) {
+      return { limitReached: true, max };
+    }
+  }
+
+  // Below the nisab no zakat is due. An existing target is left untouched
+  // rather than wiped, because the person may still be giving towards it.
+  if (calculation.due <= 0) {
+    return { noZakat: true, belowNisab: calculation.belowNisab, net: calculation.net };
+  }
+
+  const created = !existing;
+  if (created) {
+    req.user.charities.unshift({
+      name: "Zakat",
+      kind: "zakat",
+      targetAmount: calculation.due,
+      period: "yearly",
+      donations: []
+    });
+  }
+
+  const record = created ? req.user.charities[0] : existing;
+  record.targetAmount = calculation.due;
+  record.zakat = {
+    assets: calculation.assets,
+    liabilities: calculation.liabilities,
+    nisab: calculation.nisab,
+    net: calculation.net,
+    due: calculation.due,
+    rate: calculation.rate,
+    calculatedAt: new Date()
+  };
+
+  await req.user.save();
+  return { charity: presentCharity(record, requestToday(req)), created };
 }
 
 // Only the editable fields can change; donation rows are never overwritten by
@@ -1296,6 +1433,8 @@ module.exports = {
   normaliseSalahDate,
   listCharities,
   addCharity,
+  saveZakat,
+  computeZakat,
   updateCharity,
   deleteCharity,
   updateDonation,

@@ -344,6 +344,7 @@ export const locations = {
 export const charity = {
   list: () => api.get('/charity'),
   create: (payload) => api.post('/charity', payload),
+  saveZakat: (payload) => api.post('/charity/zakat', payload),
   update: (id, payload) => api.request(`/charity/${id}`, { method: 'PATCH', body: payload }),
   remove: (id) => api.request(`/charity/${id}`, { method: 'DELETE' }),
   donate: (id, payload) => api.post(`/charity/${id}/donate`, payload),

@@ -142,6 +142,29 @@ function dateKeyInTimeZone(timeZone, date = new Date()) {
     return new Date().toISOString().slice(0, 10);
 }
 
+// Minutes since midnight at a place. A prayer window is compared with the
+// clock where the times apply, not the server's, so "now" means the same thing
+// to the reader standing there.
+function clockMinutesInTimeZone(timeZone, date = new Date()) {
+    try {
+        const parts = new Intl.DateTimeFormat("en", {
+            timeZone: timeZone || "UTC",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23"
+        }).formatToParts(date);
+        const get = (type) => (parts.find((part) => part.type === type) || {}).value;
+        const hours = Number(get("hour"));
+        const minutes = Number(get("minute"));
+        if (Number.isFinite(hours) && Number.isFinite(minutes)) {
+            return hours * 60 + minutes;
+        }
+    } catch (err) {
+        // Unknown IANA name - fall through to "no active prayer".
+    }
+    return null;
+}
+
 function isIsoDay(value) {
     return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 }
@@ -295,6 +318,36 @@ async function fetchTimings({
         if (shifted) hijri = shifted;
     }
 
+    const zone = (data.meta && data.meta.timezone) || timezone || "";
+    // The prayer whose window holds this place's clock right now. Sunrise only
+    // closes Fajr; it is a boundary, not a prayer. Another day has no "now",
+    // and before Fajr none of today's windows has opened yet.
+    const activePrayer = (() => {
+        if (!zone || dateKeyInTimeZone(zone) !== day) return null;
+        const now = clockMinutesInTimeZone(zone);
+        if (now === null) return null;
+        const minuteOf = (value) => {
+            const match = /^(\d{1,2}):(\d{2})/.exec(String(value || "").trim());
+            return match ? (Number(match[1]) % 24) * 60 + Number(match[2]) : null;
+        };
+        const windows = [
+            [timings.Fajr, timings.Sunrise],
+            [timings.Dhuhr, timings.Asr],
+            [timings.Asr, timings.Maghrib],
+            [timings.Maghrib, timings.Isha],
+            [timings.Isha, null]
+        ];
+        const ids = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+        for (let i = 0; i < windows.length; i += 1) {
+            const [start, end] = windows[i];
+            const from = minuteOf(start);
+            const to = end ? minuteOf(end) : 24 * 60;
+            if (from === null || to === null) continue;
+            if (now >= from && now < to) return ids[i];
+        }
+        return null;
+    })();
+
     return {
         // Aladhan appends a zone abbreviation in some responses ("05:08 (IST)");
         // only the clock is ever displayed, in the reader's chosen convention.
@@ -316,7 +369,10 @@ async function fetchTimings({
                 year: hijri.year
             }
             : null,
-        timezone: (data.meta && data.meta.timezone) || timezone || "",
+        timezone: zone,
+        // Lower-case prayer id ("fajr" ... "isha"), or null when no window is
+        // open at this place right now. Each surface labels it in its own words.
+        activePrayer,
         methodName: (data.meta && data.meta.method && data.meta.method.name) || "",
         methodId: methodId(method),
         school: schoolId(school),
@@ -339,6 +395,7 @@ module.exports = {
     formatClock,
     hasCoordinates,
     dateKeyInTimeZone,
+    clockMinutesInTimeZone,
     isIsoDay,
     hijriAdjustmentValue,
     shiftIsoDay,

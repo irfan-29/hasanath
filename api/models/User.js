@@ -21,6 +21,30 @@ const donationSchema = new mongoose.Schema({
     note: { type: String, default: "", trim: true }
 }, { _id: false });
 
+// One line in the Zakat calculator: "Gold", 120000. The label is free text
+// and only there to help the person remember what they counted; the amount is
+// what the calculation uses.
+const zakatLineSchema = new mongoose.Schema({
+    label: { type: String, default: "", trim: true, maxlength: 60 },
+    amount: { type: Number, default: 0, min: 0 }
+}, { _id: false });
+
+// What the Zakat calculator worked out, kept with the charity it created so
+// the same entries can be opened, changed after a new purchase and saved
+// again. Nothing here is calculated on read: the stored net and due are the
+// figures the person saw when they saved.
+const zakatSchema = new mongoose.Schema({
+    assets: [zakatLineSchema],
+    liabilities: [zakatLineSchema],
+    // The threshold the person entered (the value of 85 g of gold or 595 g of
+    // silver at their local price). 0 means they chose not to use one.
+    nisab: { type: Number, default: 0, min: 0 },
+    net: { type: Number, default: 0, min: 0 },
+    due: { type: Number, default: 0, min: 0 },
+    rate: { type: Number, default: 2.5 },
+    calculatedAt: Date
+}, { _id: false });
+
 const charitySchema = new mongoose.Schema({
     name: { type: String, required: true, trim: true },
     // A recurring target. The matching donations are summed only inside the
@@ -32,6 +56,12 @@ const charitySchema = new mongoose.Schema({
         enum: ["daily", "weekly", "monthly", "yearly"],
         default: "monthly"
     },
+    // "zakat" is created by the calculator. There is at most one per account,
+    // and its target is the amount the calculator worked out. Everything else
+    // is a normal target. Missing on accounts created before this field, so it
+    // must default and keep behaving as "target".
+    kind: { type: String, enum: ["target", "zakat"], default: "target" },
+    zakat: zakatSchema,
     donations: [donationSchema],
     createdAt: { type: Date, default: Date.now }
 }, { _id: true });

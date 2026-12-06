@@ -27,6 +27,12 @@ const GROUPS = [
     icon: 'edit_note',
     hint: 'How often people can post, and when a new account may start. Admins are never limited.',
   },
+  {
+    id: 'charity',
+    title: 'Charity',
+    icon: 'volunteer_activism',
+    hint: 'How many charity targets a person can keep. A Zakat charity counts as one.',
+  },
 ];
 
 function plural(count, word) {

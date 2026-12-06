@@ -12,6 +12,7 @@ bookmark
 bookmark_border
 bookmarks
 calendar_month
+calculate
 campaign
 cancel
 chat_bubble

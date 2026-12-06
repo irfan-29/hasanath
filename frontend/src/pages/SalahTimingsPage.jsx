@@ -7,6 +7,18 @@ import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
 import { shiftDateKey } from '../utils/date';
 
+// Aladhan names Friday's midday prayer "Jummah"; both are Dhuhr when asking
+// which prayer's window is open now. Sunrise is shown but is never active.
+const PRAYER_KEYS = {
+  Fajr: 'fajr',
+  Sunrise: 'sunrise',
+  Dhuhr: 'dhuhr',
+  Jummah: 'dhuhr',
+  Asr: 'asr',
+  Maghrib: 'maghrib',
+  Isha: 'isha',
+};
+
 export default function SalahTimingsPage() {
   const toast = useToast();
   const [view, setView] = useState({
@@ -216,12 +228,19 @@ export default function SalahTimingsPage() {
         <Loader variant="inline" label="Loading prayer times" />
       ) : details ? (
         <div className="prayer-grid">
-          {details.prayerTimes.map((prayer, i) => (
-            <div className="prayer-card" key={`${prayer.timeType}-${i}`}>
-              <div className="prayer-name">{prayer.timeType}</div>
-              <div className="prayer-time">{prayer.time}</div>
-            </div>
-          ))}
+          {details.prayerTimes.map((prayer, i) => {
+            const isNow = Boolean(details.activePrayer)
+              && PRAYER_KEYS[prayer.timeType] === details.activePrayer;
+            return (
+              <div
+                className={`prayer-card${isNow ? ' is-now' : ''}`}
+                key={`${prayer.timeType}-${i}`}
+              >
+                <div className="prayer-name">{prayer.timeType}</div>
+                <div className="prayer-time">{prayer.time}</div>
+              </div>
+            );
+          })}
         </div>
       ) : view.needsLocation ? (
         /* A new reader has no saved place, so the page asks for one instead of

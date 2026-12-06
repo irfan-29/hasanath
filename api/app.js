@@ -1675,9 +1675,14 @@ app.delete("/api/challenges/:id", requireLogin, async function(req, res){
 app.get("/api/charity", requireLogin, async function(req, res){
     try {
         const charities = await userData.listCharities(req);
+        // The page can say "2 of 3 used" and disable Add without guessing at
+        // the cap. null means no limit.
+        const maxCharities = await limits.get("charitiesPerUser");
         res.json({
             charities,
             canManage: true,
+            maxCharities,
+            canAdd: maxCharities === null || charities.length < maxCharities,
             periods: userData.CHARITY_PERIODS.map((id) => ({
                 id,
                 label: id.charAt(0).toUpperCase() + id.slice(1)
@@ -1693,11 +1698,32 @@ app.post("/api/charity", requireLogin, async function(req, res){
     try {
         const result = await userData.addCharity(req, req.body || {});
         if (result && result.duplicate) return res.status(409).json({ error: "duplicate" });
+        if (result && result.limitReached) return res.status(409).json({ error: "limit-reached", max: result.max });
         if (result && result.loginRequired) return res.status(401).json({ error: "login-required" });
         if (!result) return res.status(400).json({ error: "invalid" });
         res.status(201).json({ charity: result });
     } catch (err) {
         console.error("api/charity POST:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Turn the Zakat calculator's entries into the account's Zakat charity, or
+// update that charity's target after a recalculation. The browser may show a
+// running total, but these figures are worked out again here.
+app.post("/api/charity/zakat", requireLogin, async function(req, res){
+    try {
+        const result = await userData.saveZakat(req, req.body || {});
+        if (result && result.loginRequired) return res.status(401).json({ error: "login-required" });
+        if (result && result.invalid) return res.status(400).json({ error: "invalid" });
+        if (result && result.noZakat) {
+            return res.status(400).json({ error: "no-zakat", belowNisab: Boolean(result.belowNisab) });
+        }
+        if (result && result.limitReached) return res.status(409).json({ error: "limit-reached", max: result.max });
+        if (!result || !result.charity) return res.status(400).json({ error: "invalid" });
+        res.status(result.created ? 201 : 200).json({ charity: result.charity, created: Boolean(result.created) });
+    } catch (err) {
+        console.error("api/charity zakat:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });
