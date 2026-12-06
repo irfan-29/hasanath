@@ -1728,6 +1728,41 @@ app.post("/api/charity/zakat", requireLogin, async function(req, res){
     }
 });
 
+app.post("/api/charity/zakat/split", requireLogin, async function(req, res){
+    try {
+        const result = await userData.splitZakat(req, req.body || {});
+        if (result && result.loginRequired) return res.status(401).json({ error: "login-required" });
+        if (result && result.invalid) return res.status(400).json({ error: "invalid" });
+        if (result && result.notFound) return res.status(404).json({ error: "not-found" });
+        if (result && result.noZakat) return res.status(400).json({ error: "no-zakat" });
+        if (result && result.fullyGiven) {
+            return res.status(409).json({
+                error: "fully-given",
+                totalDue: result.totalDue,
+                alreadyGiven: result.alreadyGiven
+            });
+        }
+        if (!result || !result.charity) return res.status(400).json({ error: "invalid" });
+        res.json({ charity: result.charity });
+    } catch (err) {
+        console.error("api/charity zakat split:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+app.delete("/api/charity/zakat/split", requireLogin, async function(req, res){
+    try {
+        const result = await userData.clearZakatSplit(req);
+        if (result && result.loginRequired) return res.status(401).json({ error: "login-required" });
+        if (result && result.notFound) return res.status(404).json({ error: "not-found" });
+        if (!result || !result.charity) return res.status(400).json({ error: "invalid" });
+        res.json({ charity: result.charity });
+    } catch (err) {
+        console.error("api/charity zakat split clear:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
 app.patch("/api/charity/:id", requireLogin, async function(req, res){
     try {
         const result = await userData.updateCharity(req, req.params.id, req.body || {});
@@ -1742,11 +1777,34 @@ app.patch("/api/charity/:id", requireLogin, async function(req, res){
 
 app.delete("/api/charity/:id", requireLogin, async function(req, res){
     try {
-        const removed = await userData.deleteCharity(req, req.params.id);
-        if (!removed) return res.status(404).json({ error: "not-found" });
-        res.json({ ok: true });
+        const result = await userData.deleteCharity(req, req.params.id, {
+            // Optional: move the donation history to another charity first.
+            moveToId: req.query.moveTo
+        });
+        if (!result) return res.status(401).json({ error: "login-required" });
+        if (result.invalidTarget) return res.status(400).json({ error: "invalid-target" });
+        if (!result.deleted) return res.status(404).json({ error: "not-found" });
+        res.json({ ok: true, moved: result.moved, toName: result.toName });
     } catch (err) {
         console.error("api/charity DELETE:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Move every donation from one charity to another without deleting either.
+// Used by the charity card's "Move donations" action.
+app.post("/api/charity/:id/donations/move", requireLogin, async function(req, res){
+    try {
+        const result = await userData.moveDonations(req, req.params.id, req.body || {});
+        if (!result) return res.status(401).json({ error: "login-required" });
+        if (result.notFound) return res.status(404).json({ error: "not-found" });
+        if (result.invalid) return res.status(400).json({ error: "invalid" });
+        if (result.invalidTarget) return res.status(400).json({ error: "invalid-target" });
+        if (result.sameCharity) return res.status(400).json({ error: "same-charity" });
+        if (result.noDonations) return res.status(400).json({ error: "no-donations" });
+        res.json({ ok: true, moved: result.moved, toName: result.toName });
+    } catch (err) {
+        console.error("api/charity donations move:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });

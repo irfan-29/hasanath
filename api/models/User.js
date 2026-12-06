@@ -29,6 +29,30 @@ const zakatLineSchema = new mongoose.Schema({
     amount: { type: Number, default: 0, min: 0 }
 }, { _id: false });
 
+// How the person chose to give the rest of their Zakat this year: the same
+// total, but the unpaid part divided over the windows (days, weeks, months)
+// that are left in the year. The stored figures are the plan as it was set;
+// the live "already given" and "left" are always worked out from donations.
+const zakatSplitSchema = new mongoose.Schema({
+    period: {
+        type: String,
+        enum: ["daily", "weekly", "monthly", "yearly"],
+        required: true
+    },
+    totalDue: { type: Number, default: 0, min: 0 },
+    alreadyGiven: { type: Number, default: 0, min: 0 },
+    remaining: { type: Number, default: 0, min: 0 },
+    periodsLeft: { type: Number, default: 1, min: 1 },
+    perPeriod: { type: Number, default: 0, min: 0 },
+    // The window the plan started in and what had already been given inside
+    // it. Those donations are part of the year's total but came before the
+    // plan, so the card does not count them twice against the first target.
+    startPeriodStart: String,
+    startPeriodGiven: { type: Number, default: 0, min: 0 },
+    startedAt: Date,
+    updatedAt: Date
+}, { _id: false });
+
 // What the Zakat calculator worked out, kept with the charity it created so
 // the same entries can be opened, changed after a new purchase and saved
 // again. Nothing here is calculated on read: the stored net and due are the
@@ -42,7 +66,8 @@ const zakatSchema = new mongoose.Schema({
     net: { type: Number, default: 0, min: 0 },
     due: { type: Number, default: 0, min: 0 },
     rate: { type: Number, default: 2.5 },
-    calculatedAt: Date
+    calculatedAt: Date,
+    split: zakatSplitSchema
 }, { _id: false });
 
 const charitySchema = new mongoose.Schema({

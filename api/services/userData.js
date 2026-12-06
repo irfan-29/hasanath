@@ -884,6 +884,13 @@ function roundMoney(value) {
   return Math.round((number + Number.EPSILON) * 100) / 100;
 }
 
+// Charity ids reach the server as 24-character hex strings from the page.
+// Checking first keeps a malformed id a plain "not found" instead of a cast
+// error thrown from inside the document array.
+function isCharityId(value) {
+  return /^[a-f0-9]{24}$/i.test(String(value || ""));
+}
+
 // Boundaries are local dates, matching the ISO keys salah log and donations
 // use. `midnight` forces start/end comparisons into separate day boundary
 // rather than relying on the caller having passed a parseable date string.
@@ -925,6 +932,77 @@ function periodBounds(period, referenceDate) {
   return { start, end, startKey: isoDateKey(start), endKey: isoDateKey(end) };
 }
 
+// How many windows of `period` are left in the year, counting the one today
+// falls in. Splitting 300 in October gives 3 monthly windows, so 100 a month;
+// on 31 December there is one window left and the whole remainder is due then.
+function remainingPeriods(period, referenceDate) {
+  const date = referenceDate ? new Date(referenceDate) : new Date();
+  if (period === "yearly") return 1;
+  if (period === "monthly") return Math.max(12 - date.getMonth(), 1);
+
+  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const yearEnd = new Date(date.getFullYear(), 11, 31);
+  if (period === "weekly") {
+    // Start of the current ISO week, matching periodBounds().
+    const weekday = (date.getDay() + 6) % 7;
+    const weekStart = new Date(today.getTime());
+    weekStart.setDate(weekStart.getDate() - weekday);
+    const days = Math.round((yearEnd - weekStart) / 86400000) + 1;
+    return Math.max(Math.ceil(days / 7), 1);
+  }
+  // daily
+  const days = Math.round((yearEnd - today) / 86400000) + 1;
+  return Math.max(days, 1);
+}
+
+// Donations inside one period window. Used for the year's "already given"
+// and for the window the split starts in; both must read the same list.
+function zakatGivenInPeriod(raw, period, referenceDateKey) {
+  const reference = referenceDateKey || isoDateKey(new Date());
+  const bounds = periodBounds(period, `${reference}T12:00:00`);
+  const given = roundMoney((Array.isArray(raw.donations) ? raw.donations : [])
+    .filter((donation) => {
+      const date = String(donation.date || "");
+      return date >= bounds.startKey && date <= bounds.endKey;
+    })
+    .reduce((total, donation) => total + (Number(donation.amount) || 0), 0));
+  return { given, startKey: bounds.startKey };
+}
+
+// Donations already given towards this year's Zakat. The yearly window is the
+// same one periodBounds() uses for a yearly charity, so "already given" here
+// means the same thing as "this year" on the card.
+function zakatYearGiven(raw, referenceDateKey) {
+  return zakatGivenInPeriod(raw, "yearly", referenceDateKey).given;
+}
+
+// The unpaid part of this year's Zakat, divided over the windows that remain.
+// The server works this out again on every save, so the browser cannot choose
+// a per-period figure that does not match the donations.
+function zakatSplitPlan(raw, period, referenceDateKey) {
+  const totalDue = roundMoney(raw && raw.zakat && raw.zakat.due);
+  const alreadyGiven = zakatYearGiven(raw, referenceDateKey);
+  const remaining = roundMoney(Math.max(totalDue - alreadyGiven, 0));
+  const periodsLeft = remainingPeriods(
+    period,
+    referenceDateKey ? new Date(`${referenceDateKey}T12:00:00`) : new Date()
+  );
+  const perPeriod = remaining > 0 ? roundMoney(remaining / periodsLeft) : 0;
+  // What was given in the window the plan starts in. It is already counted in
+  // `alreadyGiven`, so the first window's progress starts from zero instead of
+  // showing a target that is partly met by money the plan was built around.
+  const start = zakatGivenInPeriod(raw, period, referenceDateKey);
+  return {
+    totalDue,
+    alreadyGiven,
+    remaining,
+    periodsLeft,
+    perPeriod,
+    startPeriodStart: start.startKey,
+    startPeriodGiven: start.given
+  };
+}
+
 function presentCharity(charity, referenceDateKey) {
   const raw = charity && typeof charity.toObject === "function"
     ? charity.toObject()
@@ -933,15 +1011,27 @@ function presentCharity(charity, referenceDateKey) {
   const donations = Array.isArray(raw.donations) ? raw.donations : [];
   const reference = referenceDateKey || isoDateKey(new Date());
   const bounds = periodBounds(raw.period || "monthly", `${reference}T12:00:00`);
+  const storedZakat = raw.kind === "zakat" && raw.zakat ? raw.zakat : null;
+  const storedSplit = storedZakat && storedZakat.split && storedZakat.split.period
+    ? storedZakat.split
+    : null;
 
-  const donated = donations
+  const windowDonated = roundMoney(donations
     .filter((donation) => {
       const date = String(donation.date || "");
       return date >= bounds.startKey && date <= bounds.endKey;
     })
-    .reduce((total, donation) => total + (Number(donation.amount) || 0), 0);
+    .reduce((total, donation) => total + (Number(donation.amount) || 0), 0));
 
-  const lifetime = donations.reduce((total, donation) => total + (Number(donation.amount) || 0), 0);
+  // The money a split was built around is already counted in the year's
+  // "remaining". Inside the window the plan started in, it must not count
+  // towards the new per-period target as well, or the card would say the
+  // monthly goal is part-met while the year still shows the full remainder.
+  const donated = storedSplit && storedSplit.startPeriodStart === bounds.startKey
+    ? roundMoney(Math.max(windowDonated - (Number(storedSplit.startPeriodGiven) || 0), 0))
+    : windowDonated;
+
+  const lifetime = roundMoney(donations.reduce((total, donation) => total + (Number(donation.amount) || 0), 0));
   const remaining = Math.max(target - donated, 0);
   const percent = target > 0 ? Math.min((donated / target) * 100, 100) : 0;
 
@@ -949,7 +1039,10 @@ function presentCharity(charity, referenceDateKey) {
     label: String((line && line.label) || ""),
     amount: Number(line && line.amount) || 0
   });
-  const storedZakat = raw.kind === "zakat" && raw.zakat ? raw.zakat : null;
+  const zakatGivenThisYear = storedZakat ? zakatYearGiven(raw, reference) : 0;
+  const zakatRemaining = storedZakat
+    ? roundMoney(Math.max((Number(storedZakat.due) || 0) - zakatGivenThisYear, 0))
+    : 0;
   const zakat = storedZakat
     ? {
         assets: (Array.isArray(storedZakat.assets) ? storedZakat.assets : []).map(presentLine),
@@ -958,7 +1051,25 @@ function presentCharity(charity, referenceDateKey) {
         net: Number(storedZakat.net) || 0,
         due: Number(storedZakat.due) || 0,
         rate: Number(storedZakat.rate) || ZAKAT_RATE_PERCENT,
-        calculatedAt: storedZakat.calculatedAt || null
+        calculatedAt: storedZakat.calculatedAt || null,
+        // Live figures: donations made towards this year's Zakat, and what is
+        // still unpaid. The split plan stores what it was when set.
+        givenThisYear: zakatGivenThisYear,
+        remaining: zakatRemaining,
+        split: storedSplit
+          ? {
+              period: storedSplit.period,
+              totalDue: Number(storedSplit.totalDue) || 0,
+              alreadyGiven: Number(storedSplit.alreadyGiven) || 0,
+              remaining: Number(storedSplit.remaining) || 0,
+              periodsLeft: Number(storedSplit.periodsLeft) || 1,
+              perPeriod: Number(storedSplit.perPeriod) || 0,
+              startPeriodStart: storedSplit.startPeriodStart || null,
+              startPeriodGiven: Number(storedSplit.startPeriodGiven) || 0,
+              startedAt: storedSplit.startedAt || null,
+              updatedAt: storedSplit.updatedAt || null
+            }
+          : null
       }
     : null;
 
@@ -1103,6 +1214,15 @@ async function saveZakat(req, input = {}) {
   }
 
   const created = !existing;
+  // Remember a split before the calculation object replaces the stored one:
+  // recalculating should keep giving on the same schedule.
+  const existingSplitPeriod = !created && existing.zakat && existing.zakat.split
+    ? existing.zakat.split.period
+    : null;
+  const existingSplitStartedAt = existingSplitPeriod && existing.zakat.split.startedAt
+    ? existing.zakat.split.startedAt
+    : null;
+
   if (created) {
     req.user.charities.unshift({
       name: "Zakat",
@@ -1125,8 +1245,77 @@ async function saveZakat(req, input = {}) {
     calculatedAt: new Date()
   };
 
+  if (existingSplitPeriod) {
+    const plan = zakatSplitPlan(record, existingSplitPeriod, requestToday(req));
+    if (plan.remaining > 0) {
+      record.period = existingSplitPeriod;
+      record.targetAmount = plan.perPeriod;
+      record.zakat.split = {
+        ...plan,
+        period: existingSplitPeriod,
+        startedAt: existingSplitStartedAt || new Date(),
+        updatedAt: new Date()
+      };
+    } else {
+      // Fully given: keep a plain yearly target with no leftover plan.
+      record.period = "yearly";
+      record.targetAmount = calculation.due;
+      record.zakat.split = undefined;
+    }
+  }
+
   await req.user.save();
   return { charity: presentCharity(record, requestToday(req)), created };
+}
+
+// Spread the unpaid part of this year's Zakat over the windows left in the
+// year. `alreadyGiven` is taken from the donation list, never from the
+// browser, and the target becomes the per-window figure (e.g. 300 left in
+// October, monthly -> 100 a month). Choosing a period again re-plans with the
+// donations made since, so the button can both set and change a split.
+async function splitZakat(req, { period } = {}) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) return { loginRequired: true };
+
+  const cleanPeriod = String(period || "").trim().toLowerCase();
+  if (!CHARITY_PERIODS.includes(cleanPeriod)) return { invalid: true };
+
+  const charity = (req.user.charities || []).find((item) => item.kind === "zakat");
+  if (!charity) return { notFound: true };
+  if (!charity.zakat || !(Number(charity.zakat.due) > 0)) return { noZakat: true };
+
+  const plan = zakatSplitPlan(charity, cleanPeriod, requestToday(req));
+  if (plan.remaining <= 0) return { fullyGiven: true, ...plan };
+
+  const startedAt = charity.zakat.split && charity.zakat.split.startedAt
+    ? charity.zakat.split.startedAt
+    : new Date();
+
+  charity.period = cleanPeriod;
+  charity.targetAmount = plan.perPeriod;
+  charity.zakat.split = {
+    ...plan,
+    period: cleanPeriod,
+    startedAt,
+    updatedAt: new Date()
+  };
+  await req.user.save();
+  return { charity: presentCharity(charity, requestToday(req)) };
+}
+
+// Put the Zakat charity back to one yearly target for the whole amount. The
+// donations stay where they are; only the plan is removed.
+async function clearZakatSplit(req) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) return { loginRequired: true };
+
+  const charity = (req.user.charities || []).find((item) => item.kind === "zakat");
+  if (!charity) return { notFound: true };
+
+  const due = roundMoney(charity.zakat && charity.zakat.due);
+  charity.period = "yearly";
+  if (due > 0) charity.targetAmount = due;
+  charity.zakat.split = undefined;
+  await req.user.save();
+  return { charity: presentCharity(charity, requestToday(req)) };
 }
 
 // Only the editable fields can change; donation rows are never overwritten by
@@ -1157,13 +1346,72 @@ async function updateCharity(req, id, patch = {}) {
   return presentCharity(charity, requestToday(req));
 }
 
-async function deleteCharity(req, id) {
-  if (!req.isAuthenticated || !req.isAuthenticated()) return false;
+async function deleteCharity(req, id, { moveToId } = {}) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) return null;
+  if (!isCharityId(id)) return { notFound: true };
   const charity = req.user.charities.id(id);
-  if (!charity) return false;
+  if (!charity) return { notFound: true };
+
+  // Deleting can keep the giving history: move every donation to another
+  // target first, then remove only the target itself. Both changes are saved
+  // together, so a failed delete never leaves the donations half-moved.
+  let moved = 0;
+  let toName = "";
+  if (moveToId) {
+    if (!isCharityId(moveToId)) return { invalidTarget: true };
+    const target = req.user.charities.id(moveToId);
+    if (!target || String(target._id) === String(charity._id)) return { invalidTarget: true };
+    if (charity.donations.length) {
+      const result = transferDonations(charity, target);
+      moved = result.moved;
+      toName = target.name || "";
+    }
+  }
+
   charity.deleteOne();
   await req.user.save();
-  return true;
+  return { deleted: true, moved, toName };
+}
+
+// Copy every donation from one charity to another, keeping the notes, then
+// clear the source. The merged list is sorted by date so the card's "recent
+// donations" really are recent after an old history is moved in.
+function transferDonations(from, to) {
+  const donations = (from.donations || []).map((donation) => ({
+    amount: Number(donation.amount) || 0,
+    date: String(donation.date || ""),
+    note: String(donation.note || "")
+  }));
+  const total = roundMoney(donations.reduce((sum, donation) => sum + donation.amount, 0));
+
+  to.donations.push(...donations);
+  to.donations.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  from.donations = [];
+
+  return { moved: donations.length, total };
+}
+
+// "Move donations" on a charity that is staying. Only the donation rows move;
+// both targets and their periods are untouched.
+async function moveDonations(req, id, { toId } = {}) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) return null;
+  if (!isCharityId(id)) return { notFound: true };
+
+  const from = req.user.charities.id(id);
+  if (!from) return { notFound: true };
+
+  const targetId = String(toId || "").trim();
+  if (!targetId) return { invalid: true };
+  if (!isCharityId(targetId)) return { invalidTarget: true };
+
+  const to = req.user.charities.id(targetId);
+  if (!to) return { invalidTarget: true };
+  if (String(to._id) === String(from._id)) return { sameCharity: true };
+  if (!from.donations.length) return { noDonations: true };
+
+  const result = transferDonations(from, to);
+  await req.user.save();
+  return { moved: result.moved, total: result.total, toName: to.name || "" };
 }
 
 // A donation is just a dated amount against the charity's target. Note is
@@ -1435,8 +1683,11 @@ module.exports = {
   addCharity,
   saveZakat,
   computeZakat,
+  splitZakat,
+  clearZakatSplit,
   updateCharity,
   deleteCharity,
+  moveDonations,
   updateDonation,
   deleteDonation,
   addDonation,

@@ -345,8 +345,14 @@ export const charity = {
   list: () => api.get('/charity'),
   create: (payload) => api.post('/charity', payload),
   saveZakat: (payload) => api.post('/charity/zakat', payload),
+  splitZakat: (period) => api.post('/charity/zakat/split', { period }),
+  clearZakatSplit: () => api.request('/charity/zakat/split', { method: 'DELETE' }),
   update: (id, payload) => api.request(`/charity/${id}`, { method: 'PATCH', body: payload }),
-  remove: (id) => api.request(`/charity/${id}`, { method: 'DELETE' }),
+  remove: (id, moveToId) => api.request(
+    `/charity/${id}${moveToId ? `?moveTo=${encodeURIComponent(moveToId)}` : ''}`,
+    { method: 'DELETE' }
+  ),
+  moveDonations: (id, toId) => api.post(`/charity/${id}/donations/move`, { toId }),
   donate: (id, payload) => api.post(`/charity/${id}/donate`, payload),
   updateDonation: (id, index, payload) => api.request(`/charity/${id}/donation/${index}`, { method: 'PATCH', body: payload }),
   removeDonation: (id, index) => api.request(`/charity/${id}/donation/${index}`, { method: 'DELETE' }),

@@ -8560,6 +8560,122 @@ body {
   font-size: 0.8rem;
 }
 
+/* The Zakat card's giving plan: "what is given of what was due" with the
+   per-period figure, and one button that opens the split panel. It sits under
+   the progress bar, so the plan reads as part of the target, not a new card. */
+.charity-zakat-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: var(--color-surface-tint);
+}
+
+.charity-zakat-plan-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.charity-zakat-plan-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.charity-zakat-plan-title strong { color: var(--color-primary-dark); }
+
+.charity-zakat-plan-sub {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.charity-zakat-plan-btn {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.8rem;
+}
+
+.charity-split-panel {
+  border-top: 1px solid var(--color-border-light);
+  padding-top: 1.15rem;
+  margin-top: 0.85rem;
+}
+
+.charity-split-intro {
+  margin: 0 0 0.85rem;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.charity-split-hint {
+  margin: -0.35rem 0 0.85rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Moving a giving history: an inline panel on the card, like the split one.
+   Only the donation rows change hands; both targets keep their own names,
+   periods and progress. */
+.charity-move-panel {
+  border-top: 1px solid var(--color-border-light);
+  padding-top: 1.15rem;
+  margin-top: 0.85rem;
+}
+
+.charity-move-intro {
+  margin: 0 0 0.85rem;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+/* The delete dialog asks what happens to the history before anything is
+   removed, so a target with a year of giving is never deleted by a stray tap. */
+.charity-delete-dialog { max-width: 24rem; }
+.charity-delete-choice { margin-top: 1rem; }
+.charity-delete-note {
+  margin: 0.85rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.charity-split-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.85rem 0 0.4rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--color-surface-tint);
+}
+
+.charity-split-stat span {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.charity-split-stat strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.charity-split-stat.is-due strong { color: var(--color-primary-dark); }
+
 .charity-cap-note {
   max-width: 920px;
   margin: -0.2rem auto 1rem;
@@ -8948,6 +9064,16 @@ body {
   .charity-zakat-row { grid-template-columns: minmax(0, 1fr) auto; }
   .charity-zakat-row .form-control:first-child { grid-column: 1 / -1; }
   .charity-zakat-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The plan reads top to bottom on a phone: the figures, then its button. */
+  .charity-zakat-plan { flex-direction: column; align-items: stretch; }
+  .charity-zakat-plan-btn { align-self: flex-start; }
+  .charity-split-summary {
+    gap: 0.5rem;
+    padding: 0.8rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .charity-split-stat span { font-size: 0.66rem; letter-spacing: 0.04em; }
+  .charity-split-stat strong { font-size: 0.98rem; }
   .stats-prayer-row { grid-template-columns: 1fr; gap: 0.35rem; }
   .stats-prayer-amount { justify-content: flex-start; }
   .stats-month-row { grid-template-columns: 1fr; gap: 0.35rem; }

@@ -68,6 +68,28 @@ function zakatTotals(draft) {
   };
 }
 
+// Kept in step with remainingPeriods() in api/services/userData.js: how many
+// day / week / month windows are left in the year, counting the current one.
+// The server works this out again before saving; this is only the preview.
+function periodsLeftInYear(period, today = new Date()) {
+  if (period === 'yearly') return 1;
+  if (period === 'monthly') return Math.max(12 - today.getMonth(), 1);
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const yearEnd = new Date(today.getFullYear(), 11, 31);
+  if (period === 'weekly') {
+    const weekday = (today.getDay() + 6) % 7;
+    const weekStart = new Date(startOfToday);
+    weekStart.setDate(weekStart.getDate() - weekday);
+    const days = Math.round((yearEnd - weekStart) / 86400000) + 1;
+    return Math.max(Math.ceil(days / 7), 1);
+  }
+  const days = Math.round((yearEnd - startOfToday) / 86400000) + 1;
+  return Math.max(days, 1);
+}
+
+const PERIOD_NOUNS = { daily: ['day', 'days'], weekly: ['week', 'weeks'], monthly: ['month', 'months'], yearly: ['year', 'years'] };
+const periodNoun = (period, count = 1) => (PERIOD_NOUNS[period] || ['period', 'periods'])[count === 1 ? 0 : 1];
+
 function ZakatLines({ title, hint, kind, rows, onRowChange, onAddRow, onRemoveRow }) {
   return (
     <section className="charity-zakat-block" aria-labelledby={`zakat_${kind}`}>
@@ -231,6 +253,175 @@ function ZakatCalculator({
   );
 }
 
+function ZakatSplitPanel({ charity, period, periods, onChange, onSave, onCancel, onStop, saving }) {
+  const zakat = charity.zakat || {};
+  const remaining = Number(zakat.remaining) || 0;
+  const given = Number(zakat.givenThisYear) || 0;
+  const due = Number(zakat.due) || 0;
+  const hasSplit = Boolean(zakat.split);
+  const periodsLeft = periodsLeftInYear(period);
+  const perPeriod = periodsLeft > 0 ? round2(remaining / periodsLeft) : 0;
+
+  return (
+    <div className="charity-split-panel">
+      <p className="charity-split-intro">
+        {given > 0
+          ? `${money2(given)} of ${money2(due)} is already given this year.`
+          : `Nothing has been given towards this year’s ${money2(due)} yet.`}
+        {remaining > 0
+          ? ` The remaining ${money2(remaining)} can be spread over what is left of the year.`
+          : ' Nothing is left to split — this year’s Zakat is complete.'}
+      </p>
+
+      {remaining > 0 && given <= 0 && (
+        <p className="charity-split-hint">
+          Already paid part of it? Record that with Add donation first — what you have given
+          is taken off the amount before it is split.
+        </p>
+      )}
+
+      {remaining > 0 && (
+        <>
+          <div className="salah-form-grid">
+            <FormSelect
+              id={`zakat-split-period_${charity.id}`}
+              label="Give the rest"
+              value={period}
+              onChange={onChange}
+              options={periods.map((p) => ({ value: p.id, label: p.label }))}
+            />
+          </div>
+          <div className="charity-split-summary">
+            <div className="charity-split-stat">
+              <span>Remaining</span>
+              <strong>{money2(remaining)}</strong>
+            </div>
+            <div className="charity-split-stat">
+              <span>{periodNoun(period, 2)} left</span>
+              <strong>{periodsLeft}</strong>
+            </div>
+            <div className="charity-split-stat is-due">
+              <span>Per {periodNoun(period)}</span>
+              <strong>{money2(perPeriod)}</strong>
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className="new-task charity-editor-actions">
+        {remaining > 0 && (
+          <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>
+            {saving ? 'Saving…' : hasSplit ? 'Update split' : 'Split remaining'}
+          </button>
+        )}
+        <button type="button" className="btn btn-outline" onClick={onCancel}>Cancel</button>
+        {hasSplit && (
+          <button type="button" className="btn btn-outline" onClick={onStop} disabled={saving}>
+            Stop splitting
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MoveDonationsPanel({ charity, targets, target, onChange, onSave, onCancel, saving }) {
+  const count = charity.lifeTime.donations;
+  return (
+    <div className="charity-move-panel">
+      <p className="charity-move-intro">
+        Move all {count} donation{count === 1 ? '' : 's'} ({money(charity.lifeTime.given)}) to another
+        charity. This target stays; only its giving history moves.
+      </p>
+      <div className="salah-form-grid">
+        <FormSelect
+          id={`charity-move_${charity.id}`}
+          label="Move to"
+          value={target}
+          onChange={onChange}
+          options={targets.map((item) => ({ value: item.id, label: item.name }))}
+          placeholder="Choose a charity"
+        />
+      </div>
+      <div className="new-task charity-editor-actions">
+        <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving || !target}>
+          {saving ? 'Moving…' : 'Move donations'}
+        </button>
+        <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DeleteCharityDialog({ charity, targets, choice, onChange, onConfirm, onCancel, saving }) {
+  const moving = choice.startsWith('move:');
+  const confirmLabel = moving ? 'Move & delete' : choice === 'delete' ? 'Delete everything' : 'Delete charity';
+
+  // The same Escape behaviour as the app's confirm dialog. The select itself
+  // keeps keyboard focus; this only makes the dialog safe to dismiss.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === 'Escape' && !saving) onCancel();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onCancel, saving]);
+
+  return (
+    <div
+      className="confirm-overlay"
+      role="presentation"
+      onClick={() => { if (!saving) onCancel(); }}
+    >
+      <div
+        className="confirm-card charity-delete-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`delete-charity-title_${charity.id}`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h3 className="confirm-title" id={`delete-charity-title_${charity.id}`}>
+          Delete “{charity.name}”?
+        </h3>
+        <p className="confirm-message">
+          This charity has {charity.lifeTime.donations} donation
+          {charity.lifeTime.donations === 1 ? '' : 's'} ({money(charity.lifeTime.given)}).
+          Choose what happens to them before it is deleted.
+        </p>
+        <div className="charity-delete-choice">
+          <FormSelect
+            id={`delete-charity-move_${charity.id}`}
+            label="Donations"
+            value={choice}
+            onChange={onChange}
+            options={[
+              ...targets.map((item) => ({ value: `move:${item.id}`, label: `Move to ${item.name}` })),
+              { value: 'delete', label: 'Delete them with this charity' }
+            ]}
+            placeholder="Choose what to do"
+          />
+        </div>
+        <p className="charity-delete-note">This cannot be undone.</p>
+        <div className="confirm-actions">
+          <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving} autoFocus>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={onConfirm}
+            disabled={saving || !choice}
+          >
+            {saving ? 'Deleting…' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CharityProgress({ value }) {
   const percent = Math.min(Number(value.progress?.percent) || 0, 100);
   const reached = percent >= 100;
@@ -248,9 +439,10 @@ function CharityProgress({ value }) {
   );
 }
 
-function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, donationOpen, donation, date, onDonationChange, onDonationSave, saving, canDelete, donationIndex, onDonationEdit, onDonationDelete, onDonationClose }) {
+function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, splitOpen, splitPeriod, periods, onSplitOpen, onSplitPeriodChange, onSplitSave, onSplitCancel, onSplitStop, splitSaving, moveOpen, moveTarget, moveTargets, onMoveOpen, onMoveTargetChange, onMoveSave, onMoveCancel, moveSaving, donationOpen, donation, date, onDonationChange, onDonationSave, saving, canDelete, donationIndex, onDonationEdit, onDonationDelete, onDonationClose }) {
   const reached = charity.progress.percent >= 100;
   const isZakat = charity.kind === 'zakat';
+  const zakatPlan = isZakat && charity.zakat ? charity.zakat.split : null;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const menuButtonRef = useRef(null);
@@ -283,7 +475,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, donat
         <div className="charity-card-title-block">
           <span className="charity-card-eyebrow">
             {isZakat
-              ? `Zakat · yearly target · ${money(charity.targetAmount)}`
+              ? `Zakat · ${charity.period} target · ${money(charity.targetAmount)}`
               : `${charity.progress.reference || charity.period} target · ${money(charity.targetAmount)}`}
           </span>
           <h3 id={`charity_${charity.id}`} className="charity-card-title">{charity.name}</h3>
@@ -329,6 +521,19 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, donat
                   Edit charity
                 </button>
               )}
+              {charity.donations.length > 0 && moveTargets.length > 0 && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onMoveOpen(charity);
+                  }}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                  Move donations
+                </button>
+              )}
               {canDelete && (
                 <button
                   type="button"
@@ -336,7 +541,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, donat
                   className="is-danger"
                   onClick={() => {
                     setMenuOpen(false);
-                    onDelete(charity.id);
+                    onDelete(charity);
                   }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">delete</span>
@@ -383,7 +588,60 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, donat
             {charity.zakat.calculatedAt && ` · calculated ${new Date(charity.zakat.calculatedAt).toLocaleDateString([], { dateStyle: 'medium' })}`}
           </p>
         )}
+        {isZakat && charity.zakat && (
+          <div className="charity-zakat-plan">
+            <div className="charity-zakat-plan-copy">
+              <span className="charity-zakat-plan-title">
+                {money2(charity.zakat.givenThisYear || 0)} of {money2(charity.zakat.due || 0)} given this year
+                {charity.zakat.remaining > 0 && (
+                  <> · <strong>{money2(charity.zakat.remaining)} left</strong></>
+                )}
+              </span>
+              <span className="charity-zakat-plan-sub">
+                {charity.zakat.remaining <= 0
+                  ? 'This year’s Zakat is complete.'
+                  : zakatPlan
+                    ? `${money2(zakatPlan.perPeriod)} a ${periodNoun(zakatPlan.period)}`
+                    : 'Spread the rest over what is left of the year.'}
+              </span>
+            </div>
+            {charity.zakat.remaining > 0 && (
+              <button
+                type="button"
+                className="btn btn-outline charity-zakat-plan-btn"
+                onClick={() => onSplitOpen(charity)}
+              >
+                {zakatPlan ? 'Change split' : 'Split remaining'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {splitOpen === charity.id && (
+        <ZakatSplitPanel
+          charity={charity}
+          period={splitPeriod}
+          periods={periods}
+          onChange={onSplitPeriodChange}
+          onSave={onSplitSave}
+          onCancel={onSplitCancel}
+          onStop={onSplitStop}
+          saving={splitSaving}
+        />
+      )}
+
+      {moveOpen === charity.id && (
+        <MoveDonationsPanel
+          charity={charity}
+          targets={moveTargets}
+          target={moveTarget}
+          onChange={onMoveTargetChange}
+          onSave={onMoveSave}
+          onCancel={onMoveCancel}
+          saving={moveSaving}
+        />
+      )}
 
       {donationOpen === charity.id && (
         <div className="charity-donation-panel">
@@ -485,6 +743,18 @@ export default function CharityPage() {
   const [zakatOpen, setZakatOpen] = useState(false);
   const [zakatDraft, setZakatDraft] = useState(blankZakatDraft);
   const [zakatSaving, setZakatSaving] = useState(false);
+  // The Zakat split panel: which card is open, and the period being previewed.
+  const [splitOpen, setSplitOpen] = useState(null);
+  const [splitPeriod, setSplitPeriod] = useState('monthly');
+  const [splitSaving, setSplitSaving] = useState(false);
+  // Moving a giving history to another charity, and the "delete this charity"
+  // dialog that asks what to do with its donations first.
+  const [moveOpen, setMoveOpen] = useState(null);
+  const [moveTarget, setMoveTarget] = useState('');
+  const [moveSaving, setMoveSaving] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState(null);
+  const [deleteChoice, setDeleteChoice] = useState('');
+  const [deleteSaving, setDeleteSaving] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -508,6 +778,9 @@ export default function CharityPage() {
     });
     setEditing(charity ? String(charity.id) : '__new__');
     setZakatOpen(false);
+    setSplitOpen(null);
+    setMoveOpen(null);
+    setDeleteDialog(null);
     setError('');
   };
 
@@ -595,20 +868,163 @@ export default function CharityPage() {
     }
   }
 
-  async function deleteCharity(charityId) {
-    const ok = await ask({
-      title: 'Delete this charity?',
-      message: 'Its donation history goes with it. This cannot be undone.',
-      confirmLabel: 'Delete',
-      danger: true
-    });
-    if (!ok) return;
+  async function deleteCharity(charity) {
+    const others = charities.filter((item) => item.id !== charity.id);
+
+    // Nothing to preserve: a plain confirm is enough. If there are donations
+    // and somewhere to put them, the dialog below asks before removing them.
+    if (charity.lifeTime.donations === 0 || others.length === 0) {
+      const ok = await ask({
+        title: `Delete “${charity.name}”?`,
+        message: charity.lifeTime.donations > 0
+          ? 'Its donation history goes with it. This cannot be undone.'
+          : 'This cannot be undone.',
+        confirmLabel: 'Delete',
+        danger: true
+      });
+      if (!ok) return;
+      await performDelete(charity.id, null);
+      return;
+    }
+
+    setDeleteDialog(charity);
+    setDeleteChoice('');
+    setMoveOpen(null);
+    setSplitOpen(null);
+    setZakatOpen(false);
+    setDonationOpen(null);
+    setDonationIndex(null);
+    setError('');
+  }
+
+  async function performDelete(charityId, moveToId) {
+    setDeleteSaving(true);
+    setError('');
     try {
-      await api.remove(charityId);
+      const result = await api.remove(charityId, moveToId);
+      setDeleteDialog(null);
+      setDeleteChoice('');
+      setMoveOpen(null);
+      setSplitOpen(null);
+      setDonationOpen(null);
+      setDonationIndex(null);
       await load();
-      toast('Charity deleted', { kind: 'delete' });
+      toast(
+        result?.moved
+          ? `Charity deleted · ${result.moved} donation${result.moved === 1 ? '' : 's'} moved`
+          : 'Charity deleted',
+        { kind: 'delete' }
+      );
     } catch (err) {
       setError('Could not delete that charity.');
+    } finally {
+      setDeleteSaving(false);
+    }
+  }
+
+  function confirmDelete() {
+    if (!deleteDialog || !deleteChoice) return;
+    const moveToId = deleteChoice.startsWith('move:') ? deleteChoice.slice(5) : null;
+    performDelete(deleteDialog.id, moveToId);
+  }
+
+  function cancelDelete() {
+    if (deleteSaving) return;
+    setDeleteDialog(null);
+    setDeleteChoice('');
+  }
+
+  // "Move donations" on a charity that is staying. The target list is every
+  // other charity on the account, including the Zakat one.
+  function openMove(charity) {
+    setMoveOpen(charity.id);
+    setMoveTarget('');
+    setEditing(null);
+    setZakatOpen(false);
+    setSplitOpen(null);
+    setDonationOpen(null);
+    setDonationIndex(null);
+    setDeleteDialog(null);
+    setError('');
+  }
+
+  function closeMove() {
+    setMoveOpen(null);
+    setMoveTarget('');
+  }
+
+  async function saveMove() {
+    if (!moveOpen || !moveTarget) return;
+    setMoveSaving(true);
+    setError('');
+    try {
+      const result = await api.moveDonations(moveOpen, moveTarget);
+      closeMove();
+      await load();
+      toast(
+        `${result.moved} donation${result.moved === 1 ? '' : 's'} moved to ${result.toName}`
+      );
+    } catch (err) {
+      setError('Could not move those donations.');
+    } finally {
+      setMoveSaving(false);
+    }
+  }
+
+  // "Split remaining" on the Zakat card. The already-given amount is taken
+  // from the donations on the server; the panel only previews the division.
+  function openSplit(charity) {
+    setSplitOpen(charity.id);
+    setSplitPeriod(charity.zakat?.split?.period || 'monthly');
+    setEditing(null);
+    setZakatOpen(false);
+    setMoveOpen(null);
+    setDeleteDialog(null);
+    setDonationOpen(null);
+    setDonationIndex(null);
+    setError('');
+  }
+
+  function closeSplit() {
+    setSplitOpen(null);
+  }
+
+  async function saveSplit() {
+    setSplitSaving(true);
+    setError('');
+    try {
+      await api.splitZakat(splitPeriod);
+      closeSplit();
+      await load();
+      const label = periods.find((p) => p.id === splitPeriod)?.label?.toLowerCase() || splitPeriod;
+      toast(`Zakat split into ${label} targets`);
+    } catch (err) {
+      if (err instanceof ApiError && err.body?.error === 'fully-given') {
+        setError('Nothing is left to split — this year’s Zakat is already given.');
+        closeSplit();
+        await load();
+      } else if (err instanceof ApiError && err.body?.error === 'no-zakat') {
+        setError('Save your Zakat calculation before splitting it.');
+      } else {
+        setError('Could not split the Zakat amount.');
+      }
+    } finally {
+      setSplitSaving(false);
+    }
+  }
+
+  async function stopSplit() {
+    setSplitSaving(true);
+    setError('');
+    try {
+      await api.clearZakatSplit();
+      closeSplit();
+      await load();
+      toast('Zakat set back to one yearly target');
+    } catch (err) {
+      setError('Could not stop the split.');
+    } finally {
+      setSplitSaving(false);
     }
   }
 
@@ -618,6 +1034,9 @@ export default function CharityPage() {
     setZakatDraft(zakatDraftFrom(zakatCharity));
     setZakatOpen(true);
     setEditing(null);
+    setSplitOpen(null);
+    setMoveOpen(null);
+    setDeleteDialog(null);
     setDonationOpen(null);
     setDonationIndex(null);
     setError('');
@@ -729,6 +1148,11 @@ export default function CharityPage() {
   const atLimit = maxCharities !== null && charities.length >= maxCharities;
   const zakatCharity = charities.find((charity) => charity.kind === 'zakat');
   const zakat = zakatTotals(zakatDraft);
+  // Every other target, for the "Move donations" and delete dialogs. A charity
+  // never appears in its own list.
+  const targetsExcept = (id) => charities
+    .filter((item) => item.id !== id)
+    .map((item) => ({ id: item.id, name: item.name }));
   const periods = data?.periods || [
     { id: 'daily', label: 'Daily' }, { id: 'weekly', label: 'Weekly' },
     { id: 'monthly', label: 'Monthly' }, { id: 'yearly', label: 'Yearly' }
@@ -843,11 +1267,22 @@ export default function CharityPage() {
             <CharityCard
               key={charity.id}
               charity={charity}
+              moveOpen={moveOpen}
+              moveTarget={moveTarget}
+              moveTargets={targetsExcept(charity.id)}
+              moveSaving={moveSaving}
+              onMoveOpen={openMove}
+              onMoveTargetChange={setMoveTarget}
+              onMoveSave={saveMove}
+              onMoveCancel={closeMove}
               canDelete
               donationOpen={donationOpen}
               donation={donation}
               saving={saving}
               onDonate={(id) => {
+                setSplitOpen(null);
+                setMoveOpen(null);
+                setDeleteDialog(null);
                 if (id === donationOpen && donationIndex == null) closeDonation();
                 else {
                   setDonationOpen(id);
@@ -855,6 +1290,15 @@ export default function CharityPage() {
                   setDonation({ amount: '', date: localDateKey(), note: '' });
                 }
               }}
+              splitOpen={splitOpen}
+              splitPeriod={splitPeriod}
+              periods={periods}
+              onSplitOpen={openSplit}
+              onSplitPeriodChange={setSplitPeriod}
+              onSplitSave={saveSplit}
+              onSplitCancel={closeSplit}
+              onSplitStop={stopSplit}
+              splitSaving={splitSaving}
               onEdit={() => openEditor(charities.find((item) => item.id === charity.id))}
               onRecalculate={openZakat}
               onDelete={deleteCharity}
@@ -867,6 +1311,18 @@ export default function CharityPage() {
             />
           ))}
         </div>
+      )}
+
+      {deleteDialog && (
+        <DeleteCharityDialog
+          charity={deleteDialog}
+          targets={targetsExcept(deleteDialog.id)}
+          choice={deleteChoice}
+          onChange={setDeleteChoice}
+          onConfirm={confirmDelete}
+          onCancel={cancelDelete}
+          saving={deleteSaving}
+        />
       )}
     </>
   );
