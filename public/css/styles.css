@@ -8645,6 +8645,15 @@ body {
   font-size: 0.8rem;
 }
 
+/* A primary action that cannot run yet should not look ready. The app-wide
+   buttons have no disabled style of their own, so say it here, where a
+   destructive "Delete" and a "Move" both start disabled. */
+.charity-move-panel .btn:disabled,
+.charity-delete-dialog .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .charity-split-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
