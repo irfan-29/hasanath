@@ -1,25 +1,72 @@
 # Releasing an Android update
 
-The Hasanath APK checks `https://hasanath.app/android/version.json` when
-it opens (at most every 6 hours) and offers any newer version in-app.
+From 1.1 (versionCode 2) Hasanath for Android is published on Google Play, and
+Play delivers every update. The app has no updater of its own any more: Play
+does not allow an app to install its own updates, or to hold the
+REQUEST_INSTALL_PACKAGES permission for that.
 
-To ship an update:
+Phones still on 1.0 (installed from the website) check
+`https://hasanath.app/android/version.json` and are offered 1.1 from there.
+1.1 and later never read that file.
 
-1. Raise `android:versionCode` (must go up by at least 1) and `versionName` in
-   the Android project's `AndroidManifest.xml`, and the same two numbers in
-   `build.sh`. Build and sign with the **same** key (`hasanath-release.jks`).
-   Android refuses an update signed with any other key.
-2. Copy the signed APK to `public/android/Hasanath-<version>.apk`.
-3. Update `public/android/version.json`:
-   - `versionCode` / `versionName`: the new numbers
-   - `apkUrl`: the new file's URL
-   - `sha256`: output of `sha256sum public/android/Hasanath-<version>.apk`
-   - `notes`: one change per line, shown in the update dialog
-   - `minSupportedVersionCode`: raise it to force an update (no "Later")
-     for anyone below that version
-4. Update `ANDROID_APP` at the top of `frontend/src/pages/LandingPage.jsx`
-   (version, file size, `href`): it is what the website's download buttons point
-   at, and it is not read from `version.json`.
-5. Commit and push. Phones pick it up the next time the app opens.
+## Build
 
-Keep older APK files out of the repo once no one needs them.
+The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
+`dalvik-exchange` (or `d8`), `zipalign`, `apksigner`, `jarsigner` and
+[bundletool](https://github.com/google/bundletool/releases).
+
+1. Raise `android:versionCode` (at least +1) and `versionName` in
+   `AndroidManifest.xml`, and the same two numbers in `build.sh`.
+2. Build:
+
+   ```
+   ANDROID_JAR=/path/to/android-36/android.jar \
+   RES_JAR=/path/to/android-34/android.jar \
+   bash build.sh
+   ```
+
+   `RES_JAR` is only needed when your `aapt2` is too old to read the API 36
+   resource table (Ubuntu's is). The target SDK comes from
+   `--target-sdk-version` in `build.sh`, not from this file. Google Play
+   requires new apps and updates to target a recent API level (36 from 2026);
+   raise it in both places when Play asks.
+3. Sign the APK (for the website):
+
+   ```
+   apksigner sign --ks hasanath-release.jks --ks-key-alias hasanath \
+     --out build/Hasanath-<version>.apk build/aligned.apk
+   ```
+
+4. Build the bundle (for Google Play):
+
+   ```
+   aapt2 link --proto-format -o build/proto.apk -I $RES_JAR \
+     --manifest AndroidManifest.xml build/res/res.zip \
+     --min-sdk-version 23 --target-sdk-version 36 \
+     --version-code <code> --version-name <version>
+   mkdir -p build/mod && cd build/mod && unzip -q ../proto.apk
+   mkdir manifest dex && mv AndroidManifest.xml manifest/ && cp ../dex/classes.dex dex/
+   zip -qr ../base.zip . && cd ../..
+   java -jar bundletool.jar build-bundle --modules=build/base.zip \
+     --output=build/Hasanath-<version>.aab
+   jarsigner -keystore hasanath-release.jks -sigalg SHA256withRSA \
+     -digestalg SHA-256 build/Hasanath-<version>.aab hasanath
+   ```
+
+   Always sign with the **same** key (`hasanath-release.jks`, certificate
+   SHA-256 `07:CF:2A:43:…:6E:53`). It is the upload key for Play, and the key
+   website installs were signed with.
+
+## Publish
+
+1. Play Console > Hasanath > Test and release > the track (closed testing
+   first, production later) > Create new release > upload the `.aab`, write
+   the release notes, roll out.
+2. Optional, for people who do not use Play: copy the APK to
+   `public/android/Hasanath-<version>.apk`, delete the old one, and update
+   `ANDROID_APP` (version, size, href) at the top of
+   `frontend/src/pages/LandingPage.jsx`. Leave `version.json` pointing at 1.1:
+   only 1.0 phones read it.
+3. Commit and push.
+
+Keep APK and AAB files out of the repo except the one in `public/android/`.

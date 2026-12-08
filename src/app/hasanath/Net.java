@@ -34,7 +34,7 @@ public class Net {
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(20000);
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "HasanathAndroid/" + Updater.currentVersionName(c));
+            conn.setRequestProperty("User-Agent", "HasanathAndroid/" + MainActivity.versionName(c));
             String cookie = Notifier.prefs(c).getString(PREF_COOKIE, "");
             if (!cookie.isEmpty()) conn.setRequestProperty("Cookie", cookie);
             if (conn.getResponseCode() != 200) return null;

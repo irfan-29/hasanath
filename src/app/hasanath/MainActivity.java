@@ -18,6 +18,9 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.content.Context;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -133,8 +136,8 @@ public class MainActivity extends Activity {
         root.addView(webView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        setUpEdgeToEdge();
         showSplash();
-        Updater.cleanup(this);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -284,6 +287,7 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
               | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            if (EDGE_TO_EDGE) root.requestApplyInsets();
         }
 
         @Override
@@ -293,6 +297,7 @@ public class MainActivity extends Activity {
             customView = null;
             webView.setVisibility(View.VISIBLE);
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+            if (EDGE_TO_EDGE) root.requestApplyInsets();
             webView.evaluateJavascript("window.__hsSync&&window.__hsSync()", null);
             if (customViewCallback != null) customViewCallback.onCustomViewHidden();
             customViewCallback = null;
@@ -357,15 +362,16 @@ public class MainActivity extends Activity {
             }});
         }
 
-        /** For a "Check for updates" button in Settings: HasanathAndroid.checkForUpdates() */
+        /** HasanathAndroid.checkForUpdates(): Google Play delivers updates, so
+         *  this opens the app's page in the Play Store. */
         @JavascriptInterface
         public void checkForUpdates() {
-            runOnUiThread(new Runnable() { public void run() { Updater.check(MainActivity.this, true); }});
+            runOnUiThread(new Runnable() { public void run() { openStorePage(); }});
         }
 
-        /** e.g. to show "App version 1.4" in Settings */
+        /** e.g. to show "App version 2.0" in Settings */
         @JavascriptInterface
-        public String appVersion() { return Updater.currentVersionName(MainActivity.this); }
+        public String appVersion() { return versionName(MainActivity.this); }
 
         // ---- Phone notifications (Settings -> Phone Notifications) ----
 
@@ -591,6 +597,13 @@ public class MainActivity extends Activity {
             w.setStatusBarColor(t);
             w.setNavigationBarColor(b);
             if (root != null) root.setBackgroundColor(b);
+            if (statusScrim != null) statusScrim.setBackgroundColor(t);
+            if (Build.VERSION.SDK_INT >= 30 && w.getInsetsController() != null) {
+                int light = (isLight(t) ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0)
+                          | (isLight(b) ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0);
+                w.getInsetsController().setSystemBarsAppearance(light,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
             View decor = w.getDecorView();
             int flags = decor.getSystemUiVisibility();
             // Dark icons on a light bar, light icons on a dark one.
@@ -605,6 +618,64 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             // Unparseable colour from the page: keep the current bars.
         }
+    }
+
+    static String versionName(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
+        catch (Exception e) { return ""; }
+    }
+
+    /** The app's page in the Play Store app, or on the web if it is not installed. */
+    void openStorePage() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName())));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName())));
+            } catch (Exception ignored) {
+                // No browser either: nothing to open.
+            }
+        }
+    }
+
+    // ---- Edge to edge (Android 15 and later) ---------------------------------
+    //
+    // An app that targets Android 15 or later is always drawn behind the status
+    // bar and the navigation bar, and the system ignores the bar colours it
+    // sets. So on those versions the page is inset by the bars' height (and the
+    // keyboard's, which no longer resizes the window by itself), and the bars'
+    // colours are painted by this app: a strip at the top for the status bar,
+    // and the root's own background for the navigation bar. Older versions keep
+    // drawing their own bars, coloured by applyBarColors(), and need none of it.
+    static final boolean EDGE_TO_EDGE = Build.VERSION.SDK_INT >= 35;
+    private View statusScrim;
+
+    void setUpEdgeToEdge() {
+        if (!EDGE_TO_EDGE) return;
+        statusScrim = new View(this);
+        statusScrim.setBackgroundColor(Color.parseColor(SPLASH_COLOR));
+        root.addView(statusScrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.TOP));
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                int bottom = Math.max(bars.bottom, ime.bottom);
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webView.getLayoutParams();
+                // A fullscreen video takes the whole screen, bars included.
+                boolean fullscreen = customView != null;
+                lp.setMargins(fullscreen ? 0 : bars.left, fullscreen ? 0 : bars.top,
+                              fullscreen ? 0 : bars.right, fullscreen ? 0 : bottom);
+                webView.setLayoutParams(lp);
+                FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) statusScrim.getLayoutParams();
+                sp.height = fullscreen ? 0 : bars.top;
+                statusScrim.setLayoutParams(sp);
+                statusScrim.bringToFront();
+                return insets;
+            }
+        });
+        root.requestApplyInsets();
     }
 
     static boolean isLight(int c) {
@@ -722,7 +793,6 @@ public class MainActivity extends Activity {
                 if (pendingTop != null) applyBarColors(pendingTop, pendingBottom);
                 else applyBarColors(DEFAULT_BAR_COLOR, DEFAULT_BAR_COLOR);
                 webView.evaluateJavascript("window.__hsSync&&window.__hsSync()", null);
-                Updater.check(MainActivity.this, false);
                 saveSessionCookie();
                 Notifier.ensureChannels(MainActivity.this);
                 PrayerReminders.refreshAsync(MainActivity.this);
@@ -828,7 +898,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visible = true;
-        Updater.resume(this);
         // Coming back from Android settings (exact alarms, notification
         // permission) or after a day away: re-plan reminders.
         if (splash == null) PrayerReminders.refreshAsync(this);

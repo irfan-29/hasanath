@@ -9,3 +9,7 @@ frontend/dist/
 frontend/node_modules/
 frontend/.vite/
 __mobile-preview.html
+
+# Android build output (signed files are published by hand)
+build/
+*.aab

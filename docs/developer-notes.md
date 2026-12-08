@@ -281,21 +281,18 @@ feature from the code afterwards: delete the files above, the routes, the
 
 Full steps are in `docs/android-releases.md`. The essentials:
 
-- Pushing source code does **not** publish an app. A release needs the signed
-  APK in `public/android/`, `version.json` updated with the new version and
-  checksum, and the download link on the landing page.
+- Pushing source code does **not** publish an app. A release is a signed
+  `.aab` uploaded in the Play Console; Google Play delivers it to phones.
 - The signing key (`hasanath-release.jks`) and its password are **not** in the
-  repo and must never be. Without that key no update can ever be published,
-  so keep a backup outside the repo.
-- The published app is **1.0** (versionCode 1). Earlier build numbers, up to
-  2.1, were only ever on the developer's phone and were reset before release.
-  A phone that still has one of those must uninstall it first: Android will
-  not install a lower version number over a higher one.
-- Every release after this must raise the versionCode (2, 3, ...). The
-  versionName can be anything readable (1.1, 1.2, ...).
-- Installed apps check `https://hasanath.app/android/version.json` at most
-  once every 6 hours, on a fresh launch. Raising `minSupportedVersionCode`
-  removes the "Later" button for older versions.
+  repo and must never be. It is the Play upload key, so without it no update
+  can be published. Keep a backup outside the repo.
+- The current app is **1.1** (versionCode 2), the first Google Play build. It
+  has no in-app updater (Play does not allow one). 1.0 phones, installed from
+  the website, are offered 1.1 once through `public/android/version.json`.
+- Every release must raise the versionCode (3, 4, ...). The versionName can be
+  anything readable (1.2, 1.3, ...).
+- Android will not install a lower versionCode over a higher one. Build
+  numbers up to 2.1 were only ever on the developer's phone before the reset.
 - The app opens `https://hasanath.app`. A login belongs to the address it was
   made on, so changing the address signs everyone out once.
 
@@ -328,7 +325,6 @@ Full steps are in `docs/android-releases.md`. The essentials:
 | Stop an abusive account | Admin > Users: Suspend |
 | Stop all posting | Admin > Limits: set a post limit to 0 |
 | Stop Telegram reminders being triggered | `npm run qstash:schedule -- delete` |
-| Force everyone onto a new app version | Raise `minSupportedVersionCode` in `public/android/version.json` |
 
 ## Open items
 

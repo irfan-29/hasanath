@@ -149,9 +149,15 @@ Files: `AndroidManifest.xml`, `build.sh`, `src/app/hasanath/`, `res/`,
   file chooser; external links; saved session cookie for background requests.
 - Manifest: `allowBackup=false`, `usesCleartextTraffic=false`, `SingleTask`
   activity, portrait/orientation config. Permissions: INTERNET, network state,
-  foreground/media playback service, wake lock, notifications, request install
-  packages, boot completed, exact alarm.
-- Receivers: updater result; prayer-reminder rescheduling on boot/time/
+  foreground/media playback service, wake lock, notifications, boot completed,
+  exact alarm, location. No REQUEST_INSTALL_PACKAGES (Google Play forbids it
+  for self-updating). `enableOnBackInvokedCallback="false"` keeps the back key
+  reaching `onKeyDown` under target 36.
+- Edge to edge: on API 35+ the window always draws behind the bars, so
+  `setUpEdgeToEdge()` insets the WebView by system bars + cutout + IME and
+  paints a top scrim in the page's top colour (the root background is the
+  bottom colour). Older versions colour the bars with `applyBarColors()`.
+- Receivers: prayer-reminder rescheduling on boot/time/
   timezone/app update/exact-alarm permission.
 - Services: `NotificationPoller` (JobService, ~15 min) and `MediaService`.
 - App Links: `autoVerify` for `hasanath.vercel.app`; the API host is restricted
@@ -162,36 +168,28 @@ Files: `AndroidManifest.xml`, `build.sh`, `src/app/hasanath/`, `res/`,
 - `res/`: adaptive launcher icon, legacy mipmaps, white notification icon in
   all densities, splash logo/artwork, six accent splash themes, Android 12
   splash API, `app_name` = Hasanath.
-- `build.sh`: needs `ANDROID_JAR` API 34; aapt2, javac Java 8, d8/dalvik-exchange,
-  zipalign. **Does not sign**; releases must use the same
-  `hasanath-release.jks` key or Android rejects the update.
-- In-app updates: app checks
-  `https://hasanath.vercel.app/android/version.json` at most every **6 hours**,
-  downloads over HTTPS, verifies SHA-256, hands to the installer.
+- `build.sh`: `ANDROID_JAR` API 36 (javac), optional `RES_JAR` API 34 for an
+  aapt2 too old to read the API 36 resource table; target SDK 36. **Does not
+  sign**; the bundle and APK are signed with `hasanath-release.jks` (the Play
+  upload key). `docs/android-releases.md` has the bundle (.aab) steps.
+- Updates come through Google Play. There is no in-app updater since 1.1;
+  `checkForUpdates()` on the bridge opens the Play Store page. 1.0 phones still
+  read `version.json` (at most every 6 hours) and are offered 1.1 there.
 - Phone Notifications: the Settings panel is Android-only and talks to the
   native bridge, not the API. Prayer reminders are native exact alarms from the
   Salah Timings location (on the minute, offline); friend/announcement alerts
   poll the in-app notification list in the background. The preferences live on
   the phone, and `frontend/src/services/api.js` calls
   `refreshPrayerReminders()` after `/settings` or `/auth/` writes.
-- `version.json` fields: `versionCode`, `versionName`, `apkUrl`, `sha256`,
-  `notes`, `minSupportedVersionCode` (forces update when raised).
-
 ### Release checklist
-1. Raise `versionCode` (at least +1) and `versionName` in `AndroidManifest.xml`
-   **and** `build.sh`.
-2. Build and sign with the same key.
-3. Copy the APK to `public/android/Hasanath-<version>.apk`.
-4. Update `public/android/version.json` (`versionCode`, `versionName`,
-   `apkUrl`, `sha256` from `sha256sum`, `notes`, `minSupportedVersionCode`).
-5. Update `ANDROID_APP` at the top of `frontend/src/pages/LandingPage.jsx`
-   (version, size, href). It is not read from `version.json`.
-6. Commit and push.
+See `docs/android-releases.md`: raise `versionCode`/`versionName` in
+`AndroidManifest.xml` **and** `build.sh`, build, sign, upload the `.aab` in
+the Play Console; optionally replace the website APK and `ANDROID_APP` in
+`LandingPage.jsx`. Leave `version.json` at 1.1.
 
-**Current release:** versionCode **9** / versionName **1.8**.
-`AndroidManifest.xml`, `build.sh`, `public/android/version.json`,
-`public/android/Hasanath-1.8.apk` and `LandingPage.jsx` all agree. Keep those
-five in sync for the next release.
+**Current release:** versionCode **2** / versionName **1.1** (first Google
+Play build). `AndroidManifest.xml`, `build.sh`, `public/android/version.json`,
+`public/android/Hasanath-1.1.apk` and `LandingPage.jsx` agree.
 
 ## 5. PWA
 

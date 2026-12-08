@@ -24,12 +24,12 @@ const FALLBACK_AYAH = {
 
 // The signed APK ships in public/android/ and the file name carries its
 // version, so this has to move with every release. docs/android-releases.md
-// has the checklist; installed phones find updates on their own through
-// public/android/version.json.
+// has the checklist. From 1.1 the app has no updater of its own: updates
+// come through Google Play (version.json is only read by 1.0 phones).
 const ANDROID_APP = {
-  version: '1.0',
-  size: '106 KB',
-  href: '/android/Hasanath-1.0.apk',
+  version: '1.1',
+  size: '102 KB',
+  href: '/android/Hasanath-1.1.apk',
 };
 
 // The studio behind Hasanath. That site lives in its own repository and is

@@ -207,8 +207,22 @@ living spec; update this file when a requirement changes.
   flow, so an ayah of any length never overlaps the card below it.
 - [x] Installable PWA: manifest, offline shell, network-first navigation,
   cache-first assets, never cache `/api/*` or personal data.
-- [x] Android app: native WebView, app links, in-app updater, prayer polling,
-  media notification, splash themes.
+- [x] Android app: native WebView, app links, prayer polling, media
+  notification, splash themes. Updates come through Google Play.
+- [x] Android 1.1 (versionCode 2) is the Google Play build: it targets
+  Android 16 (API 36), draws edge to edge on Android 15 and later with the
+  page inset by the system bars and the keyboard, and has no self-updater or
+  REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
+  updates" opens the Play Store page. The same signed APK is on the website at
+  `public/android/Hasanath-1.1.apk`, which 1.0 phones are offered through
+  `version.json`.
+- [x] Downloads: the Arabic Qur'an, each chosen translation, chosen hadith
+  collections and single recitations can be kept on the phone (IndexedDB) and
+  are read from there first, so the reader, hadith and saved recitations work
+  offline and without the server. Files come straight from the publishers'
+  CDNs, with the app's own `/api/offline/*` routes as a fallback (never for
+  audio). Duas are saved automatically. Settings > Downloads lists and removes
+  everything.
 - [x] Android 1.0 is the release build: versionCode 1 / versionName 1.0, the
   signed APK lives at `public/android/Hasanath-1.0.apk`, and `version.json` and
   the landing button point at it. It opens `https://hasanath.app`. The numbers
