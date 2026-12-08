@@ -4923,13 +4923,18 @@ const FRONTEND_URL = (
 // Android only opens them in the Hasanath app if this host serves the app's
 // signing certificate here, and it does NOT follow redirects for this file,
 // so it is answered directly rather than by the catch-all below.
-// Add a second fingerprint when Google Play App Signing issues one.
+// Two signatures: Google Play's app signing key (the app installed from
+// Play) and the upload key (the APK on the website). Both must be listed or
+// hasanath.app links open in the browser instead of the app.
 const ANDROID_APP_LINKS = [{
     relation: ["delegate_permission/common.handle_all_urls"],
     target: {
         namespace: "android_app",
         package_name: "app.hasanath",
         sha256_cert_fingerprints: [
+            // Google Play app signing key
+            "A5:35:BD:22:55:8E:1D:3D:FB:FB:84:D5:6F:F7:80:23:89:86:7D:C6:CD:7A:2A:CC:69:2A:88:E4:D3:C5:2E:78",
+            // Upload key (hasanath-release.jks), used for the website APK
             "07:CF:2A:43:BF:D9:F5:B6:FC:B3:46:47:29:9E:D8:17:59:F9:80:35:D3:81:D3:2F:75:1A:47:0F:0E:18:6E:53"
         ]
     }
