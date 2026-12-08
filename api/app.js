@@ -1145,6 +1145,69 @@ app.get("/api/quran/random-ayah", async function(req, res){
 
 // One surah: Arabic plus the reader's chosen translations. This is the payload
 // the reader page renders from, so it carries no HTML.
+// The reader's own part of a surah, for a surah whose text is already on the
+// phone (Settings > Downloads). It records the visit and answers with what the
+// phone cannot know - favourites, where the reader stopped, which
+// translations they show - without fetching any text, so a downloaded surah
+// costs the server one small read instead of several fetches.
+app.get("/api/quran/surah/:surahNo/state", async function(req, res){
+    const surahNo = parseInt(req.params.surahNo, 10);
+    if (!Number.isInteger(surahNo) || surahNo < 1 || surahNo > 114) {
+        return res.status(400).json({ error: "invalid-surah" });
+    }
+    try {
+        const settings = await userData.getSettings(req);
+        const ordered = [...new Set([getPrimaryEdition(settings), ...getFavoriteEditions(settings)].filter(Boolean))];
+        await userData.recordSurahRead(req, surahNo).catch((err) => console.error("api/quran/surah/state: read -", err.message));
+        const lastRead = await userData.getLastReadForSurah(req, surahNo).catch(() => null);
+        const primary = getPrimaryEdition(settings);
+        const parsed = primary ? parseEdition(primary) : null;
+        res.json({
+            editionIds: ordered.map((combined) => String(combined).split(":")[0]).filter(Boolean),
+            primaryTranslationId: parsed ? parsed.id : null,
+            favoriteFont: settings.favoriteFont || "QPC-Hafs",
+            favouriteKeys: Array.from(favourites.keysFor(req)),
+            isLoggedIn: Boolean(req.isAuthenticated && req.isAuthenticated()),
+            lastRead
+        });
+    } catch (err) {
+        console.error("api/quran/surah/state:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// ---- Downloads for offline reading: the fallback route ----
+//
+// The app downloads the Qur'an and translations straight from their
+// publishers. These answer with the same files from the server's own copy,
+// for a phone whose network cannot reach a publisher directly. They are
+// immutable texts, so browsers and Vercel may keep them for a day.
+const OFFLINE_CACHE = "public, max-age=86400, s-maxage=86400";
+
+app.get("/api/offline/quran/index", async function(req, res){
+    const index = await cachedJsonOrNull("https://quranapi.pages.dev/api/surah.json");
+    if (!index) return res.status(503).json({ error: "unavailable" });
+    res.set("Cache-Control", OFFLINE_CACHE).json(index);
+});
+
+app.get("/api/offline/quran/:surahNo", async function(req, res){
+    const surahNo = parseInt(req.params.surahNo, 10);
+    if (!Number.isInteger(surahNo) || surahNo < 1 || surahNo > 114) {
+        return res.status(400).json({ error: "invalid-surah" });
+    }
+    const surah = await cachedJsonOrNull(`https://quranapi.pages.dev/api/${surahNo}.json`);
+    if (!surah) return res.status(503).json({ error: "unavailable" });
+    res.set("Cache-Control", OFFLINE_CACHE).json(surah);
+});
+
+app.get("/api/offline/edition/:editionId", async function(req, res){
+    const id = String(req.params.editionId || "");
+    if (!/^[a-z0-9-]{3,60}$/i.test(id)) return res.status(400).json({ error: "invalid-edition" });
+    const edition = await cachedJsonOrNull(`https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/${id}.min.json`);
+    if (!edition || !Array.isArray(edition.quran)) return res.status(404).json({ error: "unknown-edition" });
+    res.set("Cache-Control", OFFLINE_CACHE).json(edition);
+});
+
 app.get("/api/quran/surah/:surahNo", async function(req, res){
     const surahNo = parseInt(req.params.surahNo, 10);
     if (!Number.isInteger(surahNo) || surahNo < 1 || surahNo > 114) {

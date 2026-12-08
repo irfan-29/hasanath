@@ -97,3 +97,12 @@ export async function loadDuaCollection(code) {
 
   return cache.get(language);
 }
+
+// Fetches the dua code for the reader's language ahead of time, so the service
+// worker keeps it and Dhikr & Dua opens with no connection. Called once the
+// app is idle (see App.jsx).
+export async function prefetchDuas() {
+  const language = preferredDuaLanguage();
+  await CORE_LOADER();
+  await (PACK_LOADERS[language] || PACK_LOADERS[DEFAULT_LANGUAGE])();
+}

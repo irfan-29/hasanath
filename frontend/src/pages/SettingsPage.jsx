@@ -6,6 +6,9 @@ import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
+import DownloadsPanel from '../components/settings/DownloadsPanel';
+import { downloadTranslation, removeTranslation, translationJob, parseEditionValue } from '../services/offline/downloads';
+import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
 import useDropdownPlacement from '../hooks/useDropdownPlacement';
@@ -363,6 +366,8 @@ export default function SettingsPage() {
   const sectionEntry = SETTINGS_SECTIONS.find((entry) => entry.id === section) || null;
 
   const [editions, setEditions] = useState([]);
+  // Translations downloading to the phone, for the progress on their pills.
+  const downloadJobs = useDownloads();
   const [editionSearch, setEditionSearch] = useState('');
   const [primary, setPrimary] = useState('');
   const [tg, setTg] = useState(null);
@@ -600,9 +605,19 @@ export default function SettingsPage() {
     const previous = editions;
     const next = on ? editions.filter((x) => x !== value) : [...editions, value];
     setEditions(next);
+    // A translation that is added starts downloading to the phone at once,
+    // before the save lands; its progress shows on its pill here and in the
+    // download tray on every screen until it finishes. One that is removed is
+    // deleted from the phone too.
+    if (!on) downloadTranslation(value);
     // Put the list back if the save did not land, so the page never shows a
     // choice the account does not actually have.
-    if (!(await theme.save({ edition: next }))) setEditions(previous);
+    if (!(await theme.save({ edition: next }))) {
+      setEditions(previous);
+      if (!on) removeTranslation(value);
+      return;
+    }
+    if (on) removeTranslation(value);
   }
 
   function toggleEvent(key) {
@@ -957,6 +972,10 @@ export default function SettingsPage() {
 
       {/* Editions - fetched on demand when the dropdown opens. */}
       <div className="form-section-title">Translation Editions</div>
+      <p className="form-section-hint">
+        Each translation you add is downloaded to this phone, so surahs open with it even offline.
+        Manage downloads in <Link to="/settings/downloads">Downloads</Link>.
+      </p>
       <div className="custom-select-wrapper" ref={editionRef}>
         <div className="custom-selector form-control d-flex flex-wrap align-items-center gap-2"
              style={{ minHeight: 58, cursor: 'pointer' }}
@@ -969,9 +988,17 @@ export default function SettingsPage() {
                 // nested .remove-pill x, not a Bootstrap badge. The version here
                 // used `badge badge-primary pill` - "pill" is not a class
                 // anywhere in this project, so it rendered as an unstyled badge.
+                const job = downloadJobs.find((j) => j.id === translationJob(parseEditionValue(e).id));
+                const pct = job && job.status === 'running' ? percentOf(job) : null;
                 return (
-                  <span key={e} className="edition-pill">
+                  <span key={e} className={`edition-pill${job && job.status === 'running' ? ' is-downloading' : ''}`}>
+                    {job && job.status === 'running' && (
+                      <span className="edition-pill-progress" style={{ width: `${pct === null ? 12 : pct}%` }} aria-hidden="true" />
+                    )}
                     {author || e}
+                    {job && job.status === 'running' && (
+                      <span className="edition-pill-status">{pct === null ? 'Downloading…' : `${pct}%`}</span>
+                    )}
                     <span className="remove-pill" role="button" tabIndex={0}
                           title={`Remove ${author || e}`}
                           onClick={(ev) => { ev.stopPropagation(); toggleEdition(e, true); }}
@@ -1038,6 +1065,12 @@ export default function SettingsPage() {
           const [, lang, author] = String(v).split(':');
           return `${author || ''} · ${lang || ''}`;
         }} />
+      </div>
+      )}
+
+      {section === 'downloads' && (
+      <div className="settings-tabpanel">
+        <DownloadsPanel editions={editions} />
       </div>
       )}
 

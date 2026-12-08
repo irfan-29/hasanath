@@ -18512,3 +18512,285 @@ html[data-glass="on"] select option { background: var(--glass-solid); }
   .landing-promise-grid { grid-template-columns: minmax(0, 1fr); }
   .landing-dua { border-radius: 20px; }
 }
+
+/* ==== Downloads for offline use ==============================================
+   Settings > Downloads, the progress on a translation's pill, the offline
+   button beside each surah on the Audio tab, and the download tray that shows
+   progress on every screen. */
+
+/* A thin progress bar, shared by all of them. While the size is not known yet
+   it slides back and forth instead of claiming a percentage. */
+.download-bar {
+  position: relative;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.16);
+}
+
+.download-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-fill-1);
+  transition: width 0.3s ease;
+}
+
+.download-bar i.is-unknown { animation: download-slide 1.2s ease-in-out infinite; }
+
+@keyframes download-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(340%); }
+}
+
+/* ---- The tray: what is downloading, on every screen ---- */
+.download-tray {
+  position: fixed;
+  top: calc(var(--header-height) + 0.65rem);
+  right: 1rem;
+  z-index: 1000;
+  display: grid;
+  gap: 0.5rem;
+  width: min(320px, calc(100% - 2rem));
+  pointer-events: none;
+}
+
+.download-tray-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 14px;
+  background: var(--color-surface-elevated);
+  box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.45);
+  pointer-events: auto;
+  animation: download-in 0.25s ease;
+}
+
+.download-tray-item > .material-symbols-rounded {
+  color: var(--color-primary);
+  font-size: 1.3rem;
+}
+
+.download-tray-item.is-error > .material-symbols-rounded { color: #dc2626; }
+
+.download-tray-text {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.download-tray-text strong {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.download-tray-text > span:not(.download-bar) {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+
+@keyframes download-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+html[data-glass="on"] .download-tray-item {
+  background: var(--glass-float, var(--color-surface-elevated));
+  -webkit-backdrop-filter: var(--glass-float-blur, none);
+  backdrop-filter: var(--glass-float-blur, none);
+}
+
+/* ---- Settings > Downloads ---- */
+.offline-group {
+  margin: 0 0 1.4rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.offline-group-title {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-border-light);
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.offline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+}
+
+.offline-row + .offline-row { border-top: 1px solid var(--color-border-light); }
+
+.offline-row-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.offline-row-text strong {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.offline-row-text span {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.offline-row-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.offline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.08);
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.offline-btn .material-symbols-rounded { font-size: 1.05rem; }
+
+.offline-btn.is-quiet {
+  padding: 0.35rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.offline-btn:hover { background: rgb(var(--accent-rgb) / 0.15); }
+.offline-btn.is-quiet:hover { color: #dc2626; background: rgba(220, 38, 38, 0.08); }
+
+.offline-btn:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.offline-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.offline-saved .material-symbols-rounded { font-size: 1.1rem; }
+
+.offline-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 120px;
+}
+
+.offline-progress .download-bar { flex: 1; }
+
+.offline-progress-text {
+  min-width: 2.6rem;
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.offline-note {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.offline-row + .offline-note { border-top: 1px solid var(--color-border-light); }
+
+/* ---- A translation's pill while it downloads ---- */
+.edition-pill.is-downloading {
+  position: relative;
+  overflow: hidden;
+}
+
+.edition-pill-progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(var(--accent-rgb) / 0.18);
+  transition: width 0.3s ease;
+  pointer-events: none;
+}
+
+.edition-pill-status {
+  position: relative;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Audio tab: the offline button beside each surah ---- */
+.audio-surah-row {
+  display: flex;
+  align-items: stretch;
+}
+
+.audio-surah-row .audio-surah-option { flex: 1; min-width: 0; }
+
+.audio-offline-btn {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.audio-offline-btn:hover { color: var(--color-primary); background: var(--color-primary-glow); }
+.audio-offline-btn.is-saved { color: var(--color-primary); }
+.audio-offline-btn:disabled { cursor: default; }
+
+.audio-offline-btn:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.audio-offline-pct {
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-bar i,
+  .download-bar i.is-unknown,
+  .download-tray-item,
+  .edition-pill-progress { animation: none; transition: none; }
+}

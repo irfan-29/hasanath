@@ -7,6 +7,11 @@ import Navbar from './components/Navbar';
 import AnnouncementBanner from './components/AnnouncementBanner';
 import Player from './components/Player';
 import TabBar from './components/TabBar';
+import DownloadTray from './components/DownloadTray';
+import { prefetchDuas } from './services/duaData';
+
+// The last boot data, for starting the app with no connection.
+const META_COPY_KEY = 'hasanath-meta-copy';
 import { SessionProvider, THEME_STORAGE_KEY } from './hooks/useSession';
 import { NotificationProvider } from './hooks/useNotifications.jsx';
 import { ConfirmProvider } from './components/ConfirmProvider';
@@ -99,6 +104,9 @@ function Shell() {
     try {
       const data = await api.get('/app/meta');
       setMeta(data);
+      // Kept in step with sign-in and sign-out, so an offline start never
+      // shows someone who has signed out.
+      try { localStorage.setItem(META_COPY_KEY, JSON.stringify(data)); } catch { /* full or private */ }
       return data;
     } catch (err) {
       return null;
@@ -112,14 +120,33 @@ function Shell() {
         if (cancelled) return;
         setMeta(data);
         setBooted(true);
+        try { localStorage.setItem(META_COPY_KEY, JSON.stringify(data)); } catch { /* full or private */ }
       })
       .catch(() => {
-        // A failed boot request must still show the app. The guest defaults are
-        // what a signed-out visitor gets anyway, and every page re-checks its
-        // own data.
-        if (!cancelled) setBooted(true);
+        // A failed boot request must still show the app. Offline, the last
+        // copy of the boot data keeps the reader's name, theme and menus, so
+        // the downloaded Qur'an and hadith open in the app they know; with no
+        // copy, the guest defaults are what a signed-out visitor gets anyway.
+        if (cancelled) return;
+        try {
+          const copy = JSON.parse(localStorage.getItem(META_COPY_KEY) || 'null');
+          if (copy && typeof copy === 'object') setMeta({ ...copy, offline: true });
+        } catch { /* no usable copy */ }
+        setBooted(true);
       });
     return () => { cancelled = true; };
+  }, []);
+
+  // The duas are kept on the phone automatically: once the app has started,
+  // their code is fetched in the background (the service worker keeps it), so
+  // Dhikr & Dua opens offline even if it was never opened before.
+  useEffect(() => {
+    const warm = () => { prefetchDuas().catch(() => {}); };
+    const timer = window.setTimeout(() => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 8000 });
+      else warm();
+    }, 4000);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Acknowledging a one-time banner hides it immediately and records the view
@@ -324,6 +351,7 @@ function Shell() {
         </Routes>
       </div>
       <Player />
+      <DownloadTray />
       {/* The phone footer: fixed five-slot navigation. Lives beside the player
           so the dock can stack on top of it, exactly like a native app. */}
       <TabBar />

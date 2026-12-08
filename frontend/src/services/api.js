@@ -14,6 +14,9 @@
 // reader in India at 02:00 used to have their "today" read as yesterday; the
 // header lets the server file the day where the reader actually is.
 import { localDateKey } from '../utils/date';
+import * as offlineQuran from './offline/quran';
+import * as offlineHadith from './offline/hadith';
+import { storedTranslationIds, storedHadith } from './offline/downloads';
 
 const BASE = '/api';
 
@@ -99,17 +102,100 @@ export const api = {
 };
 
 // ---- Quran module --------------------------------------------------------
+//
+// The Qur'an and hadith readers check the phone before the server. Anything
+// the reader has downloaded (Settings > Downloads) opens from the phone, so it
+// works with no connection, while the server is down, and without the server
+// fetching the text again. Anything not downloaded loads from the server as
+// before. See services/offline/.
+
+const STATE_WAIT_MS = 2500;
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+  });
+}
+
+async function surahFromServer(no) {
+  const data = await api.get(`/quran/surah/${no}`);
+  offlineQuran.savePrefs({
+    primaryTranslationId: data.primaryTranslationId || null,
+    favoriteFont: data.favoriteFont || 'QPC-Hafs',
+    editionIds: (data.translations || []).map((t) => t.id),
+  });
+  return data;
+}
+
+// A downloaded surah: the text comes from the phone; only the reader's own
+// part (favourites, where they stopped, which translations) is asked of the
+// server, and the surah opens without it if the server does not answer soon.
+async function surah(no) {
+  const n = Number(no);
+  if (!(await offlineQuran.hasSurah(n))) return surahFromServer(n);
+
+  let state = null;
+  try {
+    state = await withTimeout(api.get(`/quran/surah/${n}/state`), STATE_WAIT_MS);
+  } catch {
+    state = null;
+  }
+
+  if (state) {
+    const editionIds = state.editionIds || [];
+    offlineQuran.savePrefs({ primaryTranslationId: state.primaryTranslationId, favoriteFont: state.favoriteFont, editionIds });
+    const translations = await offlineQuran.translationsFor(n, editionIds);
+    // A translation added on another device, not on this phone yet.
+    if (!translations) return surahFromServer(n);
+    return offlineQuran.localSurah(n, translations, state);
+  }
+
+  const remembered = (await offlineQuran.prefs()).editionIds;
+  const stored = await storedTranslationIds();
+  const ids = (Array.isArray(remembered) ? remembered : stored).filter((id) => stored.includes(id));
+  const translations = (await offlineQuran.translationsFor(n, ids)) || [];
+  return offlineQuran.localSurah(n, translations, null);
+}
+
+async function quranIndex() {
+  try {
+    const data = await api.get('/quran/index');
+    offlineQuran.savePrefs({ reciterId: data.activeReciter || '1', favoriteFont: data.favoriteFont || 'QPC-Hafs' });
+    return data;
+  } catch (err) {
+    const local = await offlineQuran.localIndex();
+    if (local) return local;
+    throw err;
+  }
+}
+
+// A saved recitation plays from the phone. Without a reciter, the account's
+// saved reciter is used, as the server does.
+async function surahAudio(surahNo, reciter) {
+  const remembered = (await offlineQuran.prefs()).reciterId;
+  const wanted = String(reciter || remembered || '');
+  if (wanted) {
+    const local = await offlineQuran.localAudio(surahNo, wanted);
+    if (local) return local;
+  }
+  const track = await api.get(`/quran/audio?surahNo=${encodeURIComponent(surahNo)}` + (reciter ? `&reciter=${encodeURIComponent(reciter)}` : ''));
+  if (!reciter && track && track.reciterId) offlineQuran.savePrefs({ reciterId: String(track.reciterId) });
+  return track;
+}
 
 export const quran = {
-  index: () => api.get('/quran/index'),
+  index: quranIndex,
   // Transient: the server picks a surah and ayah at random and does not store
   // it, so the daily ayah is unchanged when the page is opened again.
   randomAyah: () => api.get('/quran/random-ayah'),
-  surah: (no) => api.get(`/quran/surah/${no}`),
+  surah,
   reciters: () => api.get('/quran/reciters'),
-  audio: (surahNo, reciter) =>
-    api.get(`/quran/audio?surahNo=${encodeURIComponent(surahNo)}` + (reciter ? `&reciter=${encodeURIComponent(reciter)}` : '')),
-  saveReciter: (reciter) => api.post('/quran/reciter', { reciter }),
+  audio: surahAudio,
+  saveReciter: (reciter) => {
+    offlineQuran.savePrefs({ reciterId: String(reciter) });
+    return api.post('/quran/reciter', { reciter });
+  },
   // The exact verse the reader is on, written as the single-ayah view moves.
   // Guests are allowed: the server stores it in the signed cookie.
   saveLastRead: (surahNo, ayahNo) => api.post('/quran/last-read', { surahNo, ayahNo }),
@@ -123,14 +209,56 @@ export const quran = {
 };
 
 // ---- Hadith module --------------------------------------------------------
+//
+// A downloaded collection is read from the phone; others from the server.
+
+async function hadithCollections() {
+  try {
+    return await api.get('/hadiths/collections');
+  } catch (err) {
+    const stored = await storedHadith();
+    const collections = Object.values(stored).map((m) => ({ id: m.id, name: m.name, translator: m.translator, languages: m.languages || [] }));
+    if (collections.length) return { collections, offline: true };
+    throw err;
+  }
+}
+
+async function hadithCollection(id) {
+  const local = await offlineHadith.localCollection(id);
+  if (local) return local;
+  return api.get(`/hadiths/${encodeURIComponent(id)}`);
+}
+
+async function hadithSection(id, sectionId, { page = 1, per = 25, lang = 'eng' } = {}) {
+  const font = (await offlineQuran.prefs()).favoriteFont || 'QPC-Hafs';
+  if (await offlineHadith.hasLanguage(id, lang)) {
+    const local = await offlineHadith.localSection(id, sectionId, { page, per, lang }, font);
+    if (local) return local;
+  }
+  try {
+    return await api.get(`/hadiths/${encodeURIComponent(id)}/section/${encodeURIComponent(sectionId)}?page=${page}&per=${per}&lang=${encodeURIComponent(lang)}`);
+  } catch (err) {
+    // Offline in a language that was not downloaded: show the one that was.
+    const local = await offlineHadith.localSection(id, sectionId, { page, per, lang }, font);
+    if (local) return local;
+    throw err;
+  }
+}
+
+async function hadithFind(id, no, per = 25) {
+  const local = await offlineHadith.localFind(id, no, per);
+  if (local) return local;
+  if (await offlineHadith.localCollection(id)) {
+    throw new ApiError('hadith-not-found', 404, { error: 'hadith-not-found' });
+  }
+  return api.get(`/hadiths/${encodeURIComponent(id)}/find?no=${encodeURIComponent(no)}&per=${per}`);
+}
 
 export const hadiths = {
-  collections: () => api.get('/hadiths/collections'),
-  collection: (id) => api.get(`/hadiths/${encodeURIComponent(id)}`),
-  section: (id, sectionId, { page = 1, per = 25, lang = 'eng' } = {}) =>
-    api.get(`/hadiths/${encodeURIComponent(id)}/section/${encodeURIComponent(sectionId)}?page=${page}&per=${per}&lang=${encodeURIComponent(lang)}`),
-  find: (id, no, per = 25) =>
-    api.get(`/hadiths/${encodeURIComponent(id)}/find?no=${encodeURIComponent(no)}&per=${per}`),
+  collections: hadithCollections,
+  collection: hadithCollection,
+  section: hadithSection,
+  find: hadithFind,
   bookmarks: () => api.get('/hadiths/bookmarks'),
   toggleBookmark: (collection, number) => api.post('/hadiths/bookmarks/toggle', { collection, number }),
 };

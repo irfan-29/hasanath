@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { quran } from '../../services/api';
+import { prefs } from '../../services/offline/quran';
+import { audioJob, downloadAudio, removeAudio, storedAudio } from '../../services/offline/downloads';
+import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
+import { useConfirm } from '../ConfirmProvider';
 
 // Class names mirror views/quran-audio.ejs.
 //
@@ -9,6 +14,49 @@ export default function AudioTab({ surahs, onPlaySurah }) {
   const [term, setTerm] = useState('');
   const [loading, setLoading] = useState(null);
   const [status, setStatus] = useState('');
+
+  // "Make available offline": each surah's recitation, in the reader's chosen
+  // voice, can be kept on the phone and then plays with no connection.
+  const ask = useConfirm();
+  const jobs = useDownloads();
+  const version = useStoredVersion();
+  const [saved, setSaved] = useState(() => new Map());
+  const [reciterId, setReciterId] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([storedAudio(), prefs()]).then(([list, p]) => {
+      if (cancelled) return;
+      setSaved(new Map(list.map((a) => [`${a.reciterId}:${a.surahNo}`, a])));
+      setReciterId(String(p.reciterId || ''));
+    });
+    return () => { cancelled = true; };
+  }, [version]);
+
+  async function toggleOffline(no, name) {
+    setStatus('');
+    const voice = reciterId || '1';
+    const key = `${voice}:${no}`;
+    if (saved.has(key)) {
+      const ok = await ask({
+        title: `Remove ${name} from this phone?`,
+        message: 'The recitation will need a connection again. You can download it again at any time.',
+        confirmLabel: 'Remove',
+        danger: true,
+      });
+      if (ok) await removeAudio(voice, no);
+      return;
+    }
+    try {
+      // The server says where the reader's chosen voice for this surah lives;
+      // the recording itself downloads straight from there.
+      const track = await quran.audio(no, reciterId || undefined);
+      if (track.offline) return;
+      await downloadAudio({ url: track.url, surahNo: no, surahName: track.surahName || name, reciter: track.reciter, reciterId: String(track.reciterId || voice) });
+    } catch {
+      setStatus('Connect to the internet to download this recitation.');
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = term.trim().toLowerCase();
@@ -47,19 +95,39 @@ export default function AudioTab({ surahs, onPlaySurah }) {
         <div className="surah-list">
           {filtered.map((surah) => {
             const no = surahs.indexOf(surah) + 1;
+            const voice = reciterId || '1';
+            const job = jobs.find((j) => j.id === audioJob(voice, no));
+            const downloading = job && job.status === 'running';
+            const isSaved = saved.has(`${voice}:${no}`);
+            const pct = downloading ? percentOf(job) : null;
             return (
-              <button
-                key={no}
-                type="button"
-                className="surah-option audio-surah-option"
-                disabled={loading === no}
-                onClick={() => play(no)}
-              >
-                <span>{no}. {surah.surahName}</span>
-                <span className="material-symbols-rounded audio-option-icon">
-                  {loading === no ? 'hourglass_top' : 'play_circle'}
-                </span>
-              </button>
+              <div key={no} className="audio-surah-row">
+                <button
+                  type="button"
+                  className="surah-option audio-surah-option"
+                  disabled={loading === no}
+                  onClick={() => play(no)}
+                >
+                  <span>{no}. {surah.surahName}</span>
+                  <span className="material-symbols-rounded audio-option-icon">
+                    {loading === no ? 'hourglass_top' : 'play_circle'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`audio-offline-btn${isSaved ? ' is-saved' : ''}${downloading ? ' is-downloading' : ''}`}
+                  onClick={() => toggleOffline(no, surah.surahName)}
+                  disabled={downloading}
+                  aria-label={isSaved ? `${surah.surahName} is available offline. Remove it` : `Make ${surah.surahName} available offline`}
+                  title={isSaved ? 'Available offline' : 'Make available offline'}
+                >
+                  {downloading ? (
+                    <span className="audio-offline-pct">{pct === null ? '…' : `${pct}%`}</span>
+                  ) : (
+                    <span className="material-symbols-rounded" aria-hidden="true">{isSaved ? 'check_circle' : 'download'}</span>
+                  )}
+                </button>
+              </div>
             );
           })}
         </div>

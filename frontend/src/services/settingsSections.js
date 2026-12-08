@@ -22,6 +22,12 @@ export const SETTINGS_SECTIONS = [
     hint: 'Quran font, reciter and translations.',
   },
   {
+    id: 'downloads',
+    label: 'Downloads',
+    icon: 'download',
+    hint: 'Keep the Qur’an, hadith and recitations on this phone for offline use.',
+  },
+  {
     id: 'notifications',
     label: 'Notifications',
     icon: 'notifications',
