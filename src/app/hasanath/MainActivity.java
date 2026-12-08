@@ -244,6 +244,13 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            // The new page's first frame: give it the bar heights before it is
+            // seen, so the header never starts under the status bar.
+            pushPageInsets();
+        }
+
+        @Override
         public void onPageFinished(WebView view, String url) {
             // The web app prefers navigator.share; WebView has none, so route it
             // to Android's share sheet.
@@ -251,6 +258,7 @@ public class MainActivity extends Activity {
                 "if(window.HasanathAndroid&&!navigator.share){navigator.share=function(d){d=d||{};"
               + "HasanathAndroid.share(d.title||'',d.url||d.text||location.href);return Promise.resolve();};}",
                 null);
+            pushPageInsets();
             view.evaluateJavascript(BAR_SYNC_JS, null);
             view.evaluateJavascript(MEDIA_JS, null);
             view.evaluateJavascript(pullRefreshJs(), null);
@@ -359,6 +367,29 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { public void run() {
                 if (splash != null) { pendingTop = top; pendingBottom = bottom; return; }
                 if (customView == null) applyBarColors(top, bottom);
+            }});
+        }
+
+        /**
+         * Opens an https address in the phone's browser, never in this app.
+         * For Google sign-in, which Google does not allow inside a WebView;
+         * hasanath.app links would otherwise come straight back here.
+         */
+        @JavascriptInterface
+        public void openInBrowser(final String url) {
+            runOnUiThread(new Runnable() { public void run() {
+                Uri uri = Uri.parse(url == null ? "" : url);
+                if (!"https".equals(uri.getScheme()) || !isAppHost(uri)) return;
+                Intent i = new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE);
+                // Resolve through an address no app claims, so the phone picks
+                // its browser; the browser then opens the real address.
+                i.setSelector(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"))
+                    .addCategory(Intent.CATEGORY_BROWSABLE));
+                try {
+                    startActivity(i);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "No browser found to sign in with Google", Toast.LENGTH_LONG).show();
+                }
             }});
         }
 
@@ -643,13 +674,21 @@ public class MainActivity extends Activity {
     //
     // An app that targets Android 15 or later is always drawn behind the status
     // bar and the navigation bar, and the system ignores the bar colours it
-    // sets. So on those versions the page is inset by the bars' height (and the
-    // keyboard's, which no longer resizes the window by itself), and the bars'
-    // colours are painted by this app: a strip at the top for the status bar,
-    // and the root's own background for the navigation bar. Older versions keep
-    // drawing their own bars, coloured by applyBarColors(), and need none of it.
+    // sets. So the page itself runs behind them: the WebView fills the screen,
+    // and the bars' heights go to the page as --safe-top and --safe-bottom, so
+    // the header and the tab bar extend behind the bars as one glass surface
+    // (a separately painted strip never quite matched their blur).
+    //
+    // Two cases keep the WebView inside the bars instead: the keyboard, which
+    // no longer resizes the window by itself, so the WebView ends above it;
+    // and the wide (desktop) layout on a tablet, which has no phone header or
+    // tab bar to run behind them, so the bars get a strip in the page's colour.
+    // Older Android versions draw their own bars, coloured by applyBarColors().
     static final boolean EDGE_TO_EDGE = Build.VERSION.SDK_INT >= 35;
+    // The page switches to its desktop layout above this width (styles.css).
+    static final int DESKTOP_MIN_CSS_WIDTH = 1025;
     private View statusScrim;
+    private float safeTopCss = 0, safeBottomCss = 0;
 
     void setUpEdgeToEdge() {
         if (!EDGE_TO_EDGE) return;
@@ -661,21 +700,45 @@ public class MainActivity extends Activity {
                 android.graphics.Insets bars = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
-                int bottom = Math.max(bars.bottom, ime.bottom);
-                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webView.getLayoutParams();
+                float density = getResources().getDisplayMetrics().density;
+                int width = v.getWidth() > 0 ? v.getWidth() : getResources().getDisplayMetrics().widthPixels;
+                boolean desktop = width / density >= DESKTOP_MIN_CSS_WIDTH;
+                boolean keyboard = ime.bottom > bars.bottom;
                 // A fullscreen video takes the whole screen, bars included.
                 boolean fullscreen = customView != null;
-                lp.setMargins(fullscreen ? 0 : bars.left, fullscreen ? 0 : bars.top,
-                              fullscreen ? 0 : bars.right, fullscreen ? 0 : bottom);
+
+                int top = fullscreen || !desktop ? 0 : bars.top;
+                int bottom = fullscreen ? 0 : keyboard ? ime.bottom : desktop ? bars.bottom : 0;
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webView.getLayoutParams();
+                lp.setMargins(fullscreen ? 0 : bars.left, top, fullscreen ? 0 : bars.right, bottom);
                 webView.setLayoutParams(lp);
+
                 FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) statusScrim.getLayoutParams();
-                sp.height = fullscreen ? 0 : bars.top;
+                sp.height = top;
                 statusScrim.setLayoutParams(sp);
                 statusScrim.bringToFront();
+
+                setPageInsets(fullscreen || desktop ? 0 : bars.top / density,
+                              fullscreen || desktop || keyboard ? 0 : bars.bottom / density);
                 return insets;
             }
         });
         root.requestApplyInsets();
+    }
+
+    void setPageInsets(float topCss, float bottomCss) {
+        safeTopCss = topCss;
+        safeBottomCss = bottomCss;
+        pushPageInsets();
+    }
+
+    /** Writes the bar heights into the page. Repeated on every page load. */
+    void pushPageInsets() {
+        if (!EDGE_TO_EDGE || webView == null) return;
+        String js = "(function(s){if(!s)return;s.setProperty('--safe-top','" + Math.round(safeTopCss)
+            + "px');s.setProperty('--safe-bottom','" + Math.round(safeBottomCss) + "px');})"
+            + "(document.documentElement&&document.documentElement.style)";
+        webView.evaluateJavascript(js, null);
     }
 
     static boolean isLight(int c) {

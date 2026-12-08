@@ -66,7 +66,15 @@ public class Notifier {
         if (in.has("announcements")) out.put("announcements", in.optBoolean("announcements", true));
         if (in.has("ayah")) out.put("ayah", in.optBoolean("ayah", true));
         String ayahTime = in.optString("ayahTime", "");
-        if (ayahTime.matches("([01]\\d|2[0-3]):[0-5]\\d")) out.put("ayahTime", ayahTime);
+        if (ayahTime.matches("([01]\\d|2[0-3]):[0-5]\\d")) {
+            // A new time later today counts as a new appointment: today's ayah
+            // comes again at that time, even if it was already shown earlier.
+            if (!ayahTime.equals(out.optString("ayahTime")) && ayahTime.compareTo(
+                    new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date())) > 0) {
+                prefs(c).edit().remove(AyahReminder.PREF_SENT).apply();
+            }
+            out.put("ayahTime", ayahTime);
+        }
         JSONObject p = in.optJSONObject("prayers");
         if (p != null) {
             JSONObject cur = out.getJSONObject("prayers");
@@ -118,10 +126,11 @@ public class Notifier {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    static void post(Context c, int id, String channel, String title, String body, String path,
+    /** Shows a notification. False when the person has not allowed them, so nothing was shown. */
+    static boolean post(Context c, int id, String channel, String title, String body, String path,
                      String actionLabel, String actionPath) {
         ensureChannels(c);
-        if (!permissionGranted(c)) return;
+        if (!permissionGranted(c)) return false;
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(c, channel)
             : new Notification.Builder(c);
@@ -143,5 +152,6 @@ public class Notifier {
             b.addAction(new Notification.Action.Builder(0, actionLabel, open(c, actionPath, id + 7)).build());
         }
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, b.build());
+        return true;
     }
 }

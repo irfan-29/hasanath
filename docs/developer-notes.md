@@ -286,15 +286,33 @@ Full steps are in `docs/android-releases.md`. The essentials:
 - The signing key (`hasanath-release.jks`) and its password are **not** in the
   repo and must never be. It is the Play upload key, so without it no update
   can be published. Keep a backup outside the repo.
-- The current app is **1.1** (versionCode 2), the first Google Play build. It
+- The current app is **1.2** (versionCode 3); 1.1 was the first Google Play build. It
   has no in-app updater (Play does not allow one). 1.0 phones, installed from
-  the website, are offered 1.1 once through `public/android/version.json`.
+  the website, are offered the website APK once through `public/android/version.json`.
 - Every release must raise the versionCode (3, 4, ...). The versionName can be
   anything readable (1.2, 1.3, ...).
 - Android will not install a lower versionCode over a higher one. Build
   numbers up to 2.1 were only ever on the developer's phone before the reset.
 - The app opens `https://hasanath.app`. A login belongs to the address it was
   made on, so changing the address signs everyone out once.
+
+### Android app details worth knowing
+
+- **Edge to edge (Android 15+).** The page draws behind the status bar and
+  the gesture bar. The app tells the page how tall they are through two CSS
+  variables, `--safe-top` and `--safe-bottom`, and the header and tab bar grow
+  by those amounts. New fixed bars at the top or bottom of the screen should
+  use `var(--header-height)` / `var(--safe-bottom)` the same way, or they will
+  sit under the phone's bars in the app.
+- **Google sign-in in the app** goes through the phone's browser
+  (`/app-login`), because Google does not allow its sign-in inside an app.
+  The browser hands a one-time code back to the app, and the code only works
+  together with a secret that never left the app.
+- **App links and Play signing.** Google Play re-signs the app with its own
+  key, so `assetlinks.json` (in `public/.well-known/` and in `api/app.js`)
+  must list Play's "App signing key certificate" SHA-256 as well as the upload
+  key's. Without it, hasanath.app links open in the browser instead of the app.
+  Play Console > Test and release > App integrity > App signing shows it.
 
 ## Things that are easy to get wrong
 

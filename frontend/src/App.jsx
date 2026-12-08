@@ -36,6 +36,7 @@ import { PrivacyPage, TermsPage, CreditsPage } from './pages/LegalPage';
 import CalendarPage from './pages/CalendarPage';
 import DhikrDuaPage from './pages/DhikrDuaPage';
 import { LoginPage, RegisterPage, VerifyPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPage';
+import { AppLoginPage, AppLoginDonePage } from './pages/AppLoginPage';
 import LandingPage from './pages/LandingPage';
 import AccountPage from './pages/AccountPage';
 import AdminPage from './pages/AdminPage';
@@ -59,7 +60,7 @@ export default function App() {
 // Auth routes are standalone cards, not part of the app shell - exactly as the
 // EJS pages were. Routing them through <Routes> inside the shell meant the
 // sidebar and the .main-content offset rendered around the sign-in card.
-const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'];
+const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/app-login', '/app-login/done'];
 
 function Shell() {
   const { pathname } = useLocation();
@@ -285,6 +286,8 @@ function Shell() {
         <Route path="/verify-email" element={<div className="auth-body"><VerifyPage /></div>} />
         <Route path="/forgot-password" element={<div className="auth-body"><ForgotPasswordPage /></div>} />
         <Route path="/reset-password" element={<div className="auth-body"><ResetPasswordPage /></div>} />
+        <Route path="/app-login" element={<div className="auth-body"><AppLoginPage /></div>} />
+        <Route path="/app-login/done" element={<div className="auth-body"><AppLoginDonePage /></div>} />
       </Routes>
     );
   }

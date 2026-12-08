@@ -92,9 +92,13 @@ public class AyahReminder {
             body.append("\n\n").append(ref);
             if (!label.isEmpty()) body.append(" · ").append(label);
 
-            Notifier.post(c, NOTIFICATION_ID, Notifier.CH_AYAH, "Ayah of the Day",
-                body.toString(), "/quran", "Open Quran", "/quran");
-            Notifier.prefs(c).edit().putString(PREF_SENT, today).apply();
+            // Only a notification that was actually shown counts as sent. Before
+            // notifications are allowed (a fresh install), nothing is shown, and
+            // marking the day as done would skip it until tomorrow.
+            if (Notifier.post(c, NOTIFICATION_ID, Notifier.CH_AYAH, "Ayah of the Day",
+                    body.toString(), "/quran", "Open Quran", "/quran")) {
+                Notifier.prefs(c).edit().putString(PREF_SENT, today).apply();
+            }
         } catch (Exception e) {
             // Never let a malformed response stop the other reminders.
         } finally {

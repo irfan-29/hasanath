@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
-import GoogleSignIn from '../components/GoogleSignIn';
+import GoogleSignIn, { GoogleMark } from '../components/GoogleSignIn';
+import { appCanSignInWithGoogle, startAppGoogleSignIn } from '../services/appSignIn';
 import Loader from '../components/Loader';
 
 // One component for login / register / verify, because they are three steps of
@@ -70,6 +71,34 @@ function withSupportLink(message) {
   );
 }
 
+// The Android app's Google button: opens the phone's browser, where Google
+// allows its sign-in, and comes back signed in. services/appSignIn.js has the
+// whole round trip. It looks exactly like the website's button.
+function AppGoogleButton({ disabled, onError }) {
+  const [opening, setOpening] = useState(false);
+  async function start() {
+    setOpening(true);
+    try {
+      await startAppGoogleSignIn();
+    } catch {
+      onError('Could not open Google sign-in. Please use your email and password.');
+    } finally {
+      // The browser is on top now; re-enable for when the person comes back.
+      setTimeout(() => setOpening(false), 1500);
+    }
+  }
+  return (
+    <div className="google-signin">
+      <div className="google-signin-control">
+        <button type="button" className="btn btn-outline auth-google-button" disabled={disabled || opening} onClick={start}>
+          <GoogleMark />
+          <span>Continue with Google</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AuthPage({ mode: initialMode = 'login' }) {
   const [mode, setMode] = useState(initialMode); // login | register | verify | forgot | reset
   const [email, setEmail] = useState('');
@@ -90,13 +119,15 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
   // Google. Null means the feature is not configured (or this is the Android
   // app), and the button is not shown at all.
   const [googleClientId, setGoogleClientId] = useState(null);
+  const inApp = appCanSignInWithGoogle();
 
   useEffect(() => {
     if (mode !== 'login' && mode !== 'register') return undefined;
     // Google blocks its sign-in page inside an embedded browser, which is what
-    // the Android app is. Showing a button that cannot work would be worse than
-    // leaving the email form alone there.
-    if (typeof window !== 'undefined' && window.HasanathAndroid) return undefined;
+    // the Android app is. An app new enough to sign in through the phone's
+    // browser gets its own button (AppGoogleButton); an older one gets none,
+    // because a button that cannot work would be worse than the email form.
+    if (typeof window !== 'undefined' && window.HasanathAndroid && !appCanSignInWithGoogle()) return undefined;
 
     let cancelled = false;
     api.get('/auth/config')
@@ -461,7 +492,9 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             <div className="auth-divider"><span>or</span></div>
             {googleClientId && (
               <>
-                <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />
+                {inApp
+                  ? <AppGoogleButton disabled={busy} onError={setError} />
+                  : <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />}
                 <p className="auth-note auth-google-consent">
                   By continuing with Google, you agree to the{' '}
                   <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
@@ -479,7 +512,9 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             {googleClientId && (
               <>
                 <div className="auth-divider"><span>or</span></div>
-                <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />
+                {inApp
+                  ? <AppGoogleButton disabled={busy} onError={setError} />
+                  : <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />}
                 <p className="auth-note auth-google-consent">
                   By continuing with Google, you agree to the{' '}
                   <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}

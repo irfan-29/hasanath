@@ -214,8 +214,14 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.1.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.2.apk`, which 1.0 phones are offered through
   `version.json`.
+- [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
+  system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
+  Google sign-in through the phone's browser with a one-time code; the Ayah of
+  the Day is only counted as sent once it was actually shown, and a new time
+  later today sends it again; Settings shows the app version with Check for
+  updates.
 - [x] Downloads: the Arabic Qur'an, each chosen translation, chosen hadith
   collections and single recitations can be kept on the phone (IndexedDB) and
   are read from there first, so the reader, hadith and saved recitations work

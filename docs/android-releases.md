@@ -6,7 +6,7 @@ does not allow an app to install its own updates, or to hold the
 REQUEST_INSTALL_PACKAGES permission for that.
 
 Phones still on 1.0 (installed from the website) check
-`https://hasanath.app/android/version.json` and are offered 1.1 from there.
+`https://hasanath.app/android/version.json` and are offered the website APK from there.
 1.1 and later never read that file.
 
 ## Build
@@ -66,7 +66,7 @@ The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
 2. Optional, for people who do not use Play: copy the APK to
    `public/android/Hasanath-<version>.apk`, delete the old one, and update
    `ANDROID_APP` (version, size, href) at the top of
-   `frontend/src/pages/LandingPage.jsx`. Leave `version.json` pointing at 1.1:
+   `frontend/src/pages/LandingPage.jsx`. Point `version.json` at the same APK (versionCode, versionName, apkUrl, sha256):
    only 1.0 phones read it.
 3. Commit and push.
 

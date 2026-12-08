@@ -153,10 +153,23 @@ Files: `AndroidManifest.xml`, `build.sh`, `src/app/hasanath/`, `res/`,
   exact alarm, location. No REQUEST_INSTALL_PACKAGES (Google Play forbids it
   for self-updating). `enableOnBackInvokedCallback="false"` keeps the back key
   reaching `onKeyDown` under target 36.
-- Edge to edge: on API 35+ the window always draws behind the bars, so
-  `setUpEdgeToEdge()` insets the WebView by system bars + cutout + IME and
-  paints a top scrim in the page's top colour (the root background is the
-  bottom colour). Older versions colour the bars with `applyBarColors()`.
+- Edge to edge: on API 35+ the window always draws behind the bars. The
+  WebView fills the screen and `setUpEdgeToEdge()` writes the bar heights into
+  the page as `--safe-top` / `--safe-bottom` on `<html>` (re-sent on every page
+  load); the mobile header (`.sidebar`, `--header-height`) and `.tabbar` grow
+  by them, so their glass runs behind the bars. Exceptions: with the keyboard
+  open the WebView ends above it and `--safe-bottom` is 0; in the desktop
+  layout (CSS width >= 1025) the WebView stays inside the bars and a top strip
+  is painted in the sampled colour. On the web both variables fall back to
+  `env(safe-area-inset-*)`, which is 0. Older Android versions colour the bars
+  with `applyBarColors()`.
+- Google sign-in in the app: Google blocks it in a WebView, so
+  `HasanathAndroid.openInBrowser()` opens `/app-login?c=<challenge>` in the
+  phone's browser; `/api/auth/google/app-code` returns a one-time code
+  (`AppSignInCode`, 5 min, stored hashed), the browser returns to the app with
+  an `intent://` link to `/app-login/done?code=`, and `/api/auth/app-code`
+  signs in only with the verifier whose SHA-256 was the challenge.
+  `frontend/src/services/appSignIn.js` has the client half.
 - Receivers: prayer-reminder rescheduling on boot/time/
   timezone/app update/exact-alarm permission.
 - Services: `NotificationPoller` (JobService, ~15 min) and `MediaService`.
@@ -174,7 +187,7 @@ Files: `AndroidManifest.xml`, `build.sh`, `src/app/hasanath/`, `res/`,
   upload key). `docs/android-releases.md` has the bundle (.aab) steps.
 - Updates come through Google Play. There is no in-app updater since 1.1;
   `checkForUpdates()` on the bridge opens the Play Store page. 1.0 phones still
-  read `version.json` (at most every 6 hours) and are offered 1.1 there.
+  read `version.json` (at most every 6 hours) and are offered the website APK there.
 - Phone Notifications: the Settings panel is Android-only and talks to the
   native bridge, not the API. Prayer reminders are native exact alarms from the
   Salah Timings location (on the minute, offline); friend/announcement alerts
@@ -185,11 +198,10 @@ Files: `AndroidManifest.xml`, `build.sh`, `src/app/hasanath/`, `res/`,
 See `docs/android-releases.md`: raise `versionCode`/`versionName` in
 `AndroidManifest.xml` **and** `build.sh`, build, sign, upload the `.aab` in
 the Play Console; optionally replace the website APK and `ANDROID_APP` in
-`LandingPage.jsx`. Leave `version.json` at 1.1.
+`LandingPage.jsx`, and point `version.json` at the same APK.
 
-**Current release:** versionCode **2** / versionName **1.1** (first Google
-Play build). `AndroidManifest.xml`, `build.sh`, `public/android/version.json`,
-`public/android/Hasanath-1.1.apk` and `LandingPage.jsx` agree.
+**Current release:** versionCode **3** / versionName **1.2**. `AndroidManifest.xml`, `build.sh`, `public/android/version.json`,
+`public/android/Hasanath-1.2.apk` and `LandingPage.jsx` agree.
 
 ## 5. PWA
 

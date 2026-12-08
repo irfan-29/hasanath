@@ -192,7 +192,14 @@ html {
 
   --sidebar-width: 280px;
   --sidebar-collapsed: 84px;
-  --header-height: 4.3rem;
+  /* The phone's status bar and gesture bar. The web gets the browser's own
+     safe areas (zero unless the page asked to draw under them). The Android
+     app draws the page edge to edge from Android 15 and writes the real bar
+     heights into these on <html>, so the header and tab bar run behind the
+     bars as one surface instead of meeting a separately painted strip. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-height: calc(4.3rem + var(--safe-top));
   --transition: 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 
   --secondary-color: var(--color-primary);
@@ -567,6 +574,7 @@ a {
   z-index: 1000;
   width: var(--sidebar-width);
   height: 100vh;
+  padding-top: var(--safe-top);
   background: var(--color-sidebar);
   border-right: 1px solid var(--color-sidebar-border);
   display: flex;
@@ -595,7 +603,7 @@ a {
   justify-content: space-between;
   padding: 0.9rem 1rem;
   border-bottom: 1px solid var(--color-sidebar-border);
-  min-height: var(--header-height);
+  min-height: calc(var(--header-height) - var(--safe-top));
   flex-shrink: 0;
 }
 
@@ -3035,7 +3043,7 @@ hr {
 
   .main-content {
     margin-left: 0;
-    padding: 1.5rem 1rem calc(5.6rem + env(safe-area-inset-bottom, 0px));
+    padding: 1.5rem 1rem calc(5.6rem + var(--safe-bottom));
     padding-top: calc(var(--header-height) + 1.5rem);
   }
 
@@ -3049,7 +3057,7 @@ hr {
   .global-audio-bar {
     left: 0;
     right: 0;
-    bottom: var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px)));
+    bottom: var(--tabbar-space, calc(4.2rem + var(--safe-bottom)));
     margin: 0;
     max-width: none;
     border: none;
@@ -3061,7 +3069,7 @@ hr {
   }
 
   body:has(.global-audio-bar) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 5.75rem);
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 5.75rem);
   }
 
   .nav-tooltip {
@@ -3184,6 +3192,8 @@ hr {
   align-items: center;
   justify-content: center;
   padding: 2rem 1rem;
+  padding-top: calc(2rem + var(--safe-top));
+  padding-bottom: calc(2rem + var(--safe-bottom));
   background: var(--color-bg-gradient);
 }
 
@@ -4896,6 +4906,7 @@ hr {
   position: sticky;
   top: 0;
   z-index: 40;
+  padding-top: var(--safe-top);
   border-bottom: 1px solid transparent;
   transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
@@ -9257,6 +9268,19 @@ input[type="datetime-local"] { color-scheme: light; }
 
 .settings-tabpanel { display: block; }
 
+/* Android app only: the version line under the settings list. */
+.settings-app-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+  padding: 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .settings-nav-row { transition: none; }
 }
@@ -10500,7 +10524,7 @@ select.form-control option,
 }
 
 .app-date-menu.is-sheet {
-  padding: 0.7rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  padding: 0.7rem 1rem calc(1rem + var(--safe-bottom));
   border-radius: 24px;
   box-shadow: 0 -20px 60px -24px rgba(8, 28, 26, 0.55);
   animation: app-sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -11154,7 +11178,7 @@ body:has(.global-audio-bar) .main-content {
      two stack into one flush glass column instead of a card hovering over
      a bar. */
   .global-audio-bar {
-    bottom: var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px)));
+    bottom: var(--tabbar-space, calc(4.2rem + var(--safe-bottom)));
     left: 0;
     right: 0;
     margin: 0;
@@ -11277,7 +11301,7 @@ body:has(.global-audio-bar) .main-content {
   }
 
   body:has(.global-audio-bar) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 9.75rem);
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 9.75rem);
   }
 }
 
@@ -11574,7 +11598,7 @@ body:has(.global-audio-bar) .main-content {
 @media (max-width: 1024px) {
   /* Space the dock, sheet and page content keep below themselves: the bar's
      height, which already carries the home-indicator safe area inside. */
-  :root { --tabbar-space: calc(4.2rem + env(safe-area-inset-bottom, 0px)); }
+  :root { --tabbar-space: calc(4.2rem + var(--safe-bottom)); }
 }
 
 .tabbar {
@@ -11589,8 +11613,8 @@ body:has(.global-audio-bar) .main-content {
      narrow width, which pulled its neighbours together on wider screens. */
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
-  height: calc(4.2rem + env(safe-area-inset-bottom, 0px));
-  padding: 0.3rem 0.5rem env(safe-area-inset-bottom, 0px);
+  height: calc(4.2rem + var(--safe-bottom));
+  padding: 0.3rem 0.5rem var(--safe-bottom);
   border-top: 1px solid var(--chrome-border);
   background: var(--chrome-glass);
   backdrop-filter: var(--chrome-blur);
@@ -11693,7 +11717,7 @@ body:has(.global-audio-bar) .main-content {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px)));
+  bottom: var(--tabbar-space, calc(4.2rem + var(--safe-bottom)));
   z-index: 1199;
   padding: 0.5rem 1rem 1rem;
   border: none;
@@ -12262,17 +12286,17 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
    safe area all live inside --tabbar-space. */
 @media (max-width: 1024px) {
   .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 1.25rem);
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 1.25rem);
   }
 
   body:has(.global-audio-bar) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 6.75rem);
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 6.75rem);
   }
 }
 
 @media (max-width: 768px) {
   body:has(.global-audio-bar) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 10.25rem);
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 10.25rem);
   }
 }
 
@@ -15759,18 +15783,18 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   }
 
   .sticky-banner-top { top: var(--header-height); }
-  .sticky-banner-bottom { bottom: var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))); }
+  .sticky-banner-bottom { bottom: var(--tabbar-space, calc(4.2rem + var(--safe-bottom))); }
 
   body:has(.sticky-banner-bottom) .global-audio-bar {
-    bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + var(--sticky-banner-height));
+    bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + var(--sticky-banner-height));
   }
 
   body:has(.sticky-banner-bottom) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 1.25rem + var(--sticky-banner-height));
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 1.25rem + var(--sticky-banner-height));
   }
 
   body:has(.sticky-banner-bottom):has(.global-audio-bar) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 6.75rem + var(--sticky-banner-height));
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 6.75rem + var(--sticky-banner-height));
   }
 
   .sticky-banner { gap: 0.45rem; padding: 0.4rem 0.6rem; }
@@ -15784,7 +15808,7 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
    page needs both allowances or the final card is hidden behind the chrome. */
 @media (max-width: 768px) {
   body:has(.sticky-banner-bottom):has(.global-audio-bar) .main-content {
-    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + env(safe-area-inset-bottom, 0px))) + 10.25rem + var(--sticky-banner-height));
+    padding-bottom: calc(var(--tabbar-space, calc(4.2rem + var(--safe-bottom))) + 10.25rem + var(--sticky-banner-height));
   }
 }
 

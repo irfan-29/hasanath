@@ -45,6 +45,8 @@ const PAGES = [
   ['/register', { title: 'Create account' }],
   ['/forgot-password', { title: 'Reset password' }],
   ['/reset-password', { title: 'Reset password' }],
+  ['/app-login', { title: 'Sign in with Google' }],
+  ['/app-login/done', { title: 'Signing in' }],
   ['/verify-email', { title: 'Verify email' }],
 ];
 

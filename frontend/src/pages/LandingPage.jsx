@@ -27,9 +27,9 @@ const FALLBACK_AYAH = {
 // has the checklist. From 1.1 the app has no updater of its own: updates
 // come through Google Play (version.json is only read by 1.0 phones).
 const ANDROID_APP = {
-  version: '1.1',
-  size: '102 KB',
-  href: '/android/Hasanath-1.1.apk',
+  version: '1.2',
+  size: '106 KB',
+  href: '/android/Hasanath-1.2.apk',
 };
 
 // The studio behind Hasanath. That site lives in its own repository and is

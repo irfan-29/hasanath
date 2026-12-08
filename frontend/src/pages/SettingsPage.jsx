@@ -351,6 +351,26 @@ function SelectRow({ label, hint, value, options, onChange, renderLabel, renderO
   );
 }
 
+// The Android app's version, and a way to its Play Store page. Google Play
+// installs updates by itself; the button is for anyone who wants to check now.
+// Renders nothing on the website, or in an app too old to report its version.
+function AndroidAppVersion() {
+  const bridge = typeof window !== 'undefined' ? window.HasanathAndroid : null;
+  let version = '';
+  try { version = bridge && typeof bridge.appVersion === 'function' ? String(bridge.appVersion() || '') : ''; } catch { version = ''; }
+  if (!version) return null;
+  return (
+    <div className="settings-app-version">
+      <span>Hasanath for Android {version}</span>
+      {typeof bridge.checkForUpdates === 'function' && (
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => bridge.checkForUpdates()}>
+          Check for updates
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   // setTheme keeps the shell's boot metadata in step with the choice, and writes
   // the value the pre-paint script reads; refresh re-reads the rest of the meta
@@ -552,6 +572,7 @@ export default function SettingsPage() {
         </div>
         <div className="settings-nav-wrap">
           <SettingsLinks entries={SETTINGS_SECTIONS} />
+          <AndroidAppVersion />
         </div>
       </>
     );
