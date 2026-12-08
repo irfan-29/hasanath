@@ -25,7 +25,8 @@ The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
    bash build.sh
    ```
 
-   `RES_JAR` is only needed when your `aapt2` is too old to read the API 36
+   The minimum is Android 7.0 (API 24): Play's automatic protection refuses
+   bundles that allow anything older. `RES_JAR` is only needed when your `aapt2` is too old to read the API 36
    resource table (Ubuntu's is). The target SDK comes from
    `--target-sdk-version` in `build.sh`, not from this file. Google Play
    requires new apps and updates to target a recent API level (36 from 2026);
@@ -42,7 +43,7 @@ The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
    ```
    aapt2 link --proto-format -o build/proto.apk -I $RES_JAR \
      --manifest AndroidManifest.xml build/res/res.zip \
-     --min-sdk-version 23 --target-sdk-version 36 \
+     --min-sdk-version 24 --target-sdk-version 36 \
      --version-code <code> --version-name <version>
    mkdir -p build/mod && cd build/mod && unzip -q ../proto.apk
    mkdir manifest dex && mv AndroidManifest.xml manifest/ && cp ../dex/classes.dex dex/
