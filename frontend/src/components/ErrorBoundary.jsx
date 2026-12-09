@@ -60,9 +60,13 @@ export default class ErrorBoundary extends Component {
                 Reload still offered because the error may be in persisted
                 state - a bad setting, for instance. */}
             <button type="button" className="btn btn-primary" onClick={this.reset}>
+              <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
               Try again
             </button>
-            <a href="/" className="btn btn-secondary">Go Home</a>
+            <a href="/" className="btn btn-secondary">
+              <span className="material-symbols-rounded" aria-hidden="true">home</span>
+              Go Home
+            </a>
           </div>
         </div>
       </div>

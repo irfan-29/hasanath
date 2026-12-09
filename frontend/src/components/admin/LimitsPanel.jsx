@@ -281,10 +281,12 @@ export default function LimitsPanel() {
 
       <div className="admin-limit-foot">
         <button type="submit" className="btn btn-primary" disabled={busy || invalid || !dirty}>
+          <span className="material-symbols-rounded" aria-hidden="true">check</span>
           {busy ? 'Saving…' : 'Save limits'}
         </button>
         {dirty && !busy && (
           <button type="button" className="btn btn-outline" onClick={() => apply(data)}>
+            <span className="material-symbols-rounded" aria-hidden="true">undo</span>
             Discard changes
           </button>
         )}

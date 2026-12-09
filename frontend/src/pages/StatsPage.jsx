@@ -237,8 +237,14 @@ export default function StatsPage() {
               Sign in to view them.
             </p>
             <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">Sign in to continue</a>
-              <a href="/register" className="btn btn-outline">Create account</a>
+              <a href="/login" className="btn btn-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in to continue
+              </a>
+              <a href="/register" className="btn btn-outline">
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                Create account
+              </a>
             </div>
           </div>
         </div>

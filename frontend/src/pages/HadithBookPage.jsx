@@ -244,7 +244,10 @@ export default function HadithBookPage() {
             value={jumpNo}
             onChange={(e) => setJumpNo(e.target.value)}
           />
-          <button type="submit" className="btn btn-primary btn-sm">Go</button>
+          <button type="submit" className="btn btn-primary btn-sm">
+            <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            Go
+          </button>
         </div>
         {jumpNotice && <p className="hadith-jump-notice">{jumpNotice}</p>}
       </form>

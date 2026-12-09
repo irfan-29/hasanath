@@ -164,13 +164,16 @@ export default function ContactMessagesPanel() {
                   <div className="moderation-actions">
                     {message.status === 'new' && (
                       <button type="button" className="btn btn-outline btn-sm" onClick={() => markRead(message)} disabled={busyId === message.id}>
+                        <span className="material-symbols-rounded" aria-hidden="true">check</span>
                         Mark read
                       </button>
                     )}
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => sendReply(message)} disabled={busyId === message.id}>
+                      <span className="material-symbols-rounded" aria-hidden="true">send</span>
                       {busyId === message.id ? 'Sending…' : 'Send reply'}
                     </button>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => resolve(message)} disabled={busyId === message.id}>
+                      <span className="material-symbols-rounded" aria-hidden="true">task_alt</span>
                       Resolve
                     </button>
                   </div>
@@ -183,11 +186,13 @@ export default function ContactMessagesPanel() {
         {state.pages > 1 && (
           <div className="moderation-actions" style={{ justifyContent: 'center', marginTop: '0.75rem' }}>
             <button type="button" className="btn btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
               Previous
             </button>
             <span className="account-hint">Page {page} of {state.pages}</span>
             <button type="button" className="btn btn-outline btn-sm" disabled={page >= state.pages} onClick={() => setPage((p) => Math.min(state.pages, p + 1))}>
               Next
+              <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
             </button>
           </div>
         )}

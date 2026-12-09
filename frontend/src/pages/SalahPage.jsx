@@ -222,8 +222,14 @@ export default function SalahPage() {
               to keep your history safe. Everything else stays open.
             </p>
             <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">Sign in to continue</a>
-              <a href="/register" className="btn btn-outline">Create account</a>
+              <a href="/login" className="btn btn-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in to continue
+              </a>
+              <a href="/register" className="btn btn-outline">
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                Create account
+              </a>
             </div>
           </div>
         </div>
@@ -286,7 +292,10 @@ export default function SalahPage() {
             </div>
             <div className="salah-overview-meta">
               <span className="salah-overview-badge">{loggedCount} of 5 logged</span>
-              <Link className="btn btn-outline btn-sm" to="/stats">View stats</Link>
+              <Link className="btn btn-outline btn-sm" to="/stats">
+                <span className="material-symbols-rounded" aria-hidden="true">insights</span>
+                View stats
+              </Link>
             </div>
           </div>
 

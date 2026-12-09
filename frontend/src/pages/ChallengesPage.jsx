@@ -265,8 +265,14 @@ export default function ChallengesPage() {
               are saved to you and not lost. You can still browse everything else.
             </p>
             <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">Sign in to continue</a>
-              <a href="/register" className="btn btn-outline">Create account</a>
+              <a href="/login" className="btn btn-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in to continue
+              </a>
+              <a href="/register" className="btn btn-outline">
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                Create account
+              </a>
             </div>
           </div>
         </div>
@@ -772,7 +778,10 @@ export default function ChallengesPage() {
           <h1>Challenges</h1>
           <p>Build habits and track your streaks</p>
         </div>
-        <Link className="btn btn-outline" to="/stats">View detailed stats</Link>
+        <Link className="btn btn-outline" to="/stats">
+          <span className="material-symbols-rounded" aria-hidden="true">insights</span>
+          View detailed stats
+        </Link>
       </div>
 
       <div className="challenge-tabs" role="tablist" aria-label="Challenge type">
@@ -829,6 +838,7 @@ export default function ChallengesPage() {
       {tab === 'self' && canManage && (
         <div className="post-actions challenge-add-row">
           <button type="button" className="btn btn-primary" onClick={() => { setEditing('__new__'); setDraft(''); resetWindow(); }}>
+            <span className="material-symbols-rounded" aria-hidden="true">add</span>
             Add new challenge
           </button>
         </div>
@@ -1084,6 +1094,7 @@ export default function ChallengesPage() {
               disabled={saving || (creating && tab === 'friends' && selectedFriends.length === 0)}
               onClick={() => (creating ? create() : saveEdit())}
             >
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
               {creating ? 'Add' : 'Save'}
             </button>
             <button type="button" className="btn btn-outline"
@@ -1238,6 +1249,7 @@ export default function ChallengesPage() {
                           <span className="challenge-best-badge">Best {best}</span>
                           {canManage && status === 'active' && (
                             <Link className="btn btn-primary btn-sm" to={readingTo}>
+                              <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
                               {challenge.checkedInToday ? 'Read more' : 'Continue reading'}
                             </Link>
                           )}
@@ -1260,6 +1272,7 @@ export default function ChallengesPage() {
                               title={challenge.checkedInToday ? 'Undo today’s check-in' : 'Mark today complete'}
                               onClick={() => checkinSelf(challenge)}
                             >
+                              <span className="material-symbols-rounded" aria-hidden="true">{challenge.checkedInToday ? 'task_alt' : 'check'}</span>
                               {challenge.checkedInToday ? 'Checked in today' : 'Check in today'}
                             </button>
                           )}
@@ -1388,6 +1401,7 @@ export default function ChallengesPage() {
                   className="btn btn-primary"
                   onClick={() => { setEditing('__new__'); setDraft(''); setSelectedFriends([]); resetWindow(); }}
                 >
+                  <span className="material-symbols-rounded" aria-hidden="true">add</span>
                   New challenge
                 </button>
               )}
@@ -1663,6 +1677,7 @@ function FriendChallengeCard({
 
           <div className="challenge-form-actions">
             <button type="submit" className="btn btn-primary" disabled={saving || !draft.trim()}>
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button
@@ -1685,6 +1700,7 @@ function FriendChallengeCard({
               disabled={busy}
               onClick={() => onRespond(challenge, 'accept')}
             >
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
               Accept
             </button>
             <button
@@ -1693,6 +1709,7 @@ function FriendChallengeCard({
               disabled={busy}
               onClick={() => onRespond(challenge, 'decline')}
             >
+              <span className="material-symbols-rounded" aria-hidden="true">close</span>
               Decline
             </button>
           </div>
@@ -1735,6 +1752,7 @@ function FriendChallengeCard({
                 <span className="challenge-best-badge">Best {mine.maxStreak || 0}</span>
                 {status === 'active' && (
                   <Link className="btn btn-primary btn-sm" to={readingTo}>
+                    <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
                     {mine.checkedInToday ? 'Read more' : 'Continue reading'}
                   </Link>
                 )}
@@ -1757,6 +1775,7 @@ function FriendChallengeCard({
                     title={mine.checkedInToday ? 'Undo today’s check-in' : 'Mark today complete'}
                     onClick={() => onCheckin(challenge)}
                   >
+                    <span className="material-symbols-rounded" aria-hidden="true">{mine.checkedInToday ? 'task_alt' : 'check'}</span>
                     {mine.checkedInToday ? 'Checked in today' : 'Check in today'}
                   </button>
                 )}

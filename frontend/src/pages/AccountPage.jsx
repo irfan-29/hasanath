@@ -592,6 +592,7 @@ export default function AccountPage() {
                     disabled={blockedBusy === person.id}
                     onClick={() => unblock(person)}
                   >
+                    <span className="material-symbols-rounded" aria-hidden="true">lock_open</span>
                     {blockedBusy === person.id ? 'Unblocking…' : 'Unblock'}
                   </button>
                 </li>
@@ -649,6 +650,9 @@ export default function AccountPage() {
               />
             </label>
             <button type="submit" className="btn btn-primary" disabled={contactBusy}>
+              <span className="material-symbols-rounded" aria-hidden="true">
+                {contactMethod === 'email' ? 'mail' : 'send'}
+              </span>
               {contactBusy ? 'Sending…' : contactMethod === 'email' ? 'Open mail app' : 'Send message'}
             </button>
           </form>
@@ -702,6 +706,7 @@ export default function AccountPage() {
           be recovered.
         </p>
         <button type="button" className="btn btn-danger-outline" onClick={() => setDeleteOpen(true)}>
+          <span className="material-symbols-rounded" aria-hidden="true">delete_forever</span>
           Delete my account
         </button>
       </section>
@@ -737,6 +742,7 @@ export default function AccountPage() {
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={saving || !password}>
+                <span className="material-symbols-rounded" aria-hidden="true">check</span>
                 {saving ? 'Saving…' : 'Update'}
               </button>
             </div>
@@ -794,6 +800,7 @@ export default function AccountPage() {
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={pwSaving || !pwCurrent || pwNew.length < 8 || !pwConfirm}>
+                <span className="material-symbols-rounded" aria-hidden="true">check</span>
                 {pwSaving ? 'Saving…' : 'Update password'}
               </button>
             </div>
@@ -829,6 +836,7 @@ export default function AccountPage() {
             <div className="confirm-actions">
               <button type="button" className="btn btn-outline" onClick={closeDelete}>Cancel</button>
               <button type="submit" className="btn btn-danger" disabled={deleting || !password}>
+                <span className="material-symbols-rounded" aria-hidden="true">delete_forever</span>
                 {deleting ? 'Deleting…' : 'Delete forever'}
               </button>
             </div>

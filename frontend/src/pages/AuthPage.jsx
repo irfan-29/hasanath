@@ -339,6 +339,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             </p>
 
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
+              <span className="material-symbols-rounded" aria-hidden="true">login</span>
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
@@ -388,6 +389,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
               </span>
             </label>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || !agree}>
+              <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
               {busy ? 'Creating…' : 'Create account'}
             </button>
           </form>
@@ -404,6 +406,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             </div>
             <p className="auth-hint">The code expires in 10 minutes.</p>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || code.length !== 6}>
+              <span className="material-symbols-rounded" aria-hidden="true">verified</span>
               {busy ? 'Verifying…' : 'Verify and continue'}
             </button>
           </form>
@@ -419,6 +422,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             </div>
             <p className="auth-hint">We will email a 6-digit code so you can choose a new password.</p>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
+              <span className="material-symbols-rounded" aria-hidden="true">mail</span>
               {busy ? 'Sending…' : 'Send reset code'}
             </button>
           </form>
@@ -447,6 +451,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             </div>
             <p className="auth-hint">At least 8 characters. The code expires in 10 minutes.</p>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || code.length !== 6}>
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
               {busy ? 'Saving…' : 'Set new password'}
             </button>
           </form>

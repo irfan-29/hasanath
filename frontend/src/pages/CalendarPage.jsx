@@ -59,7 +59,10 @@ export default function CalendarPage() {
                 }))}
               />
               <input type="number" value={year} onChange={(e) => setYear(e.target.value)} />
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => load(Number(month), Number(year))}>Go</button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => load(Number(month), Number(year))}>
+                <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                Go
+              </button>
               <button type="button" className="btn-ghost btn-icon" aria-label="Next month"
                       onClick={() => load(Number(month) === 12 ? 1 : Number(month) + 1, Number(month) === 12 ? Number(year) + 1 : year)}>
                 <span className="material-symbols-rounded">chevron_right</span>

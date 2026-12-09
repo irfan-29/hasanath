@@ -319,6 +319,7 @@ export default function DateField({
 
             <div className="app-date-foot">
               <button type="button" className="app-date-today" onClick={() => choose(fromISO(todayISO))}>
+                <span className="material-symbols-rounded" aria-hidden="true">today</span>
                 Today
               </button>
             </div>

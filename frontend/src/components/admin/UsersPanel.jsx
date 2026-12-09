@@ -159,6 +159,7 @@ export default function UsersPanel() {
               className="btn btn-outline btn-sm"
               onClick={() => { setInput(''); setQuery(''); setPage(1); }}
             >
+              <span className="material-symbols-rounded" aria-hidden="true">close</span>
               Clear
             </button>
           )}
@@ -230,6 +231,9 @@ export default function UsersPanel() {
                             disabled={busyId === user.id}
                             onClick={() => toggleAdmin(user)}
                           >
+                            <span className="material-symbols-rounded" aria-hidden="true">
+                              {user.isAdmin ? 'person_remove' : 'admin_panel_settings'}
+                            </span>
                             {busyId === user.id
                               ? 'Saving…'
                               : user.isAdmin ? 'Remove admin' : 'Make admin'}
@@ -251,6 +255,9 @@ export default function UsersPanel() {
                             disabled={busyId === user.id}
                             onClick={() => toggleSuspended(user)}
                           >
+                            <span className="material-symbols-rounded" aria-hidden="true">
+                              {user.suspended ? 'undo' : 'block'}
+                            </span>
                             {user.suspended ? 'Restore' : 'Suspend'}
                           </button>
                         </div>

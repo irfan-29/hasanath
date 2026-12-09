@@ -1000,8 +1000,14 @@ export default function LandingPage() {
                 {dark ? 'light_mode' : 'dark_mode'}
               </span>
             </button>
-            <Link to="/login" className="btn btn-outline">Sign in</Link>
-            <Link to="/register" className="btn btn-primary">Get started</Link>
+            <Link to="/login" className="btn btn-outline">
+              <span className="material-symbols-rounded" aria-hidden="true">login</span>
+              Sign in
+            </Link>
+            <Link to="/register" className="btn btn-primary">
+              <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+              Get started
+            </Link>
           </div>
 
           <button
@@ -1026,8 +1032,14 @@ export default function LandingPage() {
               ))}
             </nav>
             <div className="landing-mobile-actions">
-              <Link to="/login" className="btn btn-outline" onClick={closeMenu}>Sign in</Link>
-              <Link to="/register" className="btn btn-primary" onClick={closeMenu}>Get started</Link>
+              <Link to="/login" className="btn btn-outline" onClick={closeMenu}>
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in
+              </Link>
+              <Link to="/register" className="btn btn-primary" onClick={closeMenu}>
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                Get started
+              </Link>
             </div>
           </div>
         )}
@@ -1057,6 +1069,7 @@ export default function LandingPage() {
                 </Link>
                 <Link to={appHref} className="btn btn-outline">
                   Explore without an account
+                  <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
                 </Link>
                 {/* The Android download is the third button in this row, in the
                     same shape and size as the two before it, tinted with the
@@ -1670,7 +1683,10 @@ export default function LandingPage() {
                   Create your account
                   <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
                 </Link>
-                <Link to={appHref} className="btn btn-outline">Try it first</Link>
+                <Link to={appHref} className="btn btn-outline">
+                  Try it first
+                  <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                </Link>
               </div>
               <p className="landing-final-note">Free to use · No ads · No subscription</p>
             </div>

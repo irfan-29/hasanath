@@ -234,6 +234,7 @@ export default function AnnouncementBanner() {
                   className="btn btn-primary"
                   onClick={() => dismissOtb(otb.id)}
                 >
+                  <span className="material-symbols-rounded" aria-hidden="true">check</span>
                   Got it
                 </button>
               )}

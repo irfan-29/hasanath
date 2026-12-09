@@ -11,8 +11,10 @@ block
 bookmark
 bookmark_border
 bookmarks
-calendar_month
 calculate
+calendar_month
+call
+call_split
 campaign
 cancel
 chat_bubble
@@ -29,6 +31,7 @@ dark_mode
 dashboard
 delete
 delete_forever
+directions
 download
 edit
 edit_note
@@ -48,6 +51,7 @@ group
 groups
 headphones
 history
+home
 hourglass_top
 info
 insights
@@ -61,6 +65,7 @@ local_fire_department
 location_off
 location_on
 lock
+lock_open
 login
 logout
 mail
@@ -79,6 +84,7 @@ open_in_new
 password
 pause
 person_add
+person_remove
 photo_camera
 pill
 place
@@ -103,10 +109,13 @@ speed
 star
 tab
 task_alt
+today
 trending_up
 undo
 verified
+vibration
 videocam
+volume_up
 volunteer_activism
 warning
 web_asset

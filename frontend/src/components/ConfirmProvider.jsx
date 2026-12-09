@@ -56,6 +56,9 @@ export function ConfirmProvider({ children }) {
                 className={`btn ${dialog.danger ? 'btn-danger' : 'btn-primary'}`}
                 onClick={() => settle(true)}
               >
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  {dialog.danger ? 'delete' : 'check'}
+                </span>
                 {dialog.confirmLabel}
               </button>
             </div>

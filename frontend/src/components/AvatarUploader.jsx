@@ -160,6 +160,7 @@ export default function AvatarUploader({ file, onCancel, onUploaded }) {
             Cancel
           </button>
           <button type="button" className="btn btn-primary" onClick={save} disabled={saving || !area || !imageUrl}>
+            <span className="material-symbols-rounded" aria-hidden="true">check</span>
             {saving ? 'Uploading…' : 'Save photo'}
           </button>
         </div>

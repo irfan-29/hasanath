@@ -95,6 +95,7 @@ export default function AdminLogin() {
           </label>
 
           <button type="submit" className="btn btn-primary admin-submit" disabled={busy}>
+            <span className="material-symbols-rounded" aria-hidden="true">login</span>
             {busy ? 'Signing in…' : 'Sign in to admin'}
           </button>
         </form>

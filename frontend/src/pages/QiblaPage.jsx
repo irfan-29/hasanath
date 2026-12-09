@@ -145,7 +145,10 @@ export default function QiblaPage() {
       {state.status === 'needs-location' && (
         <div className="qibla-card">
           <p className="post-empty">Choose a location to see the Qibla direction from where you are.</p>
-          <Link to="/salah-timings" className="btn">Choose location</Link>
+          <Link to="/salah-timings" className="btn">
+            <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
+            Choose location
+          </Link>
         </div>
       )}
       {ready && (
@@ -192,6 +195,7 @@ export default function QiblaPage() {
           </div>
           {!live && onPhone && (
             <button type="button" className="btn qibla-compass-btn" onClick={enableCompass}>
+              <span className="material-symbols-rounded" aria-hidden="true">explore</span>
               Enable live compass
             </button>
           )}

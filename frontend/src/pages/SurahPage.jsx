@@ -590,6 +590,7 @@ export default function SurahPage() {
             className="btn btn-primary btn-sm"
             onClick={() => goToAyah(view === 'single' ? jumpAyah : selectedAyah, { scroll: view === 'list' })}
           >
+            <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
             Go
           </button>
         </div>

@@ -14,7 +14,10 @@ export default function NotFound() {
           <p>The page you asked for does not exist.</p>
         </div>
         <div className="new-task">
-          <a className="btn btn-primary" href="/quran">Go to Quran</a>
+          <a className="btn btn-primary" href="/quran">
+            <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
+            Go to Quran
+          </a>
         </div>
       </div>
     </>

@@ -157,8 +157,14 @@ export default function NotificationsPage() {
               Friend requests and shared challenge updates live on your account, so this tab needs one.
             </p>
             <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">Sign in to continue</a>
-              <a href="/register" className="btn btn-outline">Create account</a>
+              <a href="/login" className="btn btn-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in to continue
+              </a>
+              <a href="/register" className="btn btn-outline">
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                Create account
+              </a>
             </div>
           </div>
         </div>
@@ -195,6 +201,7 @@ export default function NotificationsPage() {
             onClick={markAllRead}
             disabled={busy === 'read-all' || feed.unread === 0}
           >
+            <span className="material-symbols-rounded" aria-hidden="true">task_alt</span>
             Mark all read
           </button>
         </div>
@@ -259,6 +266,7 @@ export default function NotificationsPage() {
                             disabled={busy === `accept-${item.data.friendshipId}`}
                             onClick={() => acceptFriend(item.data.friendshipId)}
                           >
+                            <span className="material-symbols-rounded" aria-hidden="true">check</span>
                             Accept
                           </button>
                           <button
@@ -267,6 +275,7 @@ export default function NotificationsPage() {
                             disabled={busy === `decline-${item.data.friendshipId}`}
                             onClick={() => declineFriend(item.data.friendshipId)}
                           >
+                            <span className="material-symbols-rounded" aria-hidden="true">close</span>
                             Decline
                           </button>
                         </>
@@ -278,6 +287,7 @@ export default function NotificationsPage() {
                             disabled={busy === `accept-${item.data.challengeId}`}
                             onClick={() => respondChallenge(item.data.challengeId, 'accept')}
                           >
+                            <span className="material-symbols-rounded" aria-hidden="true">check</span>
                             Accept challenge
                           </button>
                           <button
@@ -286,6 +296,7 @@ export default function NotificationsPage() {
                             disabled={busy === `decline-${item.data.challengeId}`}
                             onClick={() => respondChallenge(item.data.challengeId, 'decline')}
                           >
+                            <span className="material-symbols-rounded" aria-hidden="true">close</span>
                             Decline
                           </button>
                         </>

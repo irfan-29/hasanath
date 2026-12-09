@@ -561,6 +561,7 @@ export default function DhikrDuaPage() {
 
             <div className="dhikr-actions">
               <button type="button" className="btn btn-outline btn-sm" onClick={reset} disabled={count === 0}>
+                <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
                 Reset count
               </button>
               {total > 0 && <span className="dhikr-total">{total} counted today</span>}
@@ -568,6 +569,7 @@ export default function DhikrDuaPage() {
 
             <div className="dhikr-feel">
               <button type="button" className="btn btn-primary dhikr-focus-open" onClick={() => { setChrome(measureChrome()); setFocus(true); }}>
+                <span className="material-symbols-rounded" aria-hidden="true">nightlight</span>
                 Eyes-closed mode
               </button>
               <p className="dhikr-feel-hint">
@@ -576,13 +578,16 @@ export default function DhikrDuaPage() {
               <div className="dhikr-opts" role="group" aria-label="Counter feedback">
                 {canVibrate() && (
                   <button type="button" className="dhikr-opt" aria-pressed={prefs.vibrate} onClick={() => togglePref('vibrate')}>
+                    <span className="material-symbols-rounded" aria-hidden="true">vibration</span>
                     Vibration
                   </button>
                 )}
                 <button type="button" className="dhikr-opt" aria-pressed={prefs.sound} onClick={() => togglePref('sound')}>
+                  <span className="material-symbols-rounded" aria-hidden="true">volume_up</span>
                   Sound
                 </button>
                 <button type="button" className="dhikr-opt" aria-pressed={prefs.autoNext} onClick={() => togglePref('autoNext')}>
+                  <span className="material-symbols-rounded" aria-hidden="true">skip_next</span>
                   Auto next (33 · 33 · 34)
                 </button>
               </div>
@@ -613,6 +618,7 @@ export default function DhikrDuaPage() {
                 <span className="dhikr-focus-hint">Tap anywhere{typeof window !== 'undefined' && window.HasanathAndroid && typeof window.HasanathAndroid.dhikrKeys === 'function' ? ', or press a volume key' : ''}</span>
               </button>
               <button type="button" className="dhikr-focus-close" onClick={closeFocus}>
+                <span className="material-symbols-rounded" aria-hidden="true">check</span>
                 Done
               </button>
             </div>,
@@ -673,6 +679,7 @@ export default function DhikrDuaPage() {
                 className="btn btn-outline btn-sm"
                 onClick={() => setDuaReload((value) => value + 1)}
               >
+                <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
                 Try again
               </button>
             </div>
@@ -713,6 +720,7 @@ export default function DhikrDuaPage() {
                         className="btn btn-outline btn-sm"
                         onClick={() => setDuaLimit((value) => value + DUA_PAGE_SIZE)}
                       >
+                        <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
                         Show more ({filteredDuas.length - duaLimit} left)
                       </button>
                     </div>
@@ -753,6 +761,7 @@ export default function DhikrDuaPage() {
                     className="btn btn-outline btn-sm"
                     onClick={() => setDuaReload((value) => value + 1)}
                   >
+                    <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
                     Try again
                   </button>
                 </div>

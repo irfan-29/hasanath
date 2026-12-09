@@ -256,6 +256,7 @@ export default function SalahTimingsPage() {
             className="btn btn-primary timings-empty-action"
             onClick={() => setPickerOpen(true)}
           >
+            <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
             Choose location
           </button>
         </div>

@@ -309,6 +309,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                   {challenge.currentStreak || 0} day streak
                 </span>
                 <Link className="btn btn-primary btn-sm" to={readingLink(challenge, lastRead)}>
+                  <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
                   {challenge.targetReached ? 'Read more' : 'Continue reading'}
                 </Link>
               </div>
@@ -357,9 +358,13 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                   disabled={creatingChallenge}
                   onClick={startReadingChallenge}
                 >
+                  <span className="material-symbols-rounded" aria-hidden="true">add</span>
                   {creatingChallenge ? 'Starting…' : 'Start challenge'}
                 </button>
-                <Link to="/challenges" className="btn btn-outline btn-sm">All challenges</Link>
+                <Link to="/challenges" className="btn btn-outline btn-sm">
+                  <span className="material-symbols-rounded" aria-hidden="true">emoji_events</span>
+                  All challenges
+                </Link>
               </div>
             </div>
           )

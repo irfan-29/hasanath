@@ -284,7 +284,10 @@ export default function Navbar({ session }) {
               <Link to="/settings" className="header-action-btn" aria-label="Settings">
                 <span className="material-symbols-rounded" aria-hidden="true">settings</span>
               </Link>
-              <a href="/login" className="header-guest-btn is-primary">Sign in</a>
+              <a href="/login" className="header-guest-btn is-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in
+              </a>
             </div>
           )}
         </div>

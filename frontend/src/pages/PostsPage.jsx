@@ -434,6 +434,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={reportBusy}>
+                <span className="material-symbols-rounded" aria-hidden="true">flag</span>
                 {reportBusy ? 'Sending…' : 'Send report'}
               </button>
             </div>
@@ -480,6 +481,7 @@ function LoadMore({ hasMore, busy, onMore }) {
   return (
     <div className="post-load-more" ref={ref}>
       <button type="button" className="btn btn-outline btn-sm" onClick={onMore} disabled={busy}>
+        <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
         {busy ? 'Loading…' : 'Load more'}
       </button>
     </div>
@@ -603,7 +605,7 @@ export function PostsPage() {
             page does not carry two buttons that open the same thing. */}
         <button type="button" className="btn btn-primary" onClick={() => setComposing(true)}
                 disabled={cannotPost} aria-describedby={cannotPost ? 'post-wait-note' : undefined}>
-          <span className="material-symbols-rounded" style={{ fontSize: '1.1rem' }}>add</span>
+          <span className="material-symbols-rounded" aria-hidden="true">add</span>
           Add Post
         </button>
 
@@ -770,12 +772,12 @@ function PostForm({ post, onClose, onSaved }) {
         <div className="post-compose-types" role="group" aria-label="Post type">
           <button type="button" className={`btn ${isVideo ? 'btn-outline' : 'btn-primary'}`}
                   onClick={() => setIsVideo(false)} aria-pressed={!isVideo}>
-            <span className="material-symbols-rounded" style={{ fontSize: '1.1rem' }}>edit_note</span>
+            <span className="material-symbols-rounded" aria-hidden="true">edit_note</span>
             Text
           </button>
           <button type="button" className={`btn ${isVideo ? 'btn-primary' : 'btn-outline'}`}
                   onClick={() => setIsVideo(true)} aria-pressed={isVideo}>
-            <span className="material-symbols-rounded" style={{ fontSize: '1.1rem' }}>videocam</span>
+            <span className="material-symbols-rounded" aria-hidden="true">videocam</span>
             Video
           </button>
         </div>
@@ -807,6 +809,7 @@ function PostForm({ post, onClose, onSaved }) {
 
       <div className="new-task">
         <button type="button" className="btn btn-primary" onClick={submit} disabled={saving || !canSave}>
+          <span className="material-symbols-rounded" aria-hidden="true">check</span>
           {saving ? 'Saving…' : editing ? 'Save changes' : 'Save'}
         </button>
         <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
@@ -1197,21 +1200,25 @@ export function ProfilePage() {
             <div className="profile-friend-actions">
               <button type="button" className="btn btn-primary" disabled={friendBusy}
                       onClick={() => acceptFriend(friendship.friendshipId)}>
+                <span className="material-symbols-rounded" aria-hidden="true">check</span>
                 Accept
               </button>
               <button type="button" className="btn btn-outline" disabled={friendBusy}
                       onClick={() => declineFriend(friendship.friendshipId)}>
+                <span className="material-symbols-rounded" aria-hidden="true">close</span>
                 Decline
               </button>
             </div>
           )}
           {!isOwner && !blocked && relationship === 'friends' && (
             <button type="button" className="btn btn-outline" disabled={friendBusy} onClick={() => removeFriend(owner.username)}>
+              <span className="material-symbols-rounded" aria-hidden="true">person_remove</span>
               Remove friend
             </button>
           )}
           {!isOwner && blocked && (
             <button type="button" className="btn btn-outline" disabled={friendBusy} onClick={unblockUser}>
+              <span className="material-symbols-rounded" aria-hidden="true">lock_open</span>
               Unblock
             </button>
           )}
@@ -1345,6 +1352,7 @@ export function ProfilePage() {
                               disabled={friendBusy}
                               onClick={() => addFriend(entry.username)}
                             >
+                              <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
                               Add
                             </button>
                           </article>
@@ -1366,6 +1374,7 @@ export function ProfilePage() {
                       onChange={(event) => setQuery(event.target.value)}
                     />
                     <button type="submit" className="btn btn-primary" disabled={searching || query.trim().length < 2}>
+                      <span className="material-symbols-rounded" aria-hidden="true">search</span>
                       {searching ? 'Searching…' : 'Search'}
                     </button>
                   </form>
@@ -1392,6 +1401,7 @@ export function ProfilePage() {
                                   disabled={friendBusy}
                                   onClick={() => acceptFriend(entry.friendshipId)}
                                 >
+                                  <span className="material-symbols-rounded" aria-hidden="true">check</span>
                                   Accept
                                 </button>
                               )}
@@ -1402,6 +1412,7 @@ export function ProfilePage() {
                                   disabled={friendBusy}
                                   onClick={() => addFriend(entry.username)}
                                 >
+                                  <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
                                   Add friend
                                 </button>
                               )}
@@ -1430,6 +1441,7 @@ export function ProfilePage() {
                                 disabled={friendBusy}
                                 onClick={() => acceptFriend(entry.friendshipId)}
                               >
+                                <span className="material-symbols-rounded" aria-hidden="true">check</span>
                                 Accept
                               </button>
                               <button
@@ -1438,6 +1450,7 @@ export function ProfilePage() {
                                 disabled={friendBusy}
                                 onClick={() => declineFriend(entry.friendshipId)}
                               >
+                                <span className="material-symbols-rounded" aria-hidden="true">close</span>
                                 Decline
                               </button>
                             </div>

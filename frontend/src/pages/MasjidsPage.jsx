@@ -199,7 +199,10 @@ export default function MasjidsPage() {
               ? 'That was a lot of searches in a short time. Please try again in a few minutes.'
               : 'The masjid search is not answering right now. Please try again in a moment.'}
           </p>
-          <button type="button" className="btn btn-primary" onClick={() => load(radius)}>Try again</button>
+          <button type="button" className="btn btn-primary" onClick={() => load(radius)}>
+            <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
+            Try again
+          </button>
         </div>
       )}
 
@@ -208,6 +211,7 @@ export default function MasjidsPage() {
           <p className="post-empty">No masjids were found within {radiusText} of here.</p>
           {radius < widest && (
             <button type="button" className="btn btn-primary" onClick={() => chooseRadius(widest)}>
+              <span className="material-symbols-rounded" aria-hidden="true">search</span>
               Search {RADII[RADII.length - 1].label}
             </button>
           )}
@@ -246,16 +250,22 @@ export default function MasjidsPage() {
                   {place.jumuah && <p className="masjid-meta">Jumu’ah: {place.jumuah}</p>}
                   <div className="masjid-actions">
                     <a className="btn btn-primary btn-sm" href={directionsUrl(place)} target="_blank" rel="noopener noreferrer">
+                      <span className="material-symbols-rounded" aria-hidden="true">directions</span>
                       Directions
                     </a>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => showOnMap(place.id)}>
+                      <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
                       Show on map
                     </button>
                     <a className="btn btn-outline btn-sm" href={placeUrl(place)} target="_blank" rel="noopener noreferrer">
+                      <span className="material-symbols-rounded" aria-hidden="true">open_in_new</span>
                       Open in Google Maps
                     </a>
                     {place.phone && (
-                      <a className="btn btn-outline btn-sm" href={`tel:${place.phone.replace(/[^\d+]/g, '')}`}>Call</a>
+                      <a className="btn btn-outline btn-sm" href={`tel:${place.phone.replace(/[^\d+]/g, '')}`}>
+                        <span className="material-symbols-rounded" aria-hidden="true">call</span>
+                        Call
+                      </a>
                     )}
                   </div>
                 </div>

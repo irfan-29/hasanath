@@ -253,6 +253,7 @@ function SizeControl({ label, value, hint, saving, onCommit, preview, kind = 'ap
         <button type="button" className="btn btn-primary btn-sm"
                 disabled={saving || draft === value}
                 onClick={commit}>
+          <span className="material-symbols-rounded" aria-hidden="true">check</span>
           Set
         </button>
       </div>

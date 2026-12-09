@@ -70,6 +70,7 @@ export default function PhoneNotifications({ toast }) {
           Notifications are turned off for Hasanath on this phone.{' '}
           <button type="button" className="btn btn-outline btn-sm"
                   onClick={() => { b.requestNotificationPermission(); setTimeout(reload, 1500); }}>
+            <span className="material-symbols-rounded" aria-hidden="true">notifications_active</span>
             Turn on
           </button>
         </div>
@@ -117,6 +118,7 @@ export default function PhoneNotifications({ toast }) {
               Reminders may arrive a few minutes late.{' '}
               <button type="button" className="btn btn-outline btn-sm"
                       onClick={() => b.requestExactAlarms()}>
+                <span className="material-symbols-rounded" aria-hidden="true">alarm</span>
                 Allow exact timing
               </button>
             </div>

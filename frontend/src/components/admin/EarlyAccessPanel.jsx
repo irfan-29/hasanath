@@ -121,6 +121,7 @@ export default function EarlyAccessPanel() {
           disabled={busy}
         />
         <button type="submit" className="btn btn-primary" disabled={busy || !email.trim()}>
+          <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
           {busy ? 'Sending…' : 'Give early access'}
         </button>
       </form>
@@ -149,10 +150,12 @@ export default function EarlyAccessPanel() {
                   <span className="admin-status is-live">Signed up</span>
                 ) : (
                   <button type="button" className="admin-role-btn" disabled={busy} onClick={() => invite(entry.email)}>
+                    <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
                     Send again
                   </button>
                 )}
                 <button type="button" className="admin-role-btn" disabled={busy} onClick={() => remove(entry)}>
+                  <span className="material-symbols-rounded" aria-hidden="true">delete</span>
                   Remove
                 </button>
               </div>

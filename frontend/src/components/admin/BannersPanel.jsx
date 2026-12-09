@@ -339,6 +339,7 @@ export default function BannersPanel() {
             </button>
             {form.id && (
               <button type="button" className="btn btn-outline btn-sm" onClick={reset}>
+                <span className="material-symbols-rounded" aria-hidden="true">undo</span>
                 Cancel edit
               </button>
             )}

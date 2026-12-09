@@ -240,6 +240,7 @@ function ZakatCalculator({
           onClick={onSave}
           disabled={saving || totals.totalAssets <= 0 || totals.due <= 0}
         >
+          <span className="material-symbols-rounded" aria-hidden="true">check</span>
           {saving ? 'Saving…' : hasExisting ? 'Update Zakat charity' : 'Add as charity'}
         </button>
         <button type="button" className="btn btn-outline" onClick={onCancel}>Cancel</button>
@@ -311,12 +312,14 @@ function ZakatSplitPanel({ charity, period, periods, onChange, onSave, onCancel,
       <div className="new-task charity-editor-actions">
         {remaining > 0 && (
           <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>
+            <span className="material-symbols-rounded" aria-hidden="true">call_split</span>
             {saving ? 'Saving…' : hasSplit ? 'Update split' : 'Split remaining'}
           </button>
         )}
         <button type="button" className="btn btn-outline" onClick={onCancel}>Cancel</button>
         {hasSplit && (
           <button type="button" className="btn btn-outline" onClick={onStop} disabled={saving}>
+            <span className="material-symbols-rounded" aria-hidden="true">close</span>
             Stop splitting
           </button>
         )}
@@ -345,6 +348,7 @@ function MoveDonationsPanel({ charity, targets, target, onChange, onSave, onCanc
       </div>
       <div className="new-task charity-editor-actions">
         <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving || !target}>
+          <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
           {saving ? 'Moving…' : 'Move donations'}
         </button>
         <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving}>
@@ -414,6 +418,7 @@ function DeleteCharityDialog({ charity, targets, choice, onChange, onConfirm, on
             onClick={onConfirm}
             disabled={saving || !choice}
           >
+            <span className="material-symbols-rounded" aria-hidden="true">delete</span>
             {saving ? 'Deleting…' : confirmLabel}
           </button>
         </div>
@@ -611,6 +616,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                 className="btn btn-outline charity-zakat-plan-btn"
                 onClick={() => onSplitOpen(charity)}
               >
+                <span className="material-symbols-rounded" aria-hidden="true">call_split</span>
                 {zakatPlan ? 'Change split' : 'Split remaining'}
               </button>
             )}
@@ -671,6 +677,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
           </div>
           <div className="new-task">
             <button type="button" className="btn btn-primary" onClick={() => onDonationSave(charity.id)} disabled={saving}>
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
               {donationIndex != null ? (saving ? 'Saving…' : 'Save changes') : (saving ? 'Saving…' : 'Save donation')}
             </button>
             <button type="button" className="btn btn-outline" onClick={onDonationClose}>
@@ -1134,8 +1141,14 @@ export default function CharityPage() {
               Everything else stays open.
             </p>
             <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">Sign in to continue</a>
-              <a href="/register" className="btn btn-outline">Create account</a>
+              <a href="/login" className="btn btn-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                Sign in to continue
+              </a>
+              <a href="/register" className="btn btn-outline">
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                Create account
+              </a>
             </div>
           </div>
         </div>
@@ -1166,8 +1179,12 @@ export default function CharityPage() {
           <p>Set recurring targets, work out your Zakat and record every donation</p>
         </div>
         <div className="charity-header-actions">
-          <Link className="btn btn-outline" to="/stats">View stats</Link>
+          <Link className="btn btn-outline" to="/stats">
+            <span className="material-symbols-rounded" aria-hidden="true">insights</span>
+            View stats
+          </Link>
           <button type="button" className="btn btn-outline" onClick={() => openZakat(zakatCharity)}>
+            <span className="material-symbols-rounded" aria-hidden="true">calculate</span>
             Zakat calculator
           </button>
           <button
@@ -1179,6 +1196,7 @@ export default function CharityPage() {
               ? (maxCharities === 0 ? 'New charity targets are closed.' : `You can track up to ${maxCharities} charities. Delete one first.`)
               : undefined}
           >
+            <span className="material-symbols-rounded" aria-hidden="true">add</span>
             Add charity
           </button>
         </div>
@@ -1246,6 +1264,7 @@ export default function CharityPage() {
           </div>
           <div className="new-task charity-editor-actions">
             <button type="button" className="btn btn-primary" onClick={submitEditor} disabled={saving}>
+              <span className="material-symbols-rounded" aria-hidden="true">check</span>
               {editing === '__new__' ? 'Add charity' : 'Save target'}
             </button>
             <button type="button" className="btn btn-outline" onClick={closeEditor}>Cancel</button>

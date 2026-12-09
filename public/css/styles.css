@@ -28,7 +28,7 @@
   font-style: normal;
   font-weight: 100 700;
   font-display: block;
-  src: url('/fonts/material-symbols-rounded-v9.woff2') format('woff2');
+  src: url('/fonts/material-symbols-rounded-v10.woff2') format('woff2');
 }
 
 .material-symbols-rounded {
@@ -559,6 +559,14 @@ pre,
 
 a {
   text-decoration: none;
+  color: inherit;
+}
+
+/* A button does not inherit text colour: the browser paints it with its own
+   black, which is right on a white page and disappears on the dark theme. Any
+   text-bearing button that does not set a colour of its own (the Qur'an audio
+   list is one) now takes its ink from the surface it sits on. */
+button {
   color: inherit;
 }
 
@@ -7247,6 +7255,13 @@ body {
   border: 1px solid transparent;
 }
 
+/* One icon size inside every button. The default 24px glyph is drawn for
+   standalone icons and looks oversized beside 0.86rem labels. */
+.btn .material-symbols-rounded {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
 .btn-primary,
 .add.btn-primary {
   background: linear-gradient(135deg, var(--accent-fill-2), var(--accent-fill-3));
@@ -10048,7 +10063,7 @@ input[type="datetime-local"] { color-scheme: light; }
   gap: 0.9rem;
 }
 
-.salah-form-grid .form-floating { max-width: none; width: 100%; }
+.salah-form-grid .form-floating { max-width: none; width: 100%; margin: 0; }
 
 @media (max-width: 768px) {
   /* The arrows take width the date used to have. A little smaller, and free to
@@ -10370,7 +10385,10 @@ select.form-control option,
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  min-height: 58px;
+  /* Same height as a Bootstrap floating field (3.5rem + 2px) instead of a
+     fixed 58px, so the two kinds of field line up when the app's text size
+     setting changes the root font size. */
+  min-height: calc(3.5rem + 2px);
   padding: 1.32rem 2.65rem 0.52rem 1rem;
   border: 1.5px solid var(--color-border);
   border-radius: 14px;
@@ -10731,6 +10749,9 @@ select.form-control option,
 }
 
 .app-date-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   padding: 0.3rem 0.55rem;
   border: none;
   border-radius: 8px;
@@ -10743,6 +10764,8 @@ select.form-control option,
   text-transform: uppercase;
   cursor: pointer;
 }
+
+.app-date-today .material-symbols-rounded { font-size: 0.95rem; }
 
 .app-date-today:hover { background: var(--color-primary-glow); }
 
@@ -11572,6 +11595,9 @@ body:has(.global-audio-bar) .main-content {
 .header-guest { display: flex; align-items: center; gap: 0.45rem; }
 
 .header-guest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   padding: 0.42rem 0.8rem;
   border: 1px solid var(--color-border-light);
   border-radius: 999px;
@@ -11581,6 +11607,8 @@ body:has(.global-audio-bar) .main-content {
   text-decoration: none;
   white-space: nowrap;
 }
+
+.header-guest-btn .material-symbols-rounded { font-size: 0.95rem; }
 
 .header-guest-btn.is-primary {
   border-color: transparent;
@@ -15579,6 +15607,9 @@ a.leaderboard-player:hover .leaderboard-name {
 }
 
 .admin-role-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   padding: 0;
   border: none;
   background: none;
@@ -15590,6 +15621,8 @@ a.leaderboard-player:hover .leaderboard-name {
   white-space: nowrap;
   cursor: pointer;
 }
+
+.admin-role-btn .material-symbols-rounded { font-size: 0.95rem; }
 
 .admin-role-btn:hover { color: var(--color-primary); }
 .admin-role-btn:disabled { opacity: 0.6; cursor: progress; }
@@ -16155,6 +16188,9 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
 }
 
 .dhikr-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.4rem 0.9rem;
   font: inherit;
   font-size: 0.85rem;
@@ -16166,6 +16202,8 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   opacity: 0.75;
   cursor: pointer;
 }
+
+.dhikr-opt .material-symbols-rounded { font-size: 1rem; }
 
 .dhikr-opt[aria-pressed='true'] {
   color: #fff;
@@ -16251,6 +16289,9 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   position: absolute;
   top: 1rem;
   right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.55rem 1.2rem;
   font: inherit;
   font-weight: 600;
@@ -16260,6 +16301,8 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   border-radius: 999px;
   cursor: pointer;
 }
+
+.dhikr-focus-close .material-symbols-rounded { font-size: 1.1rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .dhikr-focus-count { transition: none; }
