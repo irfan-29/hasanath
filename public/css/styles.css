@@ -18362,10 +18362,7 @@ html[data-glass="on"] :where(
 html[data-glass="on"] :where(
   .app-date-menu,
   .app-select-menu,
-  .app-toast,
-  .audio-menu,
   .confirm-card,
-  .charity-delete-dialog,
   .charity-more-menu,
   .custom-dropdown-menu,
   .dropdown-search-custom,
@@ -18377,8 +18374,7 @@ html[data-glass="on"] :where(
   .post-more-menu,
   .stats-module-filter-menu,
   .surah-dropdown,
-  .surah-sticky-bar,
-  .tabbar-sheet
+  .surah-sticky-bar
 ) {
   background: var(--glass-float);
   border-color: var(--glass-line);
@@ -19066,12 +19062,6 @@ html[data-glass="on"] .download-tray-item {
 }
 
 /* Quick links under Continue Reading. */
-.quran-quick-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
 /* Profile: Add friend and Block share one line, equal widths, at every size.
    The header keeps room on the right for the share icon only on its first
    line, so the buttons run the full width of the card. */
@@ -19111,4 +19101,209 @@ html[data-glass="on"] .download-tray-item {
 
 @media (min-width: 769px) {
   .profile-actions { max-width: 26rem; }
+}
+
+
+/* ==========================================================================
+   Android testing round 3, December 2026
+   ========================================================================== */
+
+/* Glass: the toast, the More sheet and the audio menu are dark surfaces with
+   light text. Round 2 put them on the white "floating" background by mistake,
+   which left white words on white; they are off that list again and keep
+   their own dark glass. */
+
+/* With glass on, the toast's text took the see-through surface colour and
+   came out grey; it is plain white on its dark pill. */
+html[data-glass="on"] .app-toast { color: #ffffff; }
+
+/* --- Surah rows ------------------------------------------------------------
+   A row could grow wider than the page: one long line of details ("The Family
+   of Imraan · Madina · 200 Ayahs") cannot wrap, and a grid column is never
+   narrower than its content unless told it may be. That pushed every row past
+   the right edge, so the right margin looked thinner than the left. The
+   column and the text block may now shrink, and the long line ends in "…". */
+.surah-grid:has(.surah-card--row) {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 0.7rem;
+}
+
+.surah-card--row {
+  min-width: 0;
+  gap: 0.9rem;
+  padding: 1.15rem 1.1rem;
+}
+
+.surah-card--row .surah-card-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.surah-card--row .surah-name { line-height: 1.3; }
+.surah-card--row .surah-meta { margin-top: 0.3rem; line-height: 1.35; }
+.surah-card--row .surah-arabic { padding-left: 0.25rem; }
+
+@media (max-width: 768px) {
+  .surah-grid:has(.surah-card--row) { gap: 0.7rem; }
+}
+
+/* --- The sky over the Salah timings (components/SkyArc.jsx) ---------------- */
+.sky-card {
+  position: relative;
+  max-width: 760px;
+  margin: 1.1rem auto 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: rgb(var(--accent-chrome-rgb));
+  box-shadow: 0 22px 44px -30px rgba(10, 20, 45, 0.7);
+  /* Sideways drags move the sun; up and down still scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  animation: sky-in 0.5s ease-out both;
+}
+
+.sky-card.is-dragging { cursor: grabbing; }
+.sky-card.is-night { box-shadow: 0 22px 44px -28px rgba(5, 8, 30, 0.9); }
+
+.sky-art { display: block; width: 100%; height: auto; }
+
+.sky-stop { transition: stop-color 0.5s linear; }
+.sky-card.is-dragging .sky-stop { transition: none; }
+
+.sky-stars { transition: opacity 0.6s linear; }
+.sky-star { fill: #ffffff; animation: sky-twinkle 3.2s ease-in-out infinite; }
+
+.sky-clouds { transition: opacity 0.6s linear; }
+.sky-cloud { fill: rgba(255, 255, 255, 0.82); }
+.sky-cloud--a { animation: sky-drift 26s ease-in-out infinite alternate; }
+.sky-cloud--b { animation: sky-drift 34s ease-in-out infinite alternate-reverse; }
+
+.sky-path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+
+.sky-path-done {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.95);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.sky-mark circle {
+  fill: rgba(255, 255, 255, 0.35);
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  transition: fill 0.3s ease;
+}
+
+.sky-mark.is-passed circle { fill: #ffffff; }
+
+.sky-mark-name,
+.sky-mark-time {
+  fill: #ffffff;
+  font-family: var(--font-sans);
+  paint-order: stroke;
+  stroke: rgba(8, 16, 40, 0.55);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.sky-mark-name { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
+.sky-mark-time { font-size: 10.5px; font-weight: 600; opacity: 0.95; }
+
+.sky-sun { filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.7)); }
+.sky-sun-disc { fill: #fff3c4; stroke: #ffd166; stroke-width: 2; }
+
+.sky-sun-rays {
+  stroke: #ffe6a3;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  animation: sky-spin 28s linear infinite;
+}
+
+.sky-moon { filter: drop-shadow(0 0 8px rgba(214, 226, 255, 0.65)); }
+.sky-moon-dark { fill: rgba(226, 233, 255, 0.22); }
+.sky-moon-lit { fill: #f4f6ff; }
+
+.sky-ground { fill: rgb(var(--accent-chrome-rgb)); }
+.sky-skyline { fill: rgb(var(--accent-chrome-rgb)); }
+.sky-horizon { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; }
+
+.sky-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.7rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0 4.2rem;
+  text-align: center;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.sky-kicker {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sky-headline {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-hint {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.9rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 3px rgba(8, 16, 40, 0.55);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.sky-card.is-dragging .sky-hint { opacity: 0; }
+
+@keyframes sky-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sky-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes sky-drift {
+  from { transform: translateX(-14px); }
+  to { transform: translateX(22px); }
+}
+
+@keyframes sky-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-card,
+  .sky-star,
+  .sky-cloud--a,
+  .sky-cloud--b,
+  .sky-sun-rays { animation: none; }
 }

@@ -241,6 +241,11 @@ living spec; update this file when a requirement changes.
   and duas (`services/searchText.js`), a magnifier in every search box, quick
   links under Continue Reading, book icons for Hadith and Duas, profile
   buttons on one line, and glass menus that no longer show the text behind.
+- [x] Salah Timings sky (`components/SkyArc.jsx`): the sun by day and the
+  moon by night ride an arc from horizon to horizon, with each prayer marked
+  at its time, the sky coloured by the hour, tonight's moon phase taken from
+  the Hijri day, and a countdown to the next prayer. Dragging across it
+  previews another hour. Web only: no app release needed.
 - [x] Downloads: the Arabic Qur'an, each chosen translation, chosen hadith
   collections and single recitations can be kept on the phone (IndexedDB) and
   are read from there first, so the reader, hadith and saved recitations work

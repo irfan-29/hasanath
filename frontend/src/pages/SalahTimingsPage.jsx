@@ -5,6 +5,7 @@ import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
 import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
+import SkyArc from '../components/SkyArc';
 import { shiftDateKey } from '../utils/date';
 
 // Aladhan names Friday's midday prayer "Jummah"; both are Dhuhr when asking
@@ -25,6 +26,7 @@ export default function SalahTimingsPage() {
     loading: true,
     needsLocation: false,
     location: '',
+    timezone: '',
     details: null,
     methods: [],
     asrSchools: [],
@@ -57,6 +59,7 @@ export default function SalahTimingsPage() {
         loading: false,
         needsLocation: Boolean(data.needsLocation),
         location: data.location || '',
+        timezone: data.timezone || data.details?.timezone || '',
         details: data.details,
         methods: data.methods || [],
         asrSchools: data.asrSchools || [],
@@ -227,6 +230,15 @@ export default function SalahTimingsPage() {
       {view.loading && !details ? (
         <Loader variant="inline" label="Loading prayer times" />
       ) : details ? (
+        <>
+        {/* The day drawn as a sky: sun or moon on an arc, the prayers at
+            their places along it, and how long until the next one. */}
+        <SkyArc
+          prayerTimes={details.prayerTimes}
+          dateKey={details.dateKey}
+          timezone={view.timezone}
+          hijriDay={details.hijri?.day}
+        />
         <div className="prayer-grid">
           {details.prayerTimes.map((prayer, i) => {
             const isNow = Boolean(details.activePrayer)
@@ -242,6 +254,7 @@ export default function SalahTimingsPage() {
             );
           })}
         </div>
+        </>
       ) : view.needsLocation ? (
         /* A new reader has no saved place, so the page asks for one instead of
            calculating times for a city they never chose. */

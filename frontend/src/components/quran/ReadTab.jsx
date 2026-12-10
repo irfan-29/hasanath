@@ -289,7 +289,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       {/* The passages people come back to most, one tap away. */}
       <div className="container1 is-flat">
         <div className="card-header"><h3>Quick links</h3></div>
-        <div className="quran-quick-links">
+        <div className="scrollable-container">
           {QUICK_LINKS.map((link) => (
             <Link key={link.label} to={link.to} className="surah-pill">
               {link.label}
