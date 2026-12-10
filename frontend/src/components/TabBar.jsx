@@ -24,7 +24,7 @@ const MORE = [
   { to: '/masjids', path: '/masjids', icon: 'mosque', label: 'Masjids' },
   { to: '/calendar', path: '/calendar', icon: 'calendar_month', label: 'Islamic Calendar' },
   { to: '/charity', path: '/charity', icon: 'volunteer_activism', label: 'Charity' },
-  { to: '/stats', path: '/stats', icon: 'insights', label: 'Stats' },
+  { to: '/stats', path: '/stats', icon: 'bar_chart', label: 'Stats' },
 ];
 
 // Same rule as the sidebar: exact match, and reading a surah or a hadith
@@ -82,7 +82,7 @@ export default function TabBar() {
       className={`tabbar-item${isActive(pathname, tab.path) ? ' is-active' : ''}`}
       aria-current={isActive(pathname, tab.path) ? 'page' : undefined}
     >
-      <span className="tabbar-icon material-symbols-rounded" aria-hidden="true">{tab.icon}</span>
+      <span className="tabbar-icon material-symbols-rounded" aria-hidden="true" data-icon={tab.icon}>{tab.icon}</span>
       <span className="tabbar-label">{tab.label}</span>
     </Link>
   ), [pathname]);
@@ -138,7 +138,7 @@ export default function TabBar() {
                   className={`tabbar-sheet-item${isActive(pathname, tab.path) ? ' is-active' : ''}`}
                 >
                   <span className="tabbar-sheet-tile">
-                    <span className="material-symbols-rounded" aria-hidden="true">{tab.icon}</span>
+                    <span className="material-symbols-rounded" aria-hidden="true" data-icon={tab.icon}>{tab.icon}</span>
                   </span>
                   <span className="tabbar-sheet-label">{tab.label}</span>
                 </Link>

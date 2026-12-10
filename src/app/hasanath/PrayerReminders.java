@@ -271,6 +271,9 @@ public class PrayerReminders {
                 new Thread(new Runnable() { public void run() {
                     try { schedule(app); } finally { pending.finish(); }
                 }}).start();
+                // The phone is awake for this reminder: a good moment to look
+                // for the Ayah of the Day and new notifications too.
+                NotificationPoller.runSoon(app);
                 return;
             }
             // Refresh alarm, BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, MY_PACKAGE_REPLACED.

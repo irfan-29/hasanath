@@ -1180,7 +1180,7 @@ export default function CharityPage() {
         </div>
         <div className="charity-header-actions">
           <Link className="btn btn-outline" to="/stats">
-            <span className="material-symbols-rounded" aria-hidden="true">insights</span>
+            <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
             View stats
           </Link>
           <button type="button" className="btn btn-outline" onClick={() => openZakat(zakatCharity)}>

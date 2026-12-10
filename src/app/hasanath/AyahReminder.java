@@ -17,7 +17,7 @@ import java.util.Locale;
  * Ayah of the Day as a phone notification, at the time the user chooses.
  *
  * The same idea as the Telegram schedule, but on the phone: at the chosen time
- * the app fetches today's ayah from /api/quran (in the user's own primary
+ * the app fetches today's ayah from /api/quran/index (in the user's own primary
  * translation, exactly as the Quran page shows it) and posts it. It is sent at
  * most once a day. If the phone is offline at that moment, the background
  * check and the next app launch both try again, so a missed morning is caught
@@ -76,7 +76,10 @@ public class AyahReminder {
             if (today.equals(Notifier.prefs(c).getString(PREF_SENT, ""))) return;
             if (System.currentTimeMillis() < timeToday(c).getTimeInMillis()) return;
 
-            JSONObject res = Net.getJson(c, "/api/quran");
+            // The Qur'an home's data, which carries today's ayah in the reader's
+            // own translation. (This used to ask for /api/quran, an address that
+            // does not exist, so the ayah never arrived.)
+            JSONObject res = Net.getJson(c, "/api/quran/index");
             JSONObject a = res == null ? null : res.optJSONObject("ayahOfTheDay");
             if (a == null) return;                       // offline, or not ready yet: try again later
             String arabic = a.optString("arabicText", "").trim();

@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.2.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.3.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -222,6 +222,17 @@ living spec; update this file when a requirement changes.
   the Day is only counted as sent once it was actually shown, and a new time
   later today sends it again; Settings shows the app version with Check for
   updates.
+- [x] Android 1.3 (versionCode 4), first fixes from the closed test: the Ayah
+  of the Day reads `/api/quran/index` (it asked for `/api/quran`, which does
+  not exist, so it never arrived); each prayer reminder also triggers a
+  background check for notifications. On the web side: the Android app skips
+  the landing page and downloads the Arabic Qur'an and the reader's
+  translations by itself (`services/offline/auto.js`, from `quranEditions` in
+  `/api/app/meta`); one Arabic size everywhere (`--arabic-size`); compact
+  surah rows; the daily ayah challenge form is folded behind a button; a bar
+  chart for Stats (`data-icon="bar_chart"`, drawn by CSS because the icon font
+  subset has no such glyph); ticks in the notification choices; the admin
+  overview no longer scrolls sideways.
 - [x] Downloads: the Arabic Qur'an, each chosen translation, chosen hadith
   collections and single recitations can be kept on the phone (IndexedDB) and
   are read from there first, so the reader, hadith and saved recitations work

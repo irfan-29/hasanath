@@ -163,6 +163,15 @@ Files: `AndroidManifest.xml`, `build.sh`, `src/app/hasanath/`, `res/`,
   is painted in the sampled colour. On the web both variables fall back to
   `env(safe-area-inset-*)`, which is 0. Older Android versions colour the bars
   with `applyBarColors()`.
+- In the Android app (`window.HasanathAndroid` present) the web app: skips the
+  landing page at `/`; and, a few seconds after boot, downloads the Arabic
+  Qur'an and the reader's translations once each (`services/offline/auto.js`,
+  list from `quranEditions` in `/api/app/meta`). What the reader removes in
+  Settings > Downloads is not fetched again. Never offer an APK download
+  inside the app: Play forbids apps that install from outside Play.
+- Background notifications are polled (`NotificationPoller`, every ~15 min,
+  plus once at each prayer alarm). There is no push service (FCM) because the
+  app is built without Google's libraries; adding it means a Gradle build.
 - Google sign-in in the app: Google blocks it in a WebView, so
   `HasanathAndroid.openInBrowser()` opens `/app-login?c=<challenge>` in the
   phone's browser; `/api/auth/google/app-code` returns a one-time code
@@ -200,8 +209,8 @@ See `docs/android-releases.md`: raise `versionCode`/`versionName` in
 the Play Console; optionally replace the website APK and `ANDROID_APP` in
 `LandingPage.jsx`, and point `version.json` at the same APK.
 
-**Current release:** versionCode **3** / versionName **1.2**. `AndroidManifest.xml`, `build.sh`, `public/android/version.json`,
-`public/android/Hasanath-1.2.apk` and `LandingPage.jsx` agree.
+**Current release:** versionCode **4** / versionName **1.3**. `AndroidManifest.xml`, `build.sh`, `public/android/version.json`,
+`public/android/Hasanath-1.3.apk` and `LandingPage.jsx` agree.
 
 ## 5. PWA
 

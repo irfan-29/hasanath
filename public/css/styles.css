@@ -18861,3 +18861,179 @@ html[data-glass="on"] .download-tray-item {
   .download-tray-item,
   .edition-pill-progress { animation: none; transition: none; }
 }
+
+/* ============================================================
+   Android testing round, December 2026
+   ------------------------------------------------------------
+   Fixes from the first closed test on phones. Kept together at
+   the end so each one can be found (and removed) by name.
+   ============================================================ */
+
+/* --- Stats icon ------------------------------------------------------------
+   The icon font is a subset and has no bar chart, and "insights" (a sparkle
+   on a line) did not read as statistics. This draws three bars with a mask in
+   the icon's own colour and size, so it behaves like any other glyph. The
+   name stays in the markup as data-icon="bar_chart". */
+.material-symbols-rounded[data-icon="bar_chart"] {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-text-fill-color: transparent;
+}
+
+.material-symbols-rounded[data-icon="bar_chart"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 1em;
+  height: 1em;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3.5' y='11' width='4.5' height='9.5' rx='1.6'/%3E%3Crect x='9.75' y='3.5' width='4.5' height='17' rx='1.6'/%3E%3Crect x='16' y='7.5' width='4.5' height='13' rx='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3.5' y='11' width='4.5' height='9.5' rx='1.6'/%3E%3Crect x='9.75' y='3.5' width='4.5' height='17' rx='1.6'/%3E%3Crect x='16' y='7.5' width='4.5' height='13' rx='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The landing tool tile is a 38px badge with the glyph centred in it. */
+.landing-tool-icon[data-icon="bar_chart"] {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+}
+
+/* --- Buttons that broke onto two lines -------------------------------------
+   "Add" under a friend suggestion sat below its icon, because the button was
+   plain inline content with a full-size 24px glyph. */
+.friend-suggestion-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.friend-suggestion-add .material-symbols-rounded { font-size: 1rem; }
+
+/* Charity's two half-width buttons: "Zakat calculator" wrapped under its
+   icon on a phone. Less side padding and no wrapping keep it on one line. */
+.charity-header-actions .btn { white-space: nowrap; }
+
+@media (max-width: 768px) {
+  .charity-header-actions .btn {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+}
+
+/* --- Admin overview scrolled sideways --------------------------------------
+   Each day's tooltip was laid out even while invisible (opacity 0), and the
+   ones near the right edge reached past the screen, which made the whole page
+   wider than the phone. They now take no space until a day is touched. */
+.admin-chart-bars::after { display: none; }
+
+.admin-chart-day:hover .admin-chart-bars::after,
+.admin-chart-day:active .admin-chart-bars::after { display: block; }
+
+/* The last days anchor their tip to the right so it stays on the screen. */
+.admin-chart-day:nth-last-child(-n + 3) .admin-chart-bars::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.admin-chart-day:nth-child(-n + 3) .admin-chart-bars::after {
+  left: 0;
+  transform: none;
+}
+
+/* The "When" choices are radio buttons drawn with the same box. Only the
+   checkboxes were hidden, so each of them showed the browser's own radio
+   button beside the box. */
+.tg-row input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+
+/* --- Ticks in the notification choices -------------------------------------
+   A chosen box was only filled with colour. The tick is drawn here instead of
+   coming from the icon font, so it cannot go missing with the font. */
+.tg-check { position: relative; }
+
+.tg-row input:checked ~ .tg-check::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+/* --- One Arabic size everywhere --------------------------------------------
+   The Ayah of the Day, bookmarks, hadith, dhikr and duas each had their own
+   Arabic size (1.375rem to 1.9rem), so the text-size setting that looked right
+   on one page looked wrong on the next. They all follow the surah reader now:
+   one size, scaled by Settings > Appearance > Arabic. */
+:root { --arabic-size: calc(1.75rem * var(--quran-font-scale, 1)); }
+
+@media (max-width: 640px) {
+  :root { --arabic-size: calc(1.6rem * var(--quran-font-scale, 1)); }
+}
+
+.ayah-arabic-text,
+.ayah-block--single .ayah-arabic-text,
+.featured-ayah-arabic,
+.favourite-arabic {
+  font-size: var(--arabic-size);
+}
+
+/* --- Surah list: one compact row per surah ---------------------------------
+   The old card stacked four lines and spent its right side on an arrow. A row
+   now holds the name over one line of details, with the Arabic name on the
+   right; about two and a half times as many surahs fit on a screen. */
+.surah-card--row {
+  gap: 0.8rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.surah-card--row .surah-card-number {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.surah-card--row .surah-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.surah-card--row .surah-meta {
+  margin: 0.1rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.surah-card--row .surah-arabic {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: calc(1.3rem * var(--quran-font-scale, 1));
+  line-height: 1.6;
+  text-align: right;
+}
+
+@media (max-width: 768px) {
+  .surah-grid:has(.surah-card--row) { gap: 0.55rem; }
+}
+
+/* --- Daily Ayah challenge, folded ------------------------------------------ */
+.quran-challenge-toggle { flex-shrink: 0; white-space: nowrap; }
+
+#ayah-challenge-setup { margin-top: 0.75rem; }
+
+.quran-challenge-card .card-header { flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+
+/* Cards in the suggestion row are equally tall; the button sits on the bottom
+   edge of each, so a card with one line less does not lift its button. */
+.friend-suggestion .friend-suggestion-add { margin-top: auto; }
+.friend-suggestion .friend-suggestion-meta { margin-bottom: 0.35rem; }

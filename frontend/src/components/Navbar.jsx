@@ -21,7 +21,7 @@ const PRIMARY = [
   { to: '/challenges', path: '/challenges', icon: 'emoji_events', label: 'Challenges' },
   { to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: 'Dhikr & Dua' },
   { to: '/charity', path: '/charity', icon: 'volunteer_activism', label: 'Charity' },
-  { to: '/stats', path: '/stats', icon: 'insights', label: 'Stats' },
+  { to: '/stats', path: '/stats', icon: 'bar_chart', label: 'Stats' },
   { to: '/posts', path: '/posts', icon: 'favorite', label: 'Posts' },
 ];
 
@@ -171,7 +171,7 @@ export default function Navbar({ session }) {
   const link = (item) => (
     <li className="nav-item" key={item.to}>
       <Link to={item.to} className={`nav-link${isActive(pathname, item.path) ? ' active' : ''}`} data-path={item.path}>
-        <span className="nav-icon material-symbols-rounded">{item.icon}</span>
+        <span className="nav-icon material-symbols-rounded" data-icon={item.icon}>{item.icon}</span>
         <span className="nav-label">{item.label}</span>
         {item.to === '/notifications' && unread > 0 && (
           <span className="nav-badge" aria-label={`${unread} unread`}>{badge}</span>

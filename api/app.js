@@ -266,7 +266,7 @@ const AyahOfTheDay = require("./models/AyahOfTheDay.js");
 // scheduler needs it too. It used to live here and read the same shared cached
 // field the page read, so both showed whichever translation resolved first that
 // day - usually the English default, because a guest usually arrives first.
-const { resolveAyahText, DEFAULT_TRANSLATION, parseEdition } = require("./services/ayahOfDay.js");
+const { resolveAyahText, DEFAULT_TRANSLATION, parseEdition, displayAuthor } = require("./services/ayahOfDay.js");
 
 // Duplicate form fields (same name twice) arrive as an array. Coerce them to a
 // single sane value so a duplicate can never build a broken path like
@@ -1256,7 +1256,7 @@ app.get("/api/quran/surah/:surahNo", async function(req, res){
         try {
             const data = await cachedJson(`https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/${id}/${surahNo}.json`);
             if (data && Array.isArray(data.chapter)) {
-                slots[index] = { id, label: `${language} - ${author}`, texts: data.chapter.map((c) => c.text) };
+                slots[index] = { id, label: `${language} - ${displayAuthor(author)}`, texts: data.chapter.map((c) => c.text) };
             }
         } catch (err) {
             console.error(`api/quran/surah: edition ${id} -`, err.message);
@@ -1451,6 +1451,10 @@ app.get("/api/app/meta", async function(req, res){
         appFontSize: Number.isFinite(Number(settings.appFontSize)) ? Number(settings.appFontSize) : 100,
         quranFontSize: Number.isFinite(Number(settings.quranFontSize)) ? Number(settings.quranFontSize) : 100,
         translationFontSize: Number.isFinite(Number(settings.translationFontSize)) ? Number(settings.translationFontSize) : 100,
+        // The reader's translations ("id:language:author"), primary first; the
+        // default one for a guest. The Android app keeps these on the phone
+        // with the Arabic text, without being asked (services/offline/auto.js).
+        quranEditions: [...new Set([getPrimaryEdition(settings), ...getFavoriteEditions(settings)].filter(Boolean))].slice(0, 6),
         banners
     });
 });

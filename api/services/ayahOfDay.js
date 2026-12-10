@@ -23,12 +23,19 @@ const { cachedJson } = require("../utils/quranCache.js");
 // never blank for a guest or a brand-new account.
 const DEFAULT_TRANSLATION = "eng-abdullahyusufal:English:Abdullah Yusuf Ali";
 
+// The edition list this app reads spells one publisher "Jan Turst Foundation".
+// The stored value keeps that spelling (it identifies the edition); only the
+// name people read is corrected.
+function displayAuthor(author) {
+    return String(author || "").replace(/\bTurst\b/g, "Trust");
+}
+
 function parseEdition(combinedStr) {
     const parts = String(combinedStr || "").split(":");
     return {
         id: parts[0] || "",
         lan: parts[1] || "",
-        author: parts[2] || parts[0] || "",
+        author: displayAuthor(parts[2] || parts[0] || ""),
     };
 }
 
@@ -132,4 +139,5 @@ module.exports = {
     parseEdition,
     resolveAyahText,
     ayahTextForEdition,
+    displayAuthor
 };

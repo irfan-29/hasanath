@@ -23,6 +23,7 @@ import org.json.JSONObject;
 public class NotificationPoller extends JobService {
 
     static final int JOB_ID = 4242;
+    static final int JOB_ONCE = 4243;
     static final String PREF_SEEN = "notifySeenAt";   // newest createdAt already handled (ISO)
 
     static void schedule(Context c) {
@@ -33,6 +34,22 @@ public class NotificationPoller extends JobService {
             .setPeriodic(15 * 60 * 1000L)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setPersisted(true)
+            .build();
+        try { js.schedule(job); } catch (Exception ignored) { }
+    }
+
+    /**
+     * One extra check as soon as there is a network, on top of the periodic
+     * one. Phones that put apps to sleep can hold the periodic job back for
+     * hours; the prayer alarms still fire on time, so each of them asks for
+     * this.
+     */
+    static void runSoon(Context c) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (js == null) return;
+        JobInfo job = new JobInfo.Builder(JOB_ONCE, new ComponentName(c, NotificationPoller.class))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setOverrideDeadline(10 * 60 * 1000L)
             .build();
         try { js.schedule(job); } catch (Exception ignored) { }
     }

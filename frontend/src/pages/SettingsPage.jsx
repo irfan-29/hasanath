@@ -7,7 +7,7 @@ import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
-import { downloadTranslation, removeTranslation, translationJob, parseEditionValue } from '../services/offline/downloads';
+import { downloadTranslation, removeTranslation, translationJob, parseEditionValue, displayAuthor } from '../services/offline/downloads';
 import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
@@ -1005,7 +1005,7 @@ export default function SettingsPage() {
           {editions.length === 0
             ? <span className="text-muted">Select preferred Quran editions</span>
             : editions.map((e) => {
-                const [, , author] = String(e).split(':');
+                const author = displayAuthor(String(e).split(':')[2]);
                 // views/settings.ejs builds these with .edition-pill plus a
                 // nested .remove-pill x, not a Bootstrap badge. The version here
                 // used `badge badge-primary pill` - "pill" is not a class
@@ -1074,8 +1074,8 @@ export default function SettingsPage() {
         hint="Shown on Ayah of the Day and listed first on the surah page."
         value={primary}
         options={editions.map((e) => {
-          const [id, lang, author] = String(e).split(':');
-          return { value: e, label: `${author || lang} · ${lang}` };
+          const [, lang, author] = String(e).split(':');
+          return { value: e, label: `${displayAuthor(author) || lang} · ${lang}` };
         })}
         onChange={async (value) => {
           const previous = primary;
@@ -1085,7 +1085,7 @@ export default function SettingsPage() {
         renderLabel={(v) => {
           if (!v) return 'Select editions first';
           const [, lang, author] = String(v).split(':');
-          return `${author || ''} · ${lang || ''}`;
+          return `${displayAuthor(author)} · ${lang || ''}`;
         }} />
       </div>
       )}
@@ -1250,7 +1250,7 @@ function EditionRow({ e, language, preview, selected, onToggle }) {
          onClick={() => onToggle(value, on)}
          role="option"
          aria-selected={on}>
-      <strong className="edition-row-author">{e.author}</strong>
+      <strong className="edition-row-author">{displayAuthor(e.author)}</strong>
       {preview && (
         <span className="edition-row-preview" dir={e.direction === 'rtl' ? 'rtl' : 'ltr'}>
           {preview}

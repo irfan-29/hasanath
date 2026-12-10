@@ -27,9 +27,9 @@ const FALLBACK_AYAH = {
 // has the checklist. From 1.1 the app has no updater of its own: updates
 // come through Google Play (version.json is only read by 1.0 phones).
 const ANDROID_APP = {
-  version: '1.2',
+  version: '1.3',
   size: '106 KB',
-  href: '/android/Hasanath-1.2.apk',
+  href: '/android/Hasanath-1.3.apk',
 };
 
 // The studio behind Hasanath. That site lives in its own repository and is
@@ -169,7 +169,7 @@ const TOOLS = [
   },
   {
     art: 'stats',
-    icon: 'insights',
+    icon: 'bar_chart',
     title: 'Stats',
     body: 'Salah, challenges and giving, gathered into one monthly view.',
     to: '/stats',
@@ -1606,7 +1606,7 @@ export default function LandingPage() {
                   <span className={`landing-tool-art landing-tool-art--${tool.art}`} aria-hidden="true">
                     <ToolArt kind={tool.art} />
                   </span>
-                  <span className="landing-tool-icon material-symbols-rounded" aria-hidden="true">
+                  <span className="landing-tool-icon material-symbols-rounded" aria-hidden="true" data-icon={tool.icon}>
                     {tool.icon}
                   </span>
                   <h3>

@@ -211,8 +211,16 @@ export async function removeQuranText() {
 
 // A translation is stored under its edition id. The "value" is the combined
 // "id:language:author" string the account keeps.
+// The edition list spells one publisher "Jan Turst Foundation". The stored
+// value keeps that spelling (it identifies the edition); the name people read
+// is corrected here.
+export function displayAuthor(author) {
+  return String(author || '').replace(/\bTurst\b/g, 'Trust');
+}
+
 export function parseEditionValue(value) {
-  const [id = '', language = '', author = ''] = String(value || '').split(':');
+  const [id = '', language = '', rawAuthor = ''] = String(value || '').split(':');
+  const author = displayAuthor(rawAuthor);
   return { id, language, author, label: `${language} - ${author || id}` };
 }
 

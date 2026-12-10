@@ -45,6 +45,8 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
   const [target, setTarget] = useState('5');
   const [period, setPeriod] = useState('30');
   const [creatingChallenge, setCreatingChallenge] = useState(false);
+  // The set-up form is folded away until the reader asks for it.
+  const [challengeOpen, setChallengeOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -271,10 +273,25 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       <div className="container1 is-flat quran-challenge-card">
         <div className="card-header">
           <h3>Daily Ayah challenge</h3>
-          {activeReading.length > 0 && (
+          {activeReading.length > 0 ? (
             <span className="badge badge-primary">
               {activeReading.length} active
             </span>
+          ) : (
+            /* With no challenge running, the form stays folded away behind
+               this button so the surah list is not pushed down the page. */
+            <button
+              type="button"
+              className="btn btn-outline btn-sm quran-challenge-toggle"
+              aria-expanded={challengeOpen}
+              aria-controls="ayah-challenge-setup"
+              onClick={() => setChallengeOpen((open) => !open)}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">
+                {challengeOpen ? 'expand_less' : 'add'}
+              </span>
+              {challengeOpen ? 'Close' : 'Set daily challenge'}
+            </button>
           )}
         </div>
 
@@ -317,7 +334,8 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           );
         })}
 
-        {activeReading.length === 0 && (
+        {activeReading.length === 0 && challengeOpen && (
+          <div id="ayah-challenge-setup">{
           !isLoggedIn ? (
             <p className="quran-challenge-gate">
               <span className="material-symbols-rounded" aria-hidden="true">lock</span>
@@ -368,6 +386,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               </div>
             </div>
           )
+          }</div>
         )}
 
         {challengeError && (
@@ -396,24 +415,27 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           {filtered.map((surah, i) => {
             const no = surahs.indexOf(surah) + 1;
             return (
-              <Link key={no} to={`/surah/${no}`} className="surah-card">
+              <Link key={no} to={`/surah/${no}`} className="surah-card surah-card--row">
                 <span className="surah-card-number">{no}</span>
+                {/* One compact row per surah: the name over a single line of
+                    details, with the Arabic name where the arrow used to
+                    waste the right-hand side. The whole row is the link. */}
                 <div className="surah-card-content">
                   <p className="surah-name">{surah.surahName}</p>
-                  {/* The Arabic name wears the reader's chosen Qur'an face,
-                      the same one the ayahs use, instead of the UI font. */}
-                  <p
-                    className="surah-arabic"
-                    dir="rtl"
-                    lang="ar"
-                    style={{ fontFamily: `'${favoriteFont}', serif` }}
-                  >
-                    {surah.surahNameArabic}
+                  <p className="surah-meta">
+                    {surah.surahNameTranslation} · {surah.revelationPlace} · {surah.totalAyah} Ayahs
                   </p>
-                  <p className="surah-translation">{surah.surahNameTranslation}</p>
-                  <p className="surah-meta">{surah.revelationPlace} · {surah.totalAyah} Ayahs</p>
                 </div>
-                <span className="material-symbols-rounded surah-card-arrow">chevron_right</span>
+                {/* The Arabic name wears the reader's chosen Qur'an face,
+                    the same one the ayahs use, instead of the UI font. */}
+                <span
+                  className="surah-arabic"
+                  dir="rtl"
+                  lang="ar"
+                  style={{ fontFamily: `'${favoriteFont}', serif` }}
+                >
+                  {surah.surahNameArabic}
+                </span>
               </Link>
             );
           })}

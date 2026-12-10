@@ -9,6 +9,7 @@ import Player from './components/Player';
 import TabBar from './components/TabBar';
 import DownloadTray from './components/DownloadTray';
 import { prefetchDuas } from './services/duaData';
+import { autoDownloadQuran, inAndroidApp } from './services/offline/auto';
 
 // The last boot data, for starting the app with no connection.
 const META_COPY_KEY = 'hasanath-meta-copy';
@@ -149,6 +150,18 @@ function Shell() {
     }, 4000);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // In the Android app the Qur'an comes to the phone the same way, unasked:
+  // the Arabic text and the reader's translations (services/offline/auto.js).
+  // It waits for the first meta answer, which says which translations those
+  // are, and for the app to have settled.
+  const quranEditions = meta && !meta.offline ? meta.quranEditions : null;
+  const editionsKey = Array.isArray(quranEditions) ? quranEditions.join('|') : '';
+  useEffect(() => {
+    if (!booted || !inAndroidApp() || !editionsKey) return undefined;
+    const timer = window.setTimeout(() => { autoDownloadQuran(editionsKey.split('|')); }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [booted, editionsKey]);
 
   // Acknowledging a one-time banner hides it immediately and records the view
   // on the server. The local removal happens first so the dialog cannot linger
@@ -304,7 +317,9 @@ function Shell() {
   // This is deliberately before the shell: the sidebar has nothing to do on a
   // marketing page.
   if (pathname === '/') {
-    if (resolved.isLoggedIn) {
+    // Inside the Android app there is nothing to market, and the page's
+    // "download the app" offer makes no sense: guests go straight to the app.
+    if (resolved.isLoggedIn || inAndroidApp()) {
       const target = resolved.homePath && resolved.homePath !== '/' ? resolved.homePath : '/quran';
       return <Navigate to={target} replace />;
     }
