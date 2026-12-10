@@ -18263,7 +18263,7 @@ html[data-glass="on"] {
   --glass-line: rgba(255, 255, 255, 0.82);
   --glass-shadow: 0 16px 36px -24px rgba(15, 23, 42, 0.38), 0 2px 6px -4px rgba(15, 23, 42, 0.1);
   --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  --glass-float: rgba(255, 255, 255, 0.8);
+  --glass-float: rgba(255, 255, 255, 0.98);
   --glass-float-blur: blur(22px) saturate(170%);
   --glass-solid: #ffffff;
 
@@ -18288,7 +18288,7 @@ html[data-glass="on"][data-theme="dark"] {
   --glass-line: rgba(255, 255, 255, 0.11);
   --glass-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.8);
   --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --glass-float: rgba(17, 26, 43, 0.82);
+  --glass-float: rgba(17, 26, 43, 0.98);
   --glass-solid: #111a2b;
 
   --color-surface: rgba(30, 41, 59, 0.46);
@@ -18362,7 +18362,10 @@ html[data-glass="on"] :where(
 html[data-glass="on"] :where(
   .app-date-menu,
   .app-select-menu,
+  .app-toast,
+  .audio-menu,
   .confirm-card,
+  .charity-delete-dialog,
   .charity-more-menu,
   .custom-dropdown-menu,
   .dropdown-search-custom,
@@ -18374,7 +18377,8 @@ html[data-glass="on"] :where(
   .post-more-menu,
   .stats-module-filter-menu,
   .surah-dropdown,
-  .surah-sticky-bar
+  .surah-sticky-bar,
+  .tabbar-sheet
 ) {
   background: var(--glass-float);
   border-color: var(--glass-line);
@@ -19037,3 +19041,74 @@ html[data-glass="on"] .download-tray-item {
    edge of each, so a card with one line less does not lift its button. */
 .friend-suggestion .friend-suggestion-add { margin-top: auto; }
 .friend-suggestion .friend-suggestion-meta { margin-bottom: 0.35rem; }
+
+
+/* ==========================================================================
+   Android testing round 2, December 2026
+   ========================================================================== */
+
+/* Glass: a menu that opens over a card sits inside that card's own blur, so
+   its blur has nothing left to soften and the words underneath stayed
+   readable. --glass-float is now all but solid (0.98, above); the frosted
+   edge and shine remain, the text behind does not. */
+
+/* A magnifier inside every search box. Drawn as a background so no markup
+   changes and the placeholder lines up after it. */
+.surah-search-input,
+.friend-search > .form-control,
+.admin-search > .form-control,
+.dropdown-search-custom {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: 0.85rem center !important;
+  background-size: 1.1rem 1.1rem !important;
+  padding-left: 2.6rem !important;
+}
+
+/* Quick links under Continue Reading. */
+.quran-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Profile: Add friend and Block share one line, equal widths, at every size.
+   The header keeps room on the right for the share icon only on its first
+   line, so the buttons run the full width of the card. */
+.profile-header { padding-right: 1.5rem; }
+.profile-header .profile-meta { padding-right: 2.5rem; }
+
+.profile-actions,
+.profile-friend-actions {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 100%;
+}
+
+.profile-friend-actions { flex: 2.4 1 0; min-width: 0; }
+
+/* Three buttons on a narrow phone: the words matter more than the icons. */
+@media (max-width: 400px) {
+  .profile-friend-actions .material-symbols-rounded { display: none; }
+}
+
+.profile-actions > .btn,
+.profile-friend-actions > .btn,
+.profile-actions > .profile-friend-state {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+}
+
+.profile-actions .btn .material-symbols-rounded { font-size: 1.15rem; margin: 0; }
+
+@media (min-width: 769px) {
+  .profile-actions { max-width: 26rem; }
+}

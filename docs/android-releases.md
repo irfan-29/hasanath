@@ -42,7 +42,7 @@ The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
 
    ```
    aapt2 link --proto-format -o build/proto.apk -I $RES_JAR \
-     --manifest AndroidManifest.xml build/res/res.zip \
+     --manifest AndroidManifest.xml -A assets build/res/res.zip \
      --min-sdk-version 24 --target-sdk-version 36 \
      --version-code <code> --version-name <version>
    mkdir -p build/mod && cd build/mod && unzip -q ../proto.apk
@@ -71,3 +71,21 @@ The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
 3. Commit and push.
 
 Keep APK and AAB files out of the repo except the one in `public/android/`.
+
+## The Qur'an inside the app
+
+From 1.4 the app carries the Arabic Qur'an and the default translation
+(Abdullah Yusuf Ali) in `assets/quran/`, about 2.4 MB of JSON that compresses
+to roughly 600 KB in the APK. `build.sh` and the bundle step above pack the
+folder with `-A assets`. On first launch the web app asks the shell for the
+two files (`HasanathAndroid.bundledQuran(name)`) and copies them into its
+offline store (`frontend/src/services/offline/auto.js`), so the reader works
+at once with no download and no connection. Other translations a reader has
+chosen are still downloaded in the background.
+
+The files are committed. Regenerate them only if the default translation
+changes or a source is corrected:
+
+```
+node scripts/build-android-quran.js
+```

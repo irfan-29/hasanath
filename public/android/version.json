@@ -1,8 +1,8 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.3.apk",
-  "sha256": "e0154072d8d7273d9e87f1271b9073ef009346aa2f1e6dced5fb753c028e1528",
-  "notes": "Download the Qur'an, translations, hadith and recitations to read and listen offline\nContinue with Google in the app\nFuture updates come through Google Play",
+  "versionCode": 5,
+  "versionName": "1.4",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.4.apk",
+  "sha256": "79e246dd13456d172175b4c463ad4cadb5dbc6213dc599e2b9fdb9f7eb7ba983",
+  "notes": "The Qur'an and its English translation are inside the app: read at once, with no download\nA new opening screen\nFuture updates come through Google Play",
   "minSupportedVersionCode": 1
 }

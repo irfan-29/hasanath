@@ -12,7 +12,7 @@ import Avatar from './Avatar';
 
 const PRIMARY = [
   { to: '/quran', path: '/quran', icon: 'auto_stories', label: 'Quran' },
-  { to: '/hadith', path: '/hadith', icon: 'format_quote', label: 'Hadith' },
+  { to: '/hadith', path: '/hadith', icon: 'library_books', label: 'Hadith' },
   { to: '/salah', path: '/salah', icon: 'checklist_rtl', label: 'Salah Tracker' },
   { to: '/salah-timings', path: '/salah-timings', icon: 'schedule', label: 'Salah Timings' },
   { to: '/qibla', path: '/qibla', icon: 'explore', label: 'Qibla' },

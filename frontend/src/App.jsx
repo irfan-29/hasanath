@@ -9,7 +9,7 @@ import Player from './components/Player';
 import TabBar from './components/TabBar';
 import DownloadTray from './components/DownloadTray';
 import { prefetchDuas } from './services/duaData';
-import { autoDownloadQuran, inAndroidApp } from './services/offline/auto';
+import { autoDownloadQuran, importBundledQuran, inAndroidApp } from './services/offline/auto';
 
 // The last boot data, for starting the app with no connection.
 const META_COPY_KEY = 'hasanath-meta-copy';
@@ -155,6 +155,12 @@ function Shell() {
   // the Arabic text and the reader's translations (services/offline/auto.js).
   // It waits for the first meta answer, which says which translations those
   // are, and for the app to have settled.
+  // The Android app carries the Qur'an: copy it into the offline store as
+  // soon as the app opens, connection or not, so the reader is ready at once.
+  useEffect(() => {
+    if (inAndroidApp()) importBundledQuran();
+  }, []);
+
   const quranEditions = meta && !meta.offline ? meta.quranEditions : null;
   const editionsKey = Array.isArray(quranEditions) ? quranEditions.join('|') : '';
   useEffect(() => {

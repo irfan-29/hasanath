@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { searchable, searchList } from '../../services/searchText';
 import { quran } from '../../services/api';
 import { prefs } from '../../services/offline/quran';
 import { audioJob, downloadAudio, removeAudio, storedAudio } from '../../services/offline/downloads';
@@ -58,11 +59,21 @@ export default function AudioTab({ surahs, onPlaySurah }) {
     }
   }
 
+  // Each surah is searched by its number, its name, its Arabic name and its
+  // English meaning; "fatiha", "yasin", "the cow" and "18" all find theirs.
+  const surahIndex = useMemo(
+    () => surahs.map((s, i) => searchable(
+      `${i + 1} ${s.surahName} ${s.surahNameArabic || ''} ${s.surahNameTranslation || ''}`,
+    )),
+    [surahs],
+  );
   const filtered = useMemo(() => {
-    const q = term.trim().toLowerCase();
+    const q = term.trim();
     if (!q) return surahs;
-    return surahs.filter((s, i) => s.surahName.toLowerCase().includes(q) || String(i + 1).includes(q));
-  }, [surahs, term]);
+    // A number goes straight to that surah (and the ones starting with it).
+    if (/^\d+$/.test(q)) return surahs.filter((s, i) => String(i + 1).startsWith(q));
+    return searchList(surahs, surahIndex, q, { loose: true });
+  }, [surahs, surahIndex, term]);
 
   async function play(no) {
     setLoading(no);

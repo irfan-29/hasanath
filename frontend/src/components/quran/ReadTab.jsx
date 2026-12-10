@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { searchable, searchList } from '../../services/searchText';
 import { Link } from 'react-router-dom';
 import { challenges, quran } from '../../services/api';
 import { useToast } from '../ToastProvider';
@@ -18,6 +19,15 @@ const PERIOD_OPTIONS = [
 // The exact verse a reading challenge should reopen at. `lastAyah` is the most
 // recent "surah:ayah" the server counted today; without it the reader's own
 // last-read position is the best guess.
+// Shortcuts under Continue Reading. Ayatul Kursi opens on its own verse.
+const QUICK_LINKS = [
+  { label: 'Al-Kahf', to: '/surah/18' },
+  { label: 'Al-Mulk', to: '/surah/67' },
+  { label: 'Ayatul Kursi', to: '/surah/2?ayah=255&view=single' },
+  { label: 'Ya-Sin', to: '/surah/36' },
+  { label: 'Ar-Rahman', to: '/surah/55' },
+];
+
 function readingLink(challenge, lastRead) {
   const [surahNo, ayahNo] = String(challenge.lastAyah || '').split(':').map(Number);
   if (Number.isInteger(surahNo) && surahNo >= 1 && Number.isInteger(ayahNo) && ayahNo >= 1) {
@@ -57,11 +67,21 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
     return () => { cancelled = true; };
   }, []);
 
+  // Each surah is searched by its number, its name, its Arabic name and its
+  // English meaning; "fatiha", "yasin", "the cow" and "18" all find theirs.
+  const surahIndex = useMemo(
+    () => surahs.map((s, i) => searchable(
+      `${i + 1} ${s.surahName} ${s.surahNameArabic || ''} ${s.surahNameTranslation || ''}`,
+    )),
+    [surahs],
+  );
   const filtered = useMemo(() => {
-    const q = term.trim().toLowerCase();
+    const q = term.trim();
     if (!q) return surahs;
-    return surahs.filter((s, i) => s.surahName.toLowerCase().includes(q) || String(i + 1).includes(q));
-  }, [surahs, term]);
+    // A number goes straight to that surah (and the ones starting with it).
+    if (/^\d+$/.test(q)) return surahs.filter((s, i) => String(i + 1).startsWith(q));
+    return searchList(surahs, surahIndex, q, { loose: true });
+  }, [surahs, surahIndex, term]);
 
   const shown = randomAyah || ayahOfTheDay;
   const isRandom = Boolean(randomAyah);
@@ -265,6 +285,18 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           </div>
         </div>
       )}
+
+      {/* The passages people come back to most, one tap away. */}
+      <div className="container1 is-flat">
+        <div className="card-header"><h3>Quick links</h3></div>
+        <div className="quran-quick-links">
+          {QUICK_LINKS.map((link) => (
+            <Link key={link.label} to={link.to} className="surah-pill">
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      </div>
 
       {/* The daily ayah challenge lives here because this is where reading
           starts. It is a normal personal challenge underneath, so the

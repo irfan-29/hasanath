@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.3.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.4.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -233,6 +233,14 @@ living spec; update this file when a requirement changes.
   chart for Stats (`data-icon="bar_chart"`, drawn by CSS because the icon font
   subset has no such glyph); ticks in the notification choices; the admin
   overview no longer scrolls sideways.
+- [x] Android 1.4 (versionCode 5): the Arabic Qur'an and the default
+  translation ship inside the app (`assets/quran/`, built by
+  `scripts/build-android-quran.js`) and are copied into the offline store on
+  first launch, so nothing is downloaded to start reading; an animated opening
+  screen (`SplashBackdrop.java`). On the web side: forgiving search for surahs
+  and duas (`services/searchText.js`), a magnifier in every search box, quick
+  links under Continue Reading, book icons for Hadith and Duas, profile
+  buttons on one line, and glass menus that no longer show the text behind.
 - [x] Downloads: the Arabic Qur'an, each chosen translation, chosen hadith
   collections and single recitations can be kept on the phone (IndexedDB) and
   are read from there first, so the reader, hadith and saved recitations work

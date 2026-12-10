@@ -19,7 +19,7 @@ const TABS = [
 // single-line row of four. Timings is not here because it wears the clock
 // icon in the top bar beside the account.
 const MORE = [
-  { to: '/hadith', path: '/hadith', icon: 'format_quote', label: 'Hadith' },
+  { to: '/hadith', path: '/hadith', icon: 'library_books', label: 'Hadith' },
   { to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: 'Dhikr & Dua' },
   { to: '/masjids', path: '/masjids', icon: 'mosque', label: 'Masjids' },
   { to: '/calendar', path: '/calendar', icon: 'calendar_month', label: 'Islamic Calendar' },

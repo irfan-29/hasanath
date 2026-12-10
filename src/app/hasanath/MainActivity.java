@@ -400,6 +400,32 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { public void run() { openStorePage(); }});
         }
 
+        /**
+         * The Qur'an that ships inside the app (assets/quran/): "quran" for
+         * the surah list and Arabic text, or a translation id. Returns the
+         * file's JSON, or "" if this build does not carry it. The web app
+         * copies it into its offline store on first launch, so the reader
+         * works at once and without a connection.
+         */
+        @JavascriptInterface
+        public String bundledQuran(String name) {
+            if (name == null || !name.matches("[a-z0-9-]{1,40}")) return "";
+            try {
+                java.io.InputStream in = getAssets().open("quran/" + name + ".json");
+                try {
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(1 << 20);
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    return out.toString("UTF-8");
+                } finally {
+                    in.close();
+                }
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
         /** e.g. to show "App version 2.0" in Settings */
         @JavascriptInterface
         public String appVersion() { return versionName(MainActivity.this); }
@@ -760,6 +786,18 @@ public class MainActivity extends Activity {
         s.setBackgroundColor(Color.parseColor(SPLASH_COLOR));
         s.setClickable(true);   // swallow taps meant for the page underneath
 
+        // The animated background. It is decoration: if a phone cannot draw
+        // it, the plain colour underneath is the opening screen it had before.
+        SplashBackdrop backdrop = null;
+        try {
+            backdrop = new SplashBackdrop(this);
+            s.addView(backdrop, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } catch (Throwable t) {
+            backdrop = null;
+        }
+        final SplashBackdrop fBackdrop = backdrop;
+
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.splash_logo);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (240 * dp), (int) (240 * dp), Gravity.CENTER);
@@ -788,6 +826,19 @@ public class MainActivity extends Activity {
         // Centre the logo + name as ONE group. The logo starts at the exact
         // centre (where Android 12+'s system splash leaves it) and glides up
         // into place as the name fades in underneath.
+        // Bismillah, quietly, near the foot of the screen.
+        final TextView fBismillah = new TextView(this);
+        fBismillah.setText("\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650");
+        fBismillah.setTextColor(Color.WHITE);
+        fBismillah.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        fBismillah.setAlpha(0f);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bp.bottomMargin = (int) (92 * dp);
+        s.addView(fBismillah, bp);
+
+        final TextView fTag = tag;
         final ImageView fLogo = logo;
         final LinearLayout fWords = words;
         final float fdp = dp;
@@ -798,27 +849,40 @@ public class MainActivity extends Activity {
             float total = glyphH + gap + textH;
             float logoY = -total / 2f + glyphH / 2f;
             float wordsY = total / 2f - textH / 2f;
-            fWords.setTranslationY(wordsY + 8 * fdp);
-            fLogo.animate().translationY(logoY).setDuration(420)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-            fWords.animate().alpha(1f).translationY(wordsY).setDuration(420).setStartDelay(120)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            fWords.setTranslationY(wordsY + 14 * fdp);
+            if (fBackdrop != null) fBackdrop.setFocusOffset(logoY);
+            // The logo glides up with a small bounce; the name, then the
+            // tagline, rise in after it.
+            fLogo.animate().translationY(logoY).scaleX(1.06f).scaleY(1.06f).setDuration(520)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
+            fWords.animate().alpha(1f).translationY(wordsY).setDuration(460).setStartDelay(160)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
+            fTag.setAlpha(0f);
+            fTag.setTranslationY(6 * fdp);
+            fTag.animate().alpha(1f).translationY(0f).setDuration(420).setStartDelay(380).start();
+            fBismillah.animate().alpha(0.9f).setDuration(600).setStartDelay(520).start();
         }});
 
-        final ProgressBar spinner = new ProgressBar(this);
-        spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.argb(230, 255, 255, 255)));
-        spinner.setVisibility(View.INVISIBLE);
-        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams((int) (32 * dp), (int) (32 * dp),
-            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        sp.bottomMargin = (int) (72 * dp);
-        s.addView(spinner, sp);
-        s.postDelayed(new Runnable() { public void run() {
-            if (splash != null && !splashHiding) {
-                spinner.setAlpha(0f);
-                spinner.setVisibility(View.VISIBLE);
-                spinner.animate().alpha(1f).setDuration(250).start();
-            }
-        }}, 1100);
+        // Loading taking a while: the backdrop draws a thin moving line. On a
+        // phone without the backdrop, the old spinner does the job.
+        if (backdrop != null) {
+            backdrop.showProgressAfter(1100);
+        } else {
+            final ProgressBar spinner = new ProgressBar(this);
+            spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.argb(230, 255, 255, 255)));
+            spinner.setVisibility(View.INVISIBLE);
+            FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams((int) (32 * dp), (int) (32 * dp),
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            sp.bottomMargin = (int) (72 * dp);
+            s.addView(spinner, sp);
+            s.postDelayed(new Runnable() { public void run() {
+                if (splash != null && !splashHiding) {
+                    spinner.setAlpha(0f);
+                    spinner.setVisibility(View.VISIBLE);
+                    spinner.animate().alpha(1f).setDuration(250).start();
+                }
+            }}, 1100);
+        }
 
         words.setAlpha(0f);
 
@@ -846,8 +910,9 @@ public class MainActivity extends Activity {
     void hideSplash() {
         if (splash == null || splashHiding) return;
         splashHiding = true;
-        // Keep the brand on screen for a beat even on a warm, instant load.
-        long wait = Math.max(0, 700 - (SystemClockNow() - splashShownAt));
+        // Keep the opening on screen long enough for its animation to land,
+        // even on a warm, instant load.
+        long wait = Math.max(0, 1200 - (SystemClockNow() - splashShownAt));
         final View s = splash;
         s.postDelayed(new Runnable() { public void run() {
             s.animate().alpha(0f).setDuration(260).withEndAction(new Runnable() { public void run() {

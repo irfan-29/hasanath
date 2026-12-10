@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { searchable, searchScore } from '../services/searchText';
 import { createPortal } from 'react-dom';
 import FormSelect from '../components/FormSelect';
 import { useToast } from '../components/ToastProvider';
@@ -24,7 +25,7 @@ const DUA_PAGE_SIZE = 30;
 
 const TABS = [
   { id: 'dhikr', label: 'Dhikr', icon: 'repeat' },
-  { id: 'duas', label: 'Duas', icon: 'format_quote' },
+  { id: 'duas', label: 'Duas', icon: 'menu_book' },
   { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark' },
 ];
 
@@ -291,24 +292,37 @@ export default function DhikrDuaPage() {
   const duas = activeCollection?.duas || [];
   const categories = activeCollection?.categories || [];
 
+  // Searched once per collection, not on every keystroke: title, category,
+  // Arabic (with or without its marks), transliteration, meaning, reference.
+  const duaIndex = useMemo(
+    () => duas.map((dua) => searchable([
+      dua.title,
+      dua.category,
+      dua.subcategory,
+      dua.arabic,
+      dua.transliteration,
+      dua.translation,
+      dua.reference,
+    ].join(' '))),
+    [duas],
+  );
+
   const filteredDuas = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return duas.filter((dua) => {
-      if (category !== 'All' && dua.category !== category) return false;
-      if (!term) return true;
-      return [
-        dua.title,
-        dua.subcategory,
-        dua.arabic,
-        dua.transliteration,
-        dua.translation,
-        dua.reference,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(term);
-    });
-  }, [category, duas, query]);
+    const term = query.trim();
+    const pool = duas
+      .map((dua, i) => ({ dua, entry: duaIndex[i] }))
+      .filter(({ dua }) => category === 'All' || dua.category === category);
+    if (!term) return pool.map(({ dua }) => dua);
+    // Titles first: someone typing "sleep" wants the dua for sleeping before
+    // every dua that happens to mention sleep.
+    const inTitle = [];
+    const elsewhere = [];
+    for (const { dua, entry } of pool) {
+      if (!searchScore(entry, term)) continue;
+      (searchScore(searchable(`${dua.title} ${dua.subcategory || ''}`), term) ? inTitle : elsewhere).push(dua);
+    }
+    return inTitle.concat(elsewhere);
+  }, [category, duas, duaIndex, query]);
 
   const visibleDuas = filteredDuas.slice(0, duaLimit);
 
