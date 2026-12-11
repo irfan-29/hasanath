@@ -249,8 +249,8 @@ living spec; update this file when a requirement changes.
   into the page (on a phone, out to the screen edges). Web only.
 - [x] Android 1.5 to 1.7 (versionCode 8): the opening screen stays about
   3.5 s while the Bismillah, as calligraphy, is lit right to left
-  (`BismillahView.java`; the Bismillah sign of the Amiri typeface, carried as
-  `assets/fonts/bismillah.ttf`); a failed first load is retried behind the
+  (`BismillahView.java`; from the Bismillah sign of the Amiri typeface with
+  its long sweep halved, `scripts/build-bismillah-font.py`); a failed first load is retried behind the
   opening screen before any error is shown, so the app opens offline; only
   verifiable hosts are declared for App Links, and the app offers the
   settings screen when an address is still switched off.

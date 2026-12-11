@@ -878,8 +878,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        // Half the empty space that used to sit under it.
-        bp.bottomMargin = (int) (46 * dp);
+        bp.bottomMargin = (int) (84 * dp);
         s.addView(bismillah, bp);
         final View fBismillah = bismillah;
         final BismillahView fReading = reading;

@@ -81,20 +81,22 @@ left). Its timing is three constants beside `SystemClockNow()`:
 behind it; the screen lifts when the page is ready and `SPLASH_MIN_MS` has
 passed, or after 12 s whatever happens.
 
-The Bismillah is calligraphy, not typed text: the Bismillah sign (U+FDFD) of
-Amiri Bold (SIL Open Font License), which has the long sweep of "Bism". The
-app carries a copy of the font cut down to that one sign
-(`assets/fonts/bismillah.ttf`, 5 KB), made with fontTools:
+The Bismillah is calligraphy, not typed text. It comes from the Bismillah
+sign (U+FDFD) of Amiri Bold (SIL Open Font License), in which the "s" of
+"Bism" is one long sweeping line. That line is about half the width of the
+piece, so on a phone the words came out small; the app's copy has the sweep
+shortened to half its length and nothing else changed. Because it is no
+longer Amiri as published, the file is named "Hasanath Bismillah" inside.
 
 ```
-pyftsubset Amiri-Bold.ttf --unicodes=FDFD --layout-features='*' \
-  --output-file=assets/fonts/bismillah.ttf
+python3 scripts/build-bismillah-font.py /path/to/Amiri-Bold.ttf
 ```
 
-`BismillahView` turns the sign into a shape, scales it to the screen's width
-and lights it from the right. To use another piece of calligraphy, swap in a
-font whose U+FDFD is the form wanted. If the file cannot be read, the line is
-written out in the phone's own Arabic lettering.
+writes `assets/fonts/bismillah.ttf` (6 KB, that one sign). The length of the
+sweep is `KEEP` at the top of the script. `BismillahView` turns the sign into
+a shape, scales it to the screen's width and lights it from the right. If the
+file cannot be read, the line is written out in the phone's own Arabic
+lettering.
 
 ## App Links
 

@@ -132,8 +132,7 @@ class SplashBackdrop extends View {
         if (now >= progressAt) {
             float in = ease((now - progressAt) / 300f);
             float trackW = 132 * dp, trackH = 3 * dp;
-            // Under the Bismillah, clear of the gesture bar.
-            float left = cx - trackW / 2f, top = h - 36 * dp;
+            float left = cx - trackW / 2f, top = h - 60 * dp;
             fill.setColor(Color.argb((int) (56 * in), 255, 255, 255));
             c.drawRoundRect(left, top, left + trackW, top + trackH, trackH, trackH, fill);
             float q = ((now - progressAt) % 1300) / 1300f;

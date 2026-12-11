@@ -24,11 +24,13 @@ import android.view.View;
  * word, leaving it bright and glowing behind; once it is fully lit the glow
  * breathes gently until the app opens.
  *
- * The calligraphy is the Bismillah sign (U+FDFD) of the Amiri typeface (SIL
- * Open Font License), carried in the app as assets/fonts/bismillah.ttf, a
- * copy of the font cut down to that one sign. It is drawn as a shape and
- * scaled to the width of the screen. If the font cannot be read, the line is
- * written out in the phone's own Arabic lettering instead.
+ * The calligraphy comes from the Bismillah sign (U+FDFD) of the Amiri
+ * typeface (SIL Open Font License), with the long sweep after "Bis" shortened
+ * to half its length so the words are larger on a phone
+ * (scripts/build-bismillah-font.py makes assets/fonts/bismillah.ttf, a font
+ * holding just that one sign). It is drawn as a shape and scaled to the width
+ * of the screen. If the font cannot be read, the line is written out in the
+ * phone's own Arabic lettering instead.
  */
 class BismillahView extends View {
     /** The line written out, for phones where the calligraphy is unavailable. */
