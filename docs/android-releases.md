@@ -72,6 +72,32 @@ The project builds without Android Studio. Tools: `aapt2`, `javac` (JDK 17+),
 
 Keep APK and AAB files out of the repo except the one in `public/android/`.
 
+## The opening screen
+
+`showSplash()` in `MainActivity.java` builds it: `SplashBackdrop` (pattern,
+glow, rings, loading line) and `BismillahView` (the line lit from right to
+left). Its timing is three constants beside `SystemClockNow()`:
+`SPLASH_READ_START`, `SPLASH_READ_MS` and `SPLASH_MIN_MS`. The page loads
+behind it; the screen lifts when the page is ready and `SPLASH_MIN_MS` has
+passed, or after 12 s whatever happens.
+
+The Bismillah's font is Noto Naskh Arabic SemiBold (SIL Open Font License),
+cut down to the letters of that one line (`assets/fonts/bismillah.ttf`,
+21 KB) with fontTools:
+
+```
+pyftsubset NotoNaskhArabic-SemiBold.ttf --text-file=bismillah.txt \
+  --layout-features='*' --output-file=assets/fonts/bismillah.ttf
+```
+
+## App Links
+
+Only hosts that serve `/.well-known/assetlinks.json` themselves are declared
+(`hasanath.app`, and the API host for old share links). A host that merely
+redirects cannot be verified and would appear switched off under "Supported
+web addresses". `checkLinkHandling()` offers the system screen, once per app
+version, if any declared address is still off.
+
 ## The Qur'an inside the app
 
 From 1.4 the app carries the Arabic Qur'an and the default translation

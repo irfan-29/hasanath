@@ -239,6 +239,7 @@ public class MainActivity extends Activity {
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             // A fresh page never inherits eyes-closed mode from the one before it.
             dhikrKeys = false;
+            loadFailed = false;
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             pollReady();
         }
@@ -252,6 +253,10 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            // This also runs after a failed load, so only a load that did not
+            // fail clears the count; otherwise an offline phone with nothing
+            // stored would retry for ever.
+            if (!loadFailed && url != null && url.startsWith("http")) loadRetries = 0;
             // The web app prefers navigator.share; WebView has none, so route it
             // to Android's share sheet.
             view.evaluateJavascript(
@@ -269,6 +274,22 @@ public class MainActivity extends Activity {
         @Override
         public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
             if (req.isForMainFrame()) {
+                // The first load after a cold start can fail where an
+                // immediate second one succeeds (the stored copy of the app is
+                // served by a worker that may not have woken yet). So the app
+                // tries again by itself, behind the opening screen, before it
+                // ever shows this message.
+                final String failed = req.getUrl() == null ? START_URL : req.getUrl().toString();
+                loadFailed = true;
+                // Only while the opening screen is still up: later in a
+                // session the message is shown at once.
+                if (splash != null && !splashHiding && loadRetries < 2 && failed.startsWith("http")) {
+                    loadRetries++;
+                    view.postDelayed(new Runnable() { public void run() {
+                        if (webView != null) webView.loadUrl(failed);
+                    }}, 450L * loadRetries);
+                    return;
+                }
                 hideSplash();
                 view.loadDataWithBaseURL(null,
                     "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -530,7 +551,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void retry() {
-            runOnUiThread(new Runnable() { public void run() { webView.loadUrl(START_URL); }});
+            runOnUiThread(new Runnable() { public void run() { loadRetries = 0; webView.loadUrl(START_URL); }});
         }
     }
 
@@ -583,6 +604,10 @@ public class MainActivity extends Activity {
      * gives apps no way to switch it on directly, so if it is still off, offer
      * to take the user to the toggle - once, and never again after it works.
      */
+    /** How many times the current page load has been retried by itself. */
+    int loadRetries;
+    boolean loadFailed;
+
     void checkLinkHandling() {
         if (Build.VERSION.SDK_INT < 31) return;
         try {
@@ -590,16 +615,23 @@ public class MainActivity extends Activity {
             DomainVerificationUserState state = dvm.getDomainVerificationUserState(getPackageName());
             if (state == null) return;
             Map<String, Integer> hosts = state.getHostToStateMap();
-            Integer main = hosts.get("hasanath.app");
-            boolean ok = state.isLinkHandlingAllowed() && main != null
-                && main != DomainVerificationUserState.DOMAIN_STATE_NONE;
+            // Every address the app declares should be on: verified by
+            // Android itself, or ticked by the reader. One that is neither
+            // opens in the browser instead.
+            boolean ok = state.isLinkHandlingAllowed();
+            for (Integer value : hosts.values()) {
+                if (value == null || value == DomainVerificationUserState.DOMAIN_STATE_NONE) ok = false;
+            }
             if (ok) return;
+            // Asked once per version of the app, not on every launch.
             final SharedPreferences prefs = getSharedPreferences("hasanath", MODE_PRIVATE);
-            if (prefs.getBoolean("askedLinks", false)) return;
-            prefs.edit().putBoolean("askedLinks", true).apply();
+            int version = 0;
+            try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { }
+            if (prefs.getInt("askedLinksVersion", -1) == version) return;
+            prefs.edit().putInt("askedLinksVersion", version).apply();
             new AlertDialog.Builder(this)
                 .setTitle("Open Hasanath links here?")
-                .setMessage("Turn on \"Open supported links\" so shared posts and surahs open in the app instead of the browser.")
+                .setMessage("Some Hasanath links still open in the browser. On the next screen, turn on \"Open supported links\" and tick every address under \"Supported web addresses\".")
                 .setPositiveButton("Turn on", new android.content.DialogInterface.OnClickListener() {
                   public void onClick(android.content.DialogInterface d, int which) {
                     try {
@@ -826,17 +858,30 @@ public class MainActivity extends Activity {
         // Centre the logo + name as ONE group. The logo starts at the exact
         // centre (where Android 12+'s system splash leaves it) and glides up
         // into place as the name fades in underneath.
-        // Bismillah, quietly, near the foot of the screen.
-        final TextView fBismillah = new TextView(this);
-        fBismillah.setText("\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650");
-        fBismillah.setTextColor(Color.WHITE);
-        fBismillah.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        fBismillah.setAlpha(0f);
+        // Bismillah near the foot of the screen, lit from right to left as it
+        // is read (BismillahView). If that view cannot be made, a plain line
+        // of text stands in for it.
+        View bismillah;
+        BismillahView reading = null;
+        try {
+            reading = new BismillahView(this);
+            bismillah = reading;
+        } catch (Throwable t) {
+            TextView plain = new TextView(this);
+            plain.setText(BismillahView.TEXT);
+            plain.setTextColor(Color.WHITE);
+            plain.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            plain.setGravity(Gravity.CENTER);
+            bismillah = plain;
+        }
+        bismillah.setAlpha(0f);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        bp.bottomMargin = (int) (92 * dp);
-        s.addView(fBismillah, bp);
+        bp.bottomMargin = (int) (96 * dp);
+        s.addView(bismillah, bp);
+        final View fBismillah = bismillah;
+        final BismillahView fReading = reading;
 
         final TextView fTag = tag;
         final ImageView fLogo = logo;
@@ -860,13 +905,15 @@ public class MainActivity extends Activity {
             fTag.setAlpha(0f);
             fTag.setTranslationY(6 * fdp);
             fTag.animate().alpha(1f).translationY(0f).setDuration(420).setStartDelay(380).start();
-            fBismillah.animate().alpha(0.9f).setDuration(600).setStartDelay(520).start();
+            fBismillah.animate().alpha(1f).setDuration(500).setStartDelay(450).start();
+            if (fReading != null) fReading.start(SPLASH_READ_START, SPLASH_READ_MS);
         }});
 
         // Loading taking a while: the backdrop draws a thin moving line. On a
         // phone without the backdrop, the old spinner does the job.
         if (backdrop != null) {
-            backdrop.showProgressAfter(1100);
+            // Only once the Bismillah has been read and the page is still not ready.
+            backdrop.showProgressAfter(SPLASH_MIN_MS + 300);
         } else {
             final ProgressBar spinner = new ProgressBar(this);
             spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.argb(230, 255, 255, 255)));
@@ -894,6 +941,12 @@ public class MainActivity extends Activity {
         s.postDelayed(new Runnable() { public void run() { hideSplash(); }}, 12000);
     }
 
+    // The opening screen's timing: the light starts across the Bismillah,
+    // takes this long to cross, and the screen lifts a moment after.
+    static final long SPLASH_READ_START = 800;
+    static final long SPLASH_READ_MS = 2300;
+    static final long SPLASH_MIN_MS = 3500;
+
     static long SystemClockNow() { return android.os.SystemClock.uptimeMillis(); }
 
     void pollReady() {
@@ -910,9 +963,10 @@ public class MainActivity extends Activity {
     void hideSplash() {
         if (splash == null || splashHiding) return;
         splashHiding = true;
-        // Keep the opening on screen long enough for its animation to land,
-        // even on a warm, instant load.
-        long wait = Math.max(0, 1200 - (SystemClockNow() - splashShownAt));
+        // The opening stays until the Bismillah has been read through, even
+        // when the page is ready sooner. The page loads behind it meanwhile,
+        // so the app is already open when the opening lifts.
+        long wait = Math.max(0, SPLASH_MIN_MS - (SystemClockNow() - splashShownAt));
         final View s = splash;
         s.postDelayed(new Runnable() { public void run() {
             s.animate().alpha(0f).setDuration(260).withEndAction(new Runnable() { public void run() {

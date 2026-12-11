@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.4.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.5.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -246,6 +246,15 @@ living spec; update this file when a requirement changes.
   at its time, the sky coloured by the hour, tonight's moon phase taken from
   the Hijri day, and a countdown to the next prayer. Dragging across it
   previews another hour. Web only: no app release needed.
+- [x] Android 1.5 (versionCode 6): the opening screen stays about 3.5 s
+  while the Bismillah is lit right to left (`BismillahView.java`, in Noto
+  Naskh Arabic carried as `assets/fonts/bismillah.ttf`); a failed first load
+  is retried behind the opening screen before any error is shown, so the app
+  opens offline; only verifiable hosts are declared for App Links, and the
+  app offers the settings screen when an address is still switched off.
+- [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
+  script and styles each page names, and falls back to the stored page when
+  the network does not answer within 4.5 s.
 - [x] Downloads: the Arabic Qur'an, each chosen translation, chosen hadith
   collections and single recitations can be kept on the phone (IndexedDB) and
   are read from there first, so the reader, hadith and saved recitations work

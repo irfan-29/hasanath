@@ -322,7 +322,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               <span className="material-symbols-rounded" aria-hidden="true">
                 {challengeOpen ? 'expand_less' : 'add'}
               </span>
-              {challengeOpen ? 'Close' : 'Set daily challenge'}
+              {challengeOpen ? 'Close' : 'Set challenge'}
             </button>
           )}
         </div>

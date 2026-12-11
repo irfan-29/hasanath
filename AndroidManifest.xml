@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.hasanath"
-    android:versionCode="5"
-    android:versionName="1.4">
+    android:versionCode="6"
+    android:versionName="1.5">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -69,18 +69,12 @@
                 <data android:pathPrefix="/salah" />
                 <data android:pathPrefix="/challenges" />
             </intent-filter>
-            <!-- The site's earlier addresses now redirect to hasanath.app, and
-                 Android does not follow a redirect when it checks a domain, so
-                 these are offered without verification. Kept apart so they
-                 cannot hold the verified ones back. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="www.hasanath.app" />
-                <data android:host="hasanath.vercel.app" />
-            </intent-filter>
+            <!-- The site's earlier addresses (www.hasanath.app and
+                 hasanath.vercel.app) are not listed. They only redirect to
+                 hasanath.app, and Android cannot verify a domain that
+                 redirects, so each showed up switched off under "Supported
+                 web addresses". A link to one opens in the browser, which
+                 follows the redirect to hasanath.app. -->
         </activity>
         <!-- Prayer reminders: the alarms themselves, plus everything that
              wipes or shifts alarms (reboot, clock or time-zone change, app

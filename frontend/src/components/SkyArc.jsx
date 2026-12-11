@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 // The sky over the Salah timings.
 //
+// It is not a card: the sky fades into the page on every side, and the
+// caption under it is ordinary page text.
+//
 // One arc from horizon to horizon. By day the sun rides it from sunrise (left)
 // to Maghrib (right); by night the moon rides it from Maghrib to the next
 // sunrise. Each prayer sits on the arc at its own time, so where the sun or
@@ -246,8 +249,11 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
 
   // ---- Geometry (in CSS pixels; the drawing is as wide as the card) ----------
   const W = Math.max(280, width || 328);
-  const H = 240;
-  const horizon = 150;
+  const horizon = 168;
+  // The sky runs a little past the horizon and fades out there; the two
+  // horizon labels sit under it, on the page itself.
+  const skyBottom = horizon + 16;
+  const H = horizon + 50;
   const cx = W / 2;
   const rx = Math.min(W / 2 - 30, 330);
   const ry = 104;
@@ -364,9 +370,31 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
             <stop offset="1" stopColor="#e8eeff" stopOpacity="0" />
           </radialGradient>
           <clipPath id="sky-above"><rect x="0" y="0" width={W} height={horizon} /></clipPath>
+          {/* The sky has no edges: it fades into the page on all four sides.
+              One mask fades left and right, the other top and bottom. */}
+          <linearGradient id="sky-fade-x-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={W} y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset={24 / W} stopColor="#fff" stopOpacity="1" />
+            <stop offset={1 - 24 / W} stopColor="#fff" stopOpacity="1" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="sky-fade-y-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={skyBottom}>
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset={30 / skyBottom} stopColor="#fff" stopOpacity="1" />
+            <stop offset={horizon / skyBottom} stopColor="#fff" stopOpacity="1" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id="sky-fade-x" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={skyBottom}>
+            <rect x="0" y="0" width={W} height={skyBottom} fill="url(#sky-fade-x-fill)" />
+          </mask>
+          <mask id="sky-fade-y" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={skyBottom}>
+            <rect x="0" y="0" width={W} height={skyBottom} fill="url(#sky-fade-y-fill)" />
+          </mask>
         </defs>
 
-        <rect x="0" y="0" width={W} height={horizon} fill="url(#sky-fill)" />
+        <g mask="url(#sky-fade-y)">
+        <g mask="url(#sky-fade-x)">
+        <rect x="0" y="0" width={W} height={skyBottom} fill="url(#sky-fill)" />
 
         <g className="sky-stars" style={{ opacity: dark }}>
           {STARS.map((star) => (
@@ -374,7 +402,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
               key={star.i}
               className="sky-star"
               cx={star.x * W}
-              cy={6 + star.y * (horizon - 30)}
+              cy={14 + star.y * (horizon - 34)}
               r={star.s}
               style={{ animationDelay: `${(star.i % 7) * 0.45}s` }}
             />
@@ -383,17 +411,18 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
 
         <g className="sky-clouds" style={{ opacity: (1 - dark) * 0.9 }}>
           <g className="sky-cloud sky-cloud--a">
-            <ellipse cx={W * 0.2} cy="52" rx="30" ry="9" />
-            <ellipse cx={W * 0.2 + 20} cy="46" rx="20" ry="9" />
+            <ellipse cx={W * 0.2} cy="70" rx="30" ry="9" />
+            <ellipse cx={W * 0.2 + 20} cy="64" rx="20" ry="9" />
           </g>
           <g className="sky-cloud sky-cloud--b">
-            <ellipse cx={W * 0.72} cy="88" rx="34" ry="8" />
-            <ellipse cx={W * 0.72 - 18} cy="83" rx="18" ry="8" />
+            <ellipse cx={W * 0.72} cy="106" rx="34" ry="8" />
+            <ellipse cx={W * 0.72 - 18} cy="101" rx="18" ry="8" />
           </g>
         </g>
+        </g>
+        </g>
 
-        {/* The ground: a dark band with a mosque on the skyline. */}
-        <rect x="0" y={horizon} width={W} height={H - horizon} className="sky-ground" />
+        {/* A mosque on the skyline. */}
         <g className="sky-skyline" transform={`translate(${cx} ${horizon})`}>
           <rect x="-34" y="-12" width="68" height="12" />
           <path d="M-16 -12a16 16 0 0 1 32 0z" />
@@ -419,7 +448,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           let anchor = 'middle';
           if (end) {
             lx = mark.p < 0.5 ? Math.max(8, mark.x - 14) : Math.min(W - 8, mark.x + 14);
-            ly = horizon + 17;
+            ly = horizon + 30;
             anchor = mark.p < 0.5 ? 'start' : 'end';
           } else if (!high) {
             lx = mark.x + (mark.p < 0.5 ? 12 : -12);
@@ -428,7 +457,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           }
           const passed = p >= mark.p - 0.001;
           return (
-            <g key={mark.key} className={`sky-mark${passed ? ' is-passed' : ''}`}>
+            <g key={mark.key} className={`sky-mark${passed ? ' is-passed' : ''}${end ? ' sky-mark--ground' : ''}`}>
               <circle cx={mark.x} cy={mark.y} r="4.5" />
               <text x={lx} y={high ? ly - 11 : ly} textAnchor={anchor} className="sky-mark-name">{mark.name}</text>
               <text x={lx} y={high ? ly : ly + 11} textAnchor={anchor} className="sky-mark-time">{mark.time}</text>
@@ -461,8 +490,13 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
       <div className="sky-caption">
         <span className="sky-kicker">{kicker}</span>
         <strong className="sky-headline">{headline}</strong>
+        <span className="sky-hint">
+          <svg className="sky-hint-icon" viewBox="0 0 24 12" aria-hidden="true">
+            <path d="M6 2 2 6l4 4M18 2l4 4-4 4M3 6h18" />
+          </svg>
+          Slide across the sky to see another hour
+        </span>
       </div>
-      <span className="sky-hint">Drag across the sky</span>
     </div>
   );
 }

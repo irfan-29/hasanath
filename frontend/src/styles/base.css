@@ -19117,10 +19117,6 @@ html[data-glass="on"] .download-tray-item {
    which left white words on white; they are off that list again and keep
    their own dark glass. */
 
-/* With glass on, the toast's text took the see-through surface colour and
-   came out grey; it is plain white on its dark pill. */
-html[data-glass="on"] .app-toast { color: #ffffff; }
-
 /* --- Surah rows ------------------------------------------------------------
    A row could grow wider than the page: one long line of details ("The Family
    of Imraan · Madina · 200 Ayahs") cannot wrap, and a grid column is never
@@ -19151,27 +19147,26 @@ html[data-glass="on"] .app-toast { color: #ffffff; }
   .surah-grid:has(.surah-card--row) { gap: 0.7rem; }
 }
 
-/* --- The sky over the Salah timings (components/SkyArc.jsx) ---------------- */
+/* --- The sky over the Salah timings (components/SkyArc.jsx) ----------------
+   Not a card. The sky fades into the page on all four sides (the fading is
+   done inside the drawing), and the caption under it is ordinary page text,
+   so nothing stands apart from the background. */
 .sky-card {
   position: relative;
   max-width: 760px;
-  margin: 1.1rem auto 0;
-  border-radius: 24px;
-  overflow: hidden;
-  background: rgb(var(--accent-chrome-rgb));
-  box-shadow: 0 22px 44px -30px rgba(10, 20, 45, 0.7);
+  margin: 0.4rem auto 0;
   /* Sideways drags move the sun; up and down still scrolls the page. */
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
-  animation: sky-in 0.5s ease-out both;
+  animation: sky-in 0.6s ease-out both;
 }
 
 .sky-card.is-dragging { cursor: grabbing; }
-.sky-card.is-night { box-shadow: 0 22px 44px -28px rgba(5, 8, 30, 0.9); }
+.sky-card.is-night .sky-headline { letter-spacing: -0.02em; }
 
-.sky-art { display: block; width: 100%; height: auto; }
+.sky-art { display: block; width: 100%; height: auto; overflow: visible; }
 
 .sky-stop { transition: stop-color 0.5s linear; }
 .sky-card.is-dragging .sky-stop { transition: none; }
@@ -19186,7 +19181,7 @@ html[data-glass="on"] .app-toast { color: #ffffff; }
 
 .sky-path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.5);
+  stroke: rgba(255, 255, 255, 0.55);
   stroke-width: 1.6;
   stroke-dasharray: 2 7;
   stroke-linecap: round;
@@ -19221,6 +19216,16 @@ html[data-glass="on"] .app-toast { color: #ffffff; }
 .sky-mark-name { font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
 .sky-mark-time { font-size: 10.5px; font-weight: 600; opacity: 0.95; }
 
+/* Sunrise and Maghrib are labelled under the horizon, on the page itself, so
+   they take the page's text colour and need no outline. */
+.sky-mark--ground .sky-mark-name,
+.sky-mark--ground .sky-mark-time {
+  fill: var(--color-text);
+  stroke: none;
+}
+
+.sky-mark--ground .sky-mark-time { fill: var(--color-text-secondary); opacity: 1; }
+
 .sky-sun { filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.7)); }
 .sky-sun-disc { fill: #fff3c4; stroke: #ffd166; stroke-width: 2; }
 
@@ -19235,21 +19240,15 @@ html[data-glass="on"] .app-toast { color: #ffffff; }
 .sky-moon-dark { fill: rgba(226, 233, 255, 0.22); }
 .sky-moon-lit { fill: #f4f6ff; }
 
-.sky-ground { fill: rgb(var(--accent-chrome-rgb)); }
-.sky-skyline { fill: rgb(var(--accent-chrome-rgb)); }
-.sky-horizon { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; }
+.sky-skyline { fill: rgba(9, 14, 34, 0.88); }
+.sky-horizon { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1; }
 
 .sky-caption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0.7rem;
   display: grid;
   justify-items: center;
   gap: 0.1rem;
-  padding: 0 4.2rem;
+  margin-top: 0.15rem;
   text-align: center;
-  color: #ffffff;
   pointer-events: none;
 }
 
@@ -19258,36 +19257,50 @@ html[data-glass="on"] .app-toast { color: #ffffff; }
   font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--color-primary-dark);
 }
 
+[data-theme="dark"] .sky-kicker { color: var(--color-primary-light); }
+
 .sky-headline {
-  font-size: 1.15rem;
+  font-size: 1.3rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1.25;
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
+/* How to use it, said once, quietly, under everything else. */
 .sky-hint {
-  position: absolute;
-  top: 0.55rem;
-  left: 0.9rem;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.8);
-  text-shadow: 0 1px 3px rgba(8, 16, 40, 0.55);
-  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
   transition: opacity 0.2s ease;
+}
+
+.sky-hint-icon {
+  width: 1.1rem;
+  height: 0.55rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .sky-card.is-dragging .sky-hint { opacity: 0; }
 
+/* The prayer cards follow straight on from the caption. */
+.sky-card + .prayer-grid { margin-top: 1.1rem; }
+
 @keyframes sky-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes sky-twinkle {
@@ -19311,3 +19324,31 @@ html[data-glass="on"] .app-toast { color: #ffffff; }
   .sky-cloud--b,
   .sky-sun-rays { animation: none; }
 }
+
+/* ==========================================================================
+   Android testing round 4, December 2026
+   ========================================================================== */
+
+/* The toast is the page's text colour with the page's surface colour as its
+   words. With glass on, "surface" is see-through, so the words went grey; the
+   last fix made them white, which is right in light mode and wrong in dark
+   mode, where the pill itself is light. Each mode now names its own colour. */
+html[data-glass="on"] .app-toast { color: #ffffff; }
+html[data-glass="on"][data-theme="dark"] .app-toast { color: #0f172a; }
+
+/* Qur'an page: a heading sat twice as far from its row of shortcuts as the
+   row sat from the next heading, so the two looked unrelated. */
+.container1.is-flat > .card-header:has(+ .scrollable-container) { margin-bottom: 0.35rem; }
+
+/* "Set challenge" shares the heading's line. It only drops below on a screen
+   too narrow for both. */
+.quran-challenge-card .card-header { gap: 0.4rem 0.6rem; }
+.quran-challenge-card .card-header h3 { min-width: 0; }
+
+.quran-challenge-toggle {
+  padding: 0.3rem 0.7rem 0.3rem 0.5rem;
+  font-size: 0.78rem;
+  gap: 0.2rem;
+}
+
+.quran-challenge-toggle .material-symbols-rounded { font-size: 1.05rem; }
