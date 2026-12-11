@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 // The sky over the Salah timings.
 //
-// It is not a card: the sky fades into the page on every side, and the
-// caption under it is ordinary page text.
+// It is not a card and has no edges: the sky is a dome of colour that is
+// strongest around the arc and thins away to nothing in every direction, on
+// a phone right out to the sides of the screen. The caption under it is
+// ordinary page text.
 //
 // One arc from horizon to horizon. By day the sun rides it from sunrise (left)
 // to Maghrib (right); by night the moon rides it from Maghrib to the next
@@ -153,6 +155,7 @@ const LABELS = {
 export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   const boxRef = useRef(null);
   const [width, setWidth] = useState(0);
+  const [bleed, setBleed] = useState(0);
   const [clock, setClock] = useState(() => placeNow(timezone));
   // Where the body is drawn (0 = left horizon, 1 = right). It eases towards
   // where it should be, which is also what plays the opening sweep.
@@ -163,15 +166,28 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return undefined;
-    const measure = () => setWidth(el.clientWidth);
+    const measure = () => {
+      setWidth(el.clientWidth);
+      // The sky may run into the page's own side padding, so on a phone it
+      // reaches the edges of the screen instead of stopping short of them.
+      const page = el.closest('.main-content');
+      if (!page) { setBleed(0); return; }
+      const box = el.getBoundingClientRect();
+      const outer = page.getBoundingClientRect();
+      const room = Math.min(box.left - outer.left, outer.right - box.right);
+      setBleed(Math.max(0, Math.min(40, Math.floor(room))));
+    };
     measure();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', measure);
-      return () => window.removeEventListener('resize', measure);
+    window.addEventListener('resize', measure);
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
     }
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener('resize', measure);
+      if (observer) observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -248,15 +264,22 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   if (!model) return null;
 
   // ---- Geometry (in CSS pixels; the drawing is as wide as the card) ----------
-  const W = Math.max(280, width || 328);
-  const horizon = 168;
-  // The sky runs a little past the horizon and fades out there; the two
-  // horizon labels sit under it, on the page itself.
-  const skyBottom = horizon + 16;
-  const H = horizon + 50;
+  // The drawing is the card's width plus the padding it spills into.
+  const inner = Math.max(280, width || 328);
+  const W = inner + 2 * bleed;
+  const horizon = 172;
   const cx = W / 2;
-  const rx = Math.min(W / 2 - 30, 330);
+  const rx = Math.min(inner / 2 - 30, 330);
   const ry = 104;
+  // The sky is a dome of colour with no edge anywhere. It is full strength
+  // around the arc and thins out to nothing well beyond it: sideways to the
+  // edge of the drawing, upwards past the top of the arc, and a short way
+  // below the horizon.
+  const domeX = Math.min(W / 2, rx / 0.72);
+  const domeUp = ry / 0.64;
+  const domeDown = 30;
+  const skyTopY = horizon - domeUp;
+  const H = horizon + 56;
   const at = (p) => ({ x: cx - rx * Math.cos(Math.PI * p), y: horizon - ry * Math.sin(Math.PI * p) });
 
   const p = drag !== null ? drag : shown;
@@ -300,7 +323,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   // ---- Dragging --------------------------------------------------------------
   const pFromEvent = (event) => {
     const rect = boxRef.current.getBoundingClientRect();
-    const x = event.clientX - rect.left;
+    const x = event.clientX - rect.left + bleed;
     const c = Math.max(-1, Math.min(1, (cx - x) / rx));
     return Math.acos(c) / Math.PI;
   };
@@ -354,47 +377,58 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
       role="img"
       aria-label={`${kicker}. ${headline}.`}
     >
-      <svg className="sky-art" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <svg
+        className="sky-art"
+        width={W}
+        height={H}
+        viewBox={`0 0 ${W} ${H}`}
+        style={{ width: `calc(100% + ${2 * bleed}px)`, marginLeft: -bleed, marginRight: -bleed }}
+        aria-hidden="true"
+      >
         <defs>
-          <linearGradient id="sky-fill" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="sky-fill" gradientUnits="userSpaceOnUse" x1="0" y1={skyTopY + domeUp * 0.25} x2="0" y2={horizon}>
             <stop offset="0" className="sky-stop" style={{ stopColor: skyTop }} />
             <stop offset="1" className="sky-stop" style={{ stopColor: skyLow }} />
           </linearGradient>
-          <radialGradient id="sky-sun-glow">
+          <radialGradient id="sky-sun-glow" gradientUnits="objectBoundingBox">
             <stop offset="0" stopColor="#fff6d6" stopOpacity="0.95" />
             <stop offset="0.35" stopColor="#ffd98a" stopOpacity="0.45" />
             <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
           </radialGradient>
-          <radialGradient id="sky-moon-glow">
+          <radialGradient id="sky-moon-glow" gradientUnits="objectBoundingBox">
             <stop offset="0" stopColor="#e8eeff" stopOpacity="0.55" />
             <stop offset="1" stopColor="#e8eeff" stopOpacity="0" />
           </radialGradient>
           <clipPath id="sky-above"><rect x="0" y="0" width={W} height={horizon} /></clipPath>
-          {/* The sky has no edges: it fades into the page on all four sides.
-              One mask fades left and right, the other top and bottom. */}
-          <linearGradient id="sky-fade-x-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={W} y2="0">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset={24 / W} stopColor="#fff" stopOpacity="1" />
-            <stop offset={1 - 24 / W} stopColor="#fff" stopOpacity="1" />
+          {/* The dome: solid in the middle, thinning to nothing at its rim.
+              The same falloff is stretched to one ellipse above the horizon
+              and a much flatter one below it. */}
+          <radialGradient id="sky-dome-up" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+            gradientTransform={`translate(${cx} ${horizon}) scale(${domeX} ${domeUp})`}>
+            <stop offset="0" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.7" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.8" stopColor="#fff" stopOpacity="0.8" />
+            <stop offset="0.9" stopColor="#fff" stopOpacity="0.38" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="sky-fade-y-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={skyBottom}>
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset={30 / skyBottom} stopColor="#fff" stopOpacity="1" />
-            <stop offset={horizon / skyBottom} stopColor="#fff" stopOpacity="1" />
+          </radialGradient>
+          <radialGradient id="sky-dome-down" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+            gradientTransform={`translate(${cx} ${horizon}) scale(${domeX} ${domeDown})`}>
+            <stop offset="0" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.7" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.8" stopColor="#fff" stopOpacity="0.8" />
+            <stop offset="0.9" stopColor="#fff" stopOpacity="0.38" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <mask id="sky-fade-x" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={skyBottom}>
-            <rect x="0" y="0" width={W} height={skyBottom} fill="url(#sky-fade-x-fill)" />
-          </mask>
-          <mask id="sky-fade-y" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={skyBottom}>
-            <rect x="0" y="0" width={W} height={skyBottom} fill="url(#sky-fade-y-fill)" />
+          </radialGradient>
+          <mask id="sky-dome" maskUnits="userSpaceOnUse" x="0" y={skyTopY} width={W} height={domeUp + domeDown}>
+            {/* The halves meet exactly on the horizon; any overlap would show
+                as a bright hairline. */}
+            <rect x="0" y={skyTopY} width={W} height={domeUp} fill="url(#sky-dome-up)" shapeRendering="crispEdges" />
+            <rect x="0" y={horizon} width={W} height={domeDown} fill="url(#sky-dome-down)" shapeRendering="crispEdges" />
           </mask>
         </defs>
 
-        <g mask="url(#sky-fade-y)">
-        <g mask="url(#sky-fade-x)">
-        <rect x="0" y="0" width={W} height={skyBottom} fill="url(#sky-fill)" />
+        <g mask="url(#sky-dome)">
+        <rect x="0" y={skyTopY} width={W} height={domeUp + domeDown} fill="url(#sky-fill)" />
 
         <g className="sky-stars" style={{ opacity: dark }}>
           {STARS.map((star) => (
@@ -402,7 +436,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
               key={star.i}
               className="sky-star"
               cx={star.x * W}
-              cy={14 + star.y * (horizon - 34)}
+              cy={skyTopY + 14 + star.y * (domeUp - 34)}
               r={star.s}
               style={{ animationDelay: `${(star.i % 7) * 0.45}s` }}
             />
@@ -420,7 +454,6 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           </g>
         </g>
         </g>
-        </g>
 
         {/* A mosque on the skyline. */}
         <g className="sky-skyline" transform={`translate(${cx} ${horizon})`}>
@@ -433,7 +466,6 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           <rect x="38" y="-34" width="6" height="34" />
           <path d="M36.5 -34h9l-4.5 -9z" />
         </g>
-        <line x1="0" y1={horizon} x2={W} y2={horizon} className="sky-horizon" />
 
         <path className="sky-path" d={arcPath} />
         <path className="sky-path-done" d={donePath} />
@@ -448,7 +480,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           let anchor = 'middle';
           if (end) {
             lx = mark.p < 0.5 ? Math.max(8, mark.x - 14) : Math.min(W - 8, mark.x + 14);
-            ly = horizon + 30;
+            ly = horizon + 40;
             anchor = mark.p < 0.5 ? 'start' : 'end';
           } else if (!high) {
             lx = mark.x + (mark.p < 0.5 ? 12 : -12);
@@ -465,16 +497,25 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           );
         })}
 
+        {/* The glow belongs to the sky, so it thins out with the dome instead
+            of being cut off in a straight line at the horizon. */}
+        <g mask="url(#sky-dome)">
+          <circle
+            cx={body.x}
+            cy={body.y}
+            r={night ? 34 : 46}
+            fill={night ? 'url(#sky-moon-glow)' : 'url(#sky-sun-glow)'}
+          />
+        </g>
+        {/* The sun or moon itself sets behind the horizon. */}
         <g clipPath="url(#sky-above)">
           {night ? (
             <g transform={`translate(${body.x} ${body.y})`} className="sky-moon">
-              <circle r="34" fill="url(#sky-moon-glow)" />
               <circle r="13" className="sky-moon-dark" />
               <path d={moon.d} className="sky-moon-lit" transform={moon.flip ? 'scale(-1 1)' : undefined} />
             </g>
           ) : (
             <g transform={`translate(${body.x} ${body.y})`} className="sky-sun">
-              <circle r="46" fill="url(#sky-sun-glow)" />
               <g className="sky-sun-rays">
                 {Array.from({ length: 12 }, (_, i) => (
                   <line key={i} x1="0" y1="-19" x2="0" y2="-25" transform={`rotate(${i * 30})`} />
@@ -484,7 +525,6 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
             </g>
           )}
         </g>
-
       </svg>
 
       <div className="sky-caption">

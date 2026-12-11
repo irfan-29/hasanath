@@ -19148,9 +19148,9 @@ html[data-glass="on"] .download-tray-item {
 }
 
 /* --- The sky over the Salah timings (components/SkyArc.jsx) ----------------
-   Not a card. The sky fades into the page on all four sides (the fading is
-   done inside the drawing), and the caption under it is ordinary page text,
-   so nothing stands apart from the background. */
+   Not a card, and no edges: the sky is a dome of colour, strongest around
+   the arc and thinning to nothing in every direction (the fading is done
+   inside the drawing). The caption under it is ordinary page text. */
 .sky-card {
   position: relative;
   max-width: 760px;
@@ -19166,7 +19166,9 @@ html[data-glass="on"] .download-tray-item {
 .sky-card.is-dragging { cursor: grabbing; }
 .sky-card.is-night .sky-headline { letter-spacing: -0.02em; }
 
-.sky-art { display: block; width: 100%; height: auto; overflow: visible; }
+/* The drawing is wider than the card by the page padding it spills into
+   (set inline by the component). */
+.sky-art { display: block; max-width: none; height: auto; }
 
 .sky-stop { transition: stop-color 0.5s linear; }
 .sky-card.is-dragging .sky-stop { transition: none; }
@@ -19241,7 +19243,6 @@ html[data-glass="on"] .download-tray-item {
 .sky-moon-lit { fill: #f4f6ff; }
 
 .sky-skyline { fill: rgba(9, 14, 34, 0.88); }
-.sky-horizon { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1; }
 
 .sky-caption {
   display: grid;

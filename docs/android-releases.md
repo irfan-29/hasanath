@@ -81,14 +81,20 @@ left). Its timing is three constants beside `SystemClockNow()`:
 behind it; the screen lifts when the page is ready and `SPLASH_MIN_MS` has
 passed, or after 12 s whatever happens.
 
-The Bismillah's font is Noto Naskh Arabic SemiBold (SIL Open Font License),
-cut down to the letters of that one line (`assets/fonts/bismillah.ttf`,
-21 KB) with fontTools:
+The Bismillah is calligraphy, not typed text: the Bismillah sign (U+FDFD) of
+Amiri Bold (SIL Open Font License), which has the long sweep of "Bism". The
+app carries a copy of the font cut down to that one sign
+(`assets/fonts/bismillah.ttf`, 5 KB), made with fontTools:
 
 ```
-pyftsubset NotoNaskhArabic-SemiBold.ttf --text-file=bismillah.txt \
-  --layout-features='*' --output-file=assets/fonts/bismillah.ttf
+pyftsubset Amiri-Bold.ttf --unicodes=FDFD --layout-features='*' \
+  --output-file=assets/fonts/bismillah.ttf
 ```
+
+`BismillahView` turns the sign into a shape, scales it to the screen's width
+and lights it from the right. To use another piece of calligraphy, swap in a
+font whose U+FDFD is the form wanted. If the file cannot be read, the line is
+written out in the phone's own Arabic lettering.
 
 ## App Links
 
