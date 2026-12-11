@@ -85,7 +85,7 @@ The Bismillah is calligraphy, not typed text. It comes from the Bismillah
 sign (U+FDFD) of Amiri Bold (SIL Open Font License), in which the "s" of
 "Bism" is one long sweeping line. That line is about half the width of the
 piece, so on a phone the words came out small; the app's copy has the sweep
-shortened to half its length and nothing else changed. Because it is no
+shortened to a fifth of its length and nothing else changed. Because it is no
 longer Amiri as published, the file is named "Hasanath Bismillah" inside.
 
 ```
@@ -94,7 +94,8 @@ python3 scripts/build-bismillah-font.py /path/to/Amiri-Bold.ttf
 
 writes `assets/fonts/bismillah.ttf` (6 KB, that one sign). The length of the
 sweep is `KEEP` at the top of the script. `BismillahView` turns the sign into
-a shape, scales it to the screen's width and lights it from the right. If the
+a shape a little over half the screen wide, centred, and lights it from
+the right. If the
 file cannot be read, the line is written out in the phone's own Arabic
 lettering.
 

@@ -26,10 +26,10 @@ import android.view.View;
  *
  * The calligraphy comes from the Bismillah sign (U+FDFD) of the Amiri
  * typeface (SIL Open Font License), with the long sweep after "Bis" shortened
- * to half its length so the words are larger on a phone
+ * to a fifth of its length so the piece is compact
  * (scripts/build-bismillah-font.py makes assets/fonts/bismillah.ttf, a font
- * holding just that one sign). It is drawn as a shape and scaled to the width
- * of the screen. If the font cannot be read, the line is written out in the
+ * holding just that one sign). It is drawn as a shape, a little over half
+ * the screen wide, centred. If the font cannot be read, the line is written out in the
  * phone's own Arabic lettering instead.
  */
 class BismillahView extends View {
@@ -64,7 +64,7 @@ class BismillahView extends View {
     BismillahView(Context c) {
         super(c);
         dp = getResources().getDisplayMetrics().density;
-        soft = 44 * dp;
+        soft = 30 * dp;
         float size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 24,
             getResources().getDisplayMetrics());
         for (Paint p : new Paint[] { faint, lit, halo }) {
@@ -97,7 +97,7 @@ class BismillahView extends View {
             Color.argb(0, 255, 255, 255), Color.argb(255, 255, 244, 214), Shader.TileMode.CLAMP);
         lit.setShader(litShader);
         halo.setShader(haloShader);
-        spark.setShader(new RadialGradient(0, 0, 34 * dp,
+        spark.setShader(new RadialGradient(0, 0, 24 * dp,
             new int[] { Color.argb(190, 255, 250, 230), Color.argb(60, 255, 250, 230), Color.argb(0, 255, 250, 230) },
             new float[] { 0f, 0.45f, 1f }, Shader.TileMode.CLAMP));
     }
@@ -111,7 +111,9 @@ class BismillahView extends View {
 
     /** How wide the piece is drawn on a screen this wide. */
     private float targetWidth(int viewWidth) {
-        return Math.min(viewWidth - 36 * dp, 460 * dp);
+        // A quiet line under the logo, not a banner: a little over half the
+        // screen, centred, with clear margins either side.
+        return Math.min(viewWidth * 0.54f, 250 * dp);
     }
 
     @Override
@@ -195,7 +197,7 @@ class BismillahView extends View {
             // The glow: the lit strokes drawn a few times just off themselves.
             float breathe = p < 1f ? 1f : 0.72f + 0.28f * (float) Math.sin((now - startAt - duration) / 520.0);
             for (int ring = 1; ring <= 2; ring++) {
-                float r = ring * 2.0f * dp;
+                float r = ring * 1.3f * dp;
                 halo.setAlpha((int) ((ring == 1 ? 46 : 22) * breathe));
                 for (int i = 0; i < 8; i++) {
                     double a = Math.PI / 4 * i;
@@ -211,7 +213,7 @@ class BismillahView extends View {
                 c.save();
                 c.translate(Math.max(left - 8 * dp, edge - soft * 0.4f), h / 2f);
                 c.scale(1f, 0.8f);
-                c.drawCircle(0, 0, 34 * dp, spark);
+                c.drawCircle(0, 0, 24 * dp, spark);
                 c.restore();
             }
         }

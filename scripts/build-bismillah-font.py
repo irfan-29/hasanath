@@ -6,12 +6,13 @@ The source is the Bismillah sign (U+FDFD) of Amiri Bold (SIL Open Font
 License): a calligraphic Bismillah in which the "s" of "Bism" is drawn out in
 one long sweeping line. In the font that line is about half the width of the
 whole piece, which on a phone leaves the words small at one end of a long
-stroke. This script shortens the sweep to half its length and keeps
-everything else exactly as drawn, then saves a font holding only that sign.
+stroke. This script shortens the sweep to a fifth of its length (KEEP) and
+keeps everything else exactly as drawn, then saves a font holding only that
+sign.
 
 How the sweep is shortened: every point of the outline is moved sideways by a
 smooth rule. Left of SWEEP_FROM nothing moves; between SWEEP_FROM and
-SWEEP_TO distances are halved (easing in and out over EASE units, so the
+SWEEP_TO distances shrink to KEEP of what they were (easing in and out over EASE units, so the
 line keeps a smooth curve where the squeeze starts and stops); right of
 SWEEP_TO everything shifts left by the amount removed. Heights never change,
 so the thickness of the stroke is untouched.
@@ -29,7 +30,7 @@ from fontTools.ttLib import TTFont
 SIGN = 0xFDFD
 SWEEP_FROM, SWEEP_TO = 5100, 10400   # where the long line runs, in font units
 EASE = 400                           # how gradually the squeeze starts and stops
-KEEP = 0.5                           # the sweep keeps this share of its length
+KEEP = 0.2                           # the sweep keeps this share of its length
 OUT = 'assets/fonts/bismillah.ttf'
 
 
