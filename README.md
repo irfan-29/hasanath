@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.6.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.7.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -247,7 +247,7 @@ living spec; update this file when a requirement changes.
   the Hijri day, and a countdown to the next prayer. Dragging across it
   previews another hour. The sky is an edgeless dome of colour that fades
   into the page (on a phone, out to the screen edges). Web only.
-- [x] Android 1.5 and 1.6 (versionCode 7): the opening screen stays about
+- [x] Android 1.5 to 1.7 (versionCode 8): the opening screen stays about
   3.5 s while the Bismillah, as calligraphy, is lit right to left
   (`BismillahView.java`; the Bismillah sign of the Amiri typeface, carried as
   `assets/fonts/bismillah.ttf`); a failed first load is retried behind the

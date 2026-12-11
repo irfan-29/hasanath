@@ -273,11 +273,11 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   const ry = 104;
   // The sky is a dome of colour with no edge anywhere. It is full strength
   // around the arc and thins out to nothing well beyond it: sideways to the
-  // edge of the drawing, upwards past the top of the arc, and a short way
-  // below the horizon.
+  // edge of the drawing and upwards past the top of the arc. Underneath it
+  // ends level, in a short straight fade just below the horizon.
   const domeX = Math.min(W / 2, rx / 0.72);
   const domeUp = ry / 0.64;
-  const domeDown = 30;
+  const domeDown = 28;
   const skyTopY = horizon - domeUp;
   const H = horizon + 56;
   const at = (p) => ({ x: cx - rx * Math.cos(Math.PI * p), y: horizon - ry * Math.sin(Math.PI * p) });
@@ -411,19 +411,33 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
             <stop offset="0.9" stopColor="#fff" stopOpacity="0.38" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </radialGradient>
-          <radialGradient id="sky-dome-down" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
-            gradientTransform={`translate(${cx} ${horizon}) scale(${domeX} ${domeDown})`}>
+          {/* Below the horizon the sky ends level: a short, straight fade
+              downwards, softened at the two sides so its corners are round
+              instead of square. */}
+          <linearGradient id="sky-dome-down" gradientUnits="userSpaceOnUse" x1="0" y1={horizon} x2="0" y2={horizon + domeDown}>
             <stop offset="0" stopColor="#fff" stopOpacity="1" />
-            <stop offset="0.7" stopColor="#fff" stopOpacity="1" />
-            <stop offset="0.8" stopColor="#fff" stopOpacity="0.8" />
-            <stop offset="0.9" stopColor="#fff" stopOpacity="0.38" />
+            <stop offset="0.35" stopColor="#fff" stopOpacity="0.8" />
+            <stop offset="0.7" stopColor="#fff" stopOpacity="0.32" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
+          </linearGradient>
+          <linearGradient id="sky-dome-sides" gradientUnits="userSpaceOnUse" x1={cx - domeX} y1="0" x2={cx + domeX} y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.05" stopColor="#fff" stopOpacity="0.38" />
+            <stop offset="0.1" stopColor="#fff" stopOpacity="0.8" />
+            <stop offset="0.15" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.85" stopColor="#fff" stopOpacity="1" />
+            <stop offset="0.9" stopColor="#fff" stopOpacity="0.8" />
+            <stop offset="0.95" stopColor="#fff" stopOpacity="0.38" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id="sky-dome-side-mask" maskUnits="userSpaceOnUse" x="0" y={horizon} width={W} height={domeDown}>
+            <rect x="0" y={horizon} width={W} height={domeDown} fill="url(#sky-dome-sides)" />
+          </mask>
           <mask id="sky-dome" maskUnits="userSpaceOnUse" x="0" y={skyTopY} width={W} height={domeUp + domeDown}>
             {/* The halves meet exactly on the horizon; any overlap would show
                 as a bright hairline. */}
             <rect x="0" y={skyTopY} width={W} height={domeUp} fill="url(#sky-dome-up)" shapeRendering="crispEdges" />
-            <rect x="0" y={horizon} width={W} height={domeDown} fill="url(#sky-dome-down)" shapeRendering="crispEdges" />
+            <rect x="0" y={horizon} width={W} height={domeDown} fill="url(#sky-dome-down)" mask="url(#sky-dome-side-mask)" shapeRendering="crispEdges" />
           </mask>
         </defs>
 

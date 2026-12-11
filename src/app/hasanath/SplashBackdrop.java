@@ -80,7 +80,8 @@ class SplashBackdrop extends View {
                 new int[] { Color.argb(46, 255, 255, 255), Color.argb(0, 255, 255, 255), Color.argb(84, 0, 0, 0) },
                 new float[] { 0f, 0.42f, 1f }, Shader.TileMode.CLAMP));
             glow.setShader(new RadialGradient(0, 0, 210 * dp,
-                new int[] { Color.argb(92, 255, 255, 255), Color.argb(30, 255, 255, 255), Color.argb(0, 255, 255, 255) },
+                // Kept faint: the logo is white, and a bright glow behind it washes it out.
+                new int[] { Color.argb(34, 255, 255, 255), Color.argb(13, 255, 255, 255), Color.argb(0, 255, 255, 255) },
                 new float[] { 0f, 0.5f, 1f }, Shader.TileMode.CLAMP));
             shadedFor = h;
         }
@@ -131,7 +132,8 @@ class SplashBackdrop extends View {
         if (now >= progressAt) {
             float in = ease((now - progressAt) / 300f);
             float trackW = 132 * dp, trackH = 3 * dp;
-            float left = cx - trackW / 2f, top = h - 64 * dp;
+            // Under the Bismillah, clear of the gesture bar.
+            float left = cx - trackW / 2f, top = h - 36 * dp;
             fill.setColor(Color.argb((int) (56 * in), 255, 255, 255));
             c.drawRoundRect(left, top, left + trackW, top + trackH, trackH, trackH, fill);
             float q = ((now - progressAt) % 1300) / 1300f;

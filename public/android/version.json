@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.6.apk",
-  "sha256": "dcadcaef9695bf97ceffdca3d519e556eedd7a581fe551f855c101e4890eb4af",
+  "versionCode": 8,
+  "versionName": "1.7",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.7.apk",
+  "sha256": "1b0b4124ba6e131345d42191ff6f2efac8d718c085af93a5136c5f41d52adb69",
   "notes": "Opens without internet: the app starts on the Qur'an when offline\nThe Bismillah on the opening screen, lit as it is read\nLinks to hasanath.app open in the app by default",
   "minSupportedVersionCode": 1
 }
