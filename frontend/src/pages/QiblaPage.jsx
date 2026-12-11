@@ -47,13 +47,18 @@ export default function QiblaPage() {
   // aside instead of double-applying a different convention to the heading.
   const lastAbsolute = useRef(0);
 
-  const locate = useCallback(async () => {
-    setState({ status: 'locating' });
-    const apply = (lat, lng, source) => setState({
+  // Where the reader is decides the bearing. The phone's own position comes
+  // first, so the compass is right wherever they have travelled to; the place
+  // saved for Salah Timings is the fallback when the phone will not say.
+  // `fresh` is the reader asking again: take a new fix, not a remembered one.
+  const locate = useCallback(async (fresh = false) => {
+    setState((prev) => (prev.status === 'ready' ? { ...prev, locating: true } : { status: 'locating' }));
+    const apply = (lat, lng, source, place = '') => setState({
       status: 'ready',
       lat,
       lng,
       source,
+      place,
       bearing: qiblaFrom(lat, lng),
       distanceKm: distanceToKaaba(lat, lng),
     });
@@ -61,10 +66,18 @@ export default function QiblaPage() {
     try {
       const pos = await new Promise((resolve, reject) => {
         if (!navigator.geolocation) return reject(new Error('no geolocation'));
-        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000, maximumAge: 600000 });
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          timeout: fresh ? 12000 : 8000,
+          maximumAge: fresh ? 0 : 600000,
+        });
       });
+      setNote('');
       return apply(pos.coords.latitude, pos.coords.longitude, 'gps');
-    } catch { /* fall through to the reader's saved city */ }
+    } catch {
+      if (fresh) {
+        setNote("Couldn't get your current location. Allow location access for Hasanath and try again.");
+      }
+    }
     try {
       const data = await api.get('/salah-timings');
       // The saved place now arrives as coordinates, so the compass works for
@@ -73,7 +86,7 @@ export default function QiblaPage() {
       const lat = data.latitude === null || data.latitude === undefined ? NaN : Number(data.latitude);
       const lng = data.longitude === null || data.longitude === undefined ? NaN : Number(data.longitude);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
-        return apply(lat, lng, 'saved');
+        return apply(lat, lng, 'saved', data.location || '');
       }
     } catch { /* no saved place to fall back to */ }
     // No GPS and no saved place: ask for one instead of aiming at a city the
@@ -129,7 +142,7 @@ export default function QiblaPage() {
   const aligned = ready && live && Math.abs(normalize(state.bearing - heading + 180) - 180) < 4;
   const sourceNote = state.source === 'gps'
     ? 'Using your current location'
-    : 'Approximate - using your saved location';
+    : `Using your saved location${state.place ? `: ${state.place}` : ''}`;
   const onPhone = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
   return (
@@ -192,6 +205,11 @@ export default function QiblaPage() {
               from true north &middot; {Math.round(state.distanceKm).toLocaleString()} km to the Kaaba
             </div>
             <div className="qibla-source">{sourceNote}</div>
+            {/* Travelled since? One tap takes a new position. */}
+            <button type="button" className="qibla-relocate" disabled={Boolean(state.locating)} onClick={() => locate(true)}>
+              <span className="material-symbols-rounded" aria-hidden="true">my_location</span>
+              {state.locating ? 'Finding you…' : state.source === 'gps' ? 'Update my location' : 'Use my current location'}
+            </button>
           </div>
           {!live && onPhone && (
             <button type="button" className="btn qibla-compass-btn" onClick={enableCompass}>

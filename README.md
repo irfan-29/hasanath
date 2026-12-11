@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.7.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.8.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -254,6 +254,14 @@ living spec; update this file when a requirement changes.
   opening screen before any error is shown, so the app opens offline; only
   verifiable hosts are declared for App Links, and the app offers the
   settings screen when an address is still switched off.
+- [x] Android 1.8 (versionCode 9): prayer reminders at any mix of before,
+  at and after the prayer time, with the two gaps adjustable in 5-minute
+  steps (`Notifier.java` keeps `before` / `at` / `after` / `beforeMin` /
+  `afterMin`; `PhoneNotifications.jsx` shows the new choices when the app
+  reports `after`, and the old single choice to older versions). After 20
+  minutes in the background the app starts again from the opening screen
+  (`IDLE_RESTART_MS`), unless recitation is playing. Qibla names the place it
+  is using and can take a new position on request.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

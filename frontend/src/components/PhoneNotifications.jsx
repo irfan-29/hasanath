@@ -10,11 +10,21 @@ import { useCallback, useEffect, useState } from 'react';
 // browser, where none of it applies.
 
 const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+// Older versions of the app know one choice of three.
 const TIMINGS = [
   { value: 'at', label: 'At prayer time' },
   { value: 'before', label: '10 minutes before' },
   { value: 'both', label: '10 minutes before and at prayer time' },
 ];
+// From app 1.8: any mix of these, and the two gaps can be set.
+const MOMENTS = [
+  { key: 'before', minutes: 'beforeMin', label: 'Before prayer time', hint: 'Time to get ready' },
+  { key: 'at', label: 'At prayer time', hint: 'When the time begins' },
+  { key: 'after', minutes: 'afterMin', label: 'After prayer time', hint: 'A nudge to log it' },
+];
+const MIN_STEP = 5;
+const MIN_LOW = 5;
+const MIN_HIGH = 60;
 
 function bridge() {
   const b = typeof window !== 'undefined' ? window.HasanathAndroid : null;
@@ -46,7 +56,7 @@ export default function PhoneNotifications({ toast }) {
   if (!b || !state) return null;
   const s = state.settings;
 
-  const save = (patch) => {
+  const save = (patch, { quiet = false } = {}) => {
     const next = { ...s, ...patch };
     try {
       b.setNotificationSettings(JSON.stringify(next));
@@ -55,7 +65,25 @@ export default function PhoneNotifications({ toast }) {
       return;
     }
     reload();
-    if (toast) toast('Notification settings updated');
+    if (toast && !quiet) toast('Notification settings updated');
+  };
+
+  // The app reports `after` once it can remind at any mix of the three moments.
+  const flexible = typeof s.after === 'boolean';
+  const toggleMoment = (key) => {
+    const next = { before: s.before, at: s.at, after: s.after, [key]: !s[key] };
+    if (!next.before && !next.at && !next.after) {
+      if (toast) toast('Keep at least one reminder time, or switch prayer reminders off');
+      return;
+    }
+    save(next);
+  };
+  // Tapping + or - several times in a row should not stack up messages.
+  const stepMinutes = (field, by) => {
+    const now = Number(s[field]) || 10;
+    const snapped = by > 0 ? Math.floor(now / MIN_STEP) * MIN_STEP : Math.ceil(now / MIN_STEP) * MIN_STEP;
+    const value = Math.max(MIN_LOW, Math.min(MIN_HIGH, snapped + by));
+    if (value !== now) save({ [field]: value }, { quiet: true });
   };
 
   const togglePrayer = (name) => save({ prayers: { ...s.prayers, [name]: !s.prayers[name] } });
@@ -101,7 +129,35 @@ export default function PhoneNotifications({ toast }) {
           ))}
 
           <div className="tg-title tg-title-sm">When</div>
-          {TIMINGS.map((opt) => (
+          {flexible ? MOMENTS.map((moment) => {
+            const on = Boolean(s[moment.key]);
+            const minutes = moment.minutes ? Number(s[moment.minutes]) || 10 : 0;
+            return (
+              <div className="tg-module" key={moment.key}>
+                <label className={`tg-row tg-row-module${moment.minutes ? ' tg-row-minutes' : ''}`}>
+                  <input type="checkbox" checked={on} onChange={() => toggleMoment(moment.key)} />
+                  <span className="tg-check material-symbols-rounded" aria-hidden="true"></span>
+                  <span>
+                    <strong>{moment.label}</strong>
+                    <em>{moment.hint}</em>
+                  </span>
+                </label>
+                {moment.minutes && on && (
+                  <div className="tg-minutes" role="group" aria-label={`Minutes ${moment.key} prayer time`}>
+                    <button type="button" className="tg-minutes-btn" aria-label="Fewer minutes"
+                            disabled={minutes <= MIN_LOW} onClick={() => stepMinutes(moment.minutes, -MIN_STEP)}>
+                      &minus;
+                    </button>
+                    <span className="tg-minutes-value">{minutes} min</span>
+                    <button type="button" className="tg-minutes-btn" aria-label="More minutes"
+                            disabled={minutes >= MIN_HIGH} onClick={() => stepMinutes(moment.minutes, MIN_STEP)}>
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          }) : TIMINGS.map((opt) => (
             <div className="tg-module" key={opt.value}>
               <label className="tg-row tg-row-module">
                 <input type="radio" name="prayer-timing" checked={s.timing === opt.value}

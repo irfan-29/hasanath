@@ -43,6 +43,14 @@ public class Notifier {
             if (!s.has("prayer")) s.put("prayer", true);
             if (!s.has("timing")) s.put("timing", "at");
             if (!s.has("beforeMin")) s.put("beforeMin", 10);
+            // Any mix of three reminders per prayer: before it, at its time,
+            // after it. Older versions kept one choice of three ("timing");
+            // that choice is carried over the first time these are read.
+            String timing = s.optString("timing", "at");
+            if (!s.has("before")) s.put("before", "before".equals(timing) || "both".equals(timing));
+            if (!s.has("at")) s.put("at", !"before".equals(timing));
+            if (!s.has("after")) s.put("after", false);
+            if (!s.has("afterMin")) s.put("afterMin", 10);
             if (!s.has("social")) s.put("social", true);
             if (!s.has("announcements")) s.put("announcements", true);
             if (!s.has("ayah")) s.put("ayah", true);
@@ -58,10 +66,23 @@ public class Notifier {
         JSONObject in = new JSONObject(json);
         JSONObject out = settings(c);
         if (in.has("prayer")) out.put("prayer", in.optBoolean("prayer", true));
-        String timing = in.optString("timing", out.optString("timing"));
-        if ("at".equals(timing) || "before".equals(timing) || "both".equals(timing)) out.put("timing", timing);
-        int before = in.optInt("beforeMin", out.optInt("beforeMin", 10));
-        out.put("beforeMin", Math.max(1, Math.min(60, before)));
+        if (in.has("before") || in.has("at") || in.has("after")) {
+            boolean before = in.optBoolean("before", out.optBoolean("before"));
+            boolean at = in.optBoolean("at", out.optBoolean("at"));
+            boolean after = in.optBoolean("after", out.optBoolean("after"));
+            // Reminders that are switched on always have at least one moment.
+            if (!before && !at && !after) at = true;
+            out.put("before", before).put("at", at).put("after", after);
+        } else if (in.has("timing")) {
+            // A page written for the older, single-choice setting.
+            String timing = in.optString("timing", "");
+            if ("at".equals(timing) || "before".equals(timing) || "both".equals(timing)) {
+                out.put("before", !"at".equals(timing)).put("at", !"before".equals(timing)).put("after", false);
+            }
+        }
+        out.put("timing", out.optBoolean("before") ? (out.optBoolean("at") ? "both" : "before") : "at");
+        out.put("beforeMin", Math.max(1, Math.min(120, in.optInt("beforeMin", out.optInt("beforeMin", 10)))));
+        out.put("afterMin", Math.max(1, Math.min(120, in.optInt("afterMin", out.optInt("afterMin", 10)))));
         if (in.has("social")) out.put("social", in.optBoolean("social", true));
         if (in.has("announcements")) out.put("announcements", in.optBoolean("announcements", true));
         if (in.has("ayah")) out.put("ayah", in.optBoolean("ayah", true));

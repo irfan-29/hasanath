@@ -99,6 +99,24 @@ the right. If the
 file cannot be read, the line is written out in the phone's own Arabic
 lettering.
 
+## Coming back after a long time away
+
+`onPause` notes when the app left the screen. If `onResume` finds it was away
+for `IDLE_RESTART_MS` (20 minutes) or more, it shows the opening screen again
+and reloads the page, so the reader returns to a fresh app instead of a stale
+page refilling itself with loaders. It does not do this while recitation is
+playing, or when the app was brought back by a link or a notification.
+
+## Prayer reminders
+
+For each prayer the reader can be reminded before it, at its time and after
+it, in any mix; "before" and "after" each have their own number of minutes.
+The choices live on the phone (`Notifier.settings`): `before`, `at`, `after`,
+`beforeMin`, `afterMin`. Versions before 1.8 kept a single `timing` value
+(`at`, `before` or `both`); it is converted the first time the new settings
+are read. `PrayerReminders.upcoming` turns the choices into alarms, up to
+`MAX_ALARMS` ahead.
+
 ## App Links
 
 Only hosts that serve `/.well-known/assetlinks.json` themselves are declared

@@ -19349,3 +19349,76 @@ html[data-glass="on"][data-theme="dark"] .app-toast { color: #0f172a; }
 }
 
 .quran-challenge-toggle .material-symbols-rounded { font-size: 1.05rem; }
+
+
+/* ==========================================================================
+   Android testing round 5, December 2026
+   ========================================================================== */
+
+/* Prayer reminders: how many minutes before or after, set with - and +
+   beside the option it belongs to. */
+.tg-row-minutes { padding-right: 8.6rem; }
+
+.tg-minutes {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.tg-minutes-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary-glow);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--transition), opacity var(--transition);
+}
+
+.tg-minutes-btn:active:not(:disabled) { transform: scale(0.92); }
+.tg-minutes-btn:disabled { opacity: 0.35; cursor: default; }
+
+.tg-minutes-value {
+  min-width: 3.4rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Qibla: take a new position (after travelling, or to replace the saved place). */
+.qibla-relocate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qibla-relocate .material-symbols-rounded { font-size: 1rem; }
+.qibla-relocate:disabled { opacity: 0.6; cursor: default; }

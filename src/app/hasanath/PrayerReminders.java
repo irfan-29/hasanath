@@ -39,7 +39,8 @@ public class PrayerReminders {
     static final String PREF_NEEDS_LOCATION = "prayerNeedsLocation";
     static final String PREF_NEXT = "prayerNextLabel";
     static final String PREF_ALARMS = "prayerAlarmCount";
-    static final int MAX_ALARMS = 12;
+    // Up to three reminders for each of five prayers: room for a day and a half.
+    static final int MAX_ALARMS = 24;
     static final int RC_BASE = 3000;
     static final int RC_REFRESH = 2999;
     static final long LATE_LIMIT_MS = 20 * 60 * 1000;
@@ -124,8 +125,11 @@ public class PrayerReminders {
 
     // ---- Scheduling ---------------------------------------------------------
 
+    /** The three moments a prayer can be announced. */
+    static final int KIND_AT = 0, KIND_BEFORE = 1, KIND_AFTER = 2;
+
     static class Event {
-        long at; String prayer; String clock; boolean before; int minutes;
+        long at; String prayer; String clock; int kind; int minutes;
     }
 
     static final Pattern CLOCK = Pattern.compile("(\\d{1,2}):(\\d{2})\\s*([AaPp][Mm])?");
@@ -153,8 +157,8 @@ public class PrayerReminders {
         List<Event> out = new ArrayList<>();
         JSONObject s = Notifier.settings(c);
         if (!s.optBoolean("prayer", true)) return out;
-        String timing = s.optString("timing", "at");
-        int before = s.optInt("beforeMin", 10);
+        boolean wantBefore = s.optBoolean("before"), wantAt = s.optBoolean("at", true), wantAfter = s.optBoolean("after");
+        int before = s.optInt("beforeMin", 10), after = s.optInt("afterMin", 10);
         JSONObject enabled = s.optJSONObject("prayers");
         try {
             JSONObject store = new JSONObject(Notifier.prefs(c).getString(PREF_TIMINGS, "{}"));
@@ -171,8 +175,9 @@ public class PrayerReminders {
                     String clock = times.optString(name, "");
                     long t = epochOf(day.optString("date"), clock, tz);
                     if (t < 0) continue;
-                    if (!"before".equals(timing)) addIfFuture(out, now, t, name, clock, false, 0);
-                    if (!"at".equals(timing)) addIfFuture(out, now, t - before * 60_000L, name, clock, true, before);
+                    if (wantBefore) addIfFuture(out, now, t - before * 60_000L, name, clock, KIND_BEFORE, before);
+                    if (wantAt) addIfFuture(out, now, t, name, clock, KIND_AT, 0);
+                    if (wantAfter) addIfFuture(out, now, t + after * 60_000L, name, clock, KIND_AFTER, after);
                 }
             }
         } catch (Exception ignored) { }
@@ -182,10 +187,10 @@ public class PrayerReminders {
         return out.size() > MAX_ALARMS ? out.subList(0, MAX_ALARMS) : out;
     }
 
-    static void addIfFuture(List<Event> out, long now, long at, String name, String clock, boolean before, int minutes) {
+    static void addIfFuture(List<Event> out, long now, long at, String name, String clock, int kind, int minutes) {
         if (at <= now + 5000) return;
         Event e = new Event();
-        e.at = at; e.prayer = name; e.clock = clock; e.before = before; e.minutes = minutes;
+        e.at = at; e.prayer = name; e.clock = clock; e.kind = kind; e.minutes = minutes;
         out.add(e);
     }
 
@@ -217,7 +222,7 @@ public class PrayerReminders {
             Event e = events.get(i);
             Intent intent = new Intent(c, Receiver.class).setAction(ACTION_FIRE)
                 .putExtra("prayer", e.prayer).putExtra("clock", e.clock)
-                .putExtra("before", e.before).putExtra("minutes", e.minutes)
+                .putExtra("kind", e.kind).putExtra("minutes", e.minutes)
                 .putExtra("at", e.at);
             PendingIntent pi = PendingIntent.getBroadcast(c, RC_BASE + i, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -229,7 +234,8 @@ public class PrayerReminders {
             Event e = events.get(0);
             SimpleDateFormat f = new SimpleDateFormat("EEE", Locale.getDefault());
             boolean today = android.text.format.DateUtils.isToday(e.at);
-            next = e.prayer + (e.before ? " (" + e.minutes + " min before)" : "") + " · "
+            next = e.prayer + (e.kind == KIND_BEFORE ? " (" + e.minutes + " min before)"
+                    : e.kind == KIND_AFTER ? " (" + e.minutes + " min after)" : "") + " · "
                 + (today ? "today" : f.format(e.at)) + " " + e.clock;
         }
         Notifier.prefs(c).edit().putInt(PREF_ALARMS, events.size()).putString(PREF_NEXT, next).apply();
@@ -258,12 +264,23 @@ public class PrayerReminders {
                 if (at > 0 && System.currentTimeMillis() - at > LATE_LIMIT_MS) return;
                 String prayer = intent.getStringExtra("prayer");
                 String clock = intent.getStringExtra("clock");
-                boolean before = intent.getBooleanExtra("before", false);
+                // An alarm set by an older version carries "before" instead of "kind".
+                int kind = intent.getIntExtra("kind", intent.getBooleanExtra("before", false) ? KIND_BEFORE : KIND_AT);
                 int minutes = intent.getIntExtra("minutes", 10);
-                String title = before ? prayer + " in " + minutes + " minutes" : "It's time for " + prayer;
-                String body = before ? prayer + " is at " + clock + ". Time to get ready."
-                                     : prayer + " · " + clock;
-                int id = 4000 + indexOf(prayer) * 2 + (before ? 1 : 0);
+                String title, body;
+                if (kind == KIND_BEFORE) {
+                    title = prayer + " in " + minutes + " minutes";
+                    body = prayer + " is at " + clock + ". Time to get ready.";
+                } else if (kind == KIND_AFTER) {
+                    title = "Have you prayed " + prayer + "?";
+                    body = prayer + " was at " + clock + ". Tap to log it.";
+                } else {
+                    title = "It's time for " + prayer;
+                    body = prayer + " · " + clock;
+                }
+                // One notification per prayer and moment, so "before" and
+                // "after" do not replace each other.
+                int id = 4000 + indexOf(prayer) * 3 + kind;
                 Notifier.post(c, id, Notifier.CH_PRAYER, title, body, "/salah", "Log prayer", "/salah");
                 // Keep the schedule topped up as reminders are used.
                 final PendingResult pending = goAsync();

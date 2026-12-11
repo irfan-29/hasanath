@@ -98,7 +98,7 @@ class BismillahView extends View {
         lit.setShader(litShader);
         halo.setShader(haloShader);
         spark.setShader(new RadialGradient(0, 0, 24 * dp,
-            new int[] { Color.argb(190, 255, 250, 230), Color.argb(60, 255, 250, 230), Color.argb(0, 255, 250, 230) },
+            new int[] { Color.argb(110, 255, 250, 230), Color.argb(34, 255, 250, 230), Color.argb(0, 255, 250, 230) },
             new float[] { 0f, 0.45f, 1f }, Shader.TileMode.CLAMP));
     }
 
@@ -195,10 +195,12 @@ class BismillahView extends View {
             haloShader.setLocalMatrix(shift);
 
             // The glow: the lit strokes drawn a few times just off themselves.
-            float breathe = p < 1f ? 1f : 0.72f + 0.28f * (float) Math.sin((now - startAt - duration) / 520.0);
+            float breathe = p < 1f ? 1f : 0.8f + 0.2f * (float) Math.sin((now - startAt - duration) / 520.0);
             for (int ring = 1; ring <= 2; ring++) {
-                float r = ring * 1.3f * dp;
-                halo.setAlpha((int) ((ring == 1 ? 46 : 22) * breathe));
+                float r = ring * 1.1f * dp;
+                // Faint on purpose: a strong glow fills in the fine strokes and
+                // makes the calligraphy hard to read.
+                halo.setAlpha((int) ((ring == 1 ? 20 : 8) * breathe));
                 for (int i = 0; i < 8; i++) {
                     double a = Math.PI / 4 * i;
                     paintPiece(c, (float) Math.cos(a) * r, (float) Math.sin(a) * r, halo, cx, baseline);

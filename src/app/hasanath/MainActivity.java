@@ -604,6 +604,11 @@ public class MainActivity extends Activity {
      * gives apps no way to switch it on directly, so if it is still off, offer
      * to take the user to the toggle - once, and never again after it works.
      */
+    /** Away for this long, the app starts again from the opening screen. */
+    static final long IDLE_RESTART_MS = 20 * 60 * 1000L;
+    /** When the app last went to the background (elapsedRealtime), or 0. */
+    long leftAt;
+
     /** How many times the current page load has been retried by itself. */
     int loadRetries;
     boolean loadFailed;
@@ -936,6 +941,7 @@ public class MainActivity extends Activity {
         root.addView(s, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         splash = s;
+        splashHiding = false;   // the opening screen can be shown more than once
         splashShownAt = SystemClockNow();
         // Never leave someone staring at the splash if the page misbehaves.
         s.postDelayed(new Runnable() { public void run() { hideSplash(); }}, 12000);
@@ -1016,6 +1022,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        leftAt = 0;   // something specific is being opened; do not restart over it
         String openPath = intent.getStringExtra(Notifier.EXTRA_OPEN);
         if (openPath != null && openPath.startsWith("/")) { webView.loadUrl(Net.origin() + openPath); return; }
         Uri data = toAppUri(intent.getData());
@@ -1080,6 +1087,19 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visible = true;
+        // Back after a long time away: start again from the opening screen.
+        // The page left behind is stale by then (old prayer times, an old
+        // feed), and reopening it showed its own loaders one after another
+        // inside the app. Recitation playing in the background is left alone,
+        // and so is a link or notification that is opening right now.
+        long away = leftAt == 0 ? 0 : android.os.SystemClock.elapsedRealtime() - leftAt;
+        leftAt = 0;
+        if (away >= IDLE_RESTART_MS && splash == null && webView != null && !MediaService.playing) {
+            showSplash();
+            loadRetries = 0;
+            webView.reload();
+            return;
+        }
         // Coming back from Android settings (exact alarms, notification
         // permission) or after a day away: re-plan reminders.
         if (splash == null) PrayerReminders.refreshAsync(this);
@@ -1201,6 +1221,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         visible = false;
+        leftAt = android.os.SystemClock.elapsedRealtime();
         saveSessionCookie();
         CookieManager.getInstance().flush();
     }
