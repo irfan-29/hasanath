@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.9.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.10.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -262,6 +262,16 @@ living spec; update this file when a requirement changes.
   minutes in the background the app starts again from the opening screen
   (`IDLE_RESTART_MS`), unless recitation is playing. Qibla names the place it
   is using and can take a new position on request.
+- [x] Android 1.10 (versionCode 11): **Settings > Storage and sync**. "Keep
+  my data on this phone" saves the private modules (salah log and its
+  customisation, personal challenges, charity, stats, dua bookmarks) in a file
+  in the app's own storage and answers their requests on the phone, with the
+  server's own code (`api/routes/privateData.js` and the services behind it,
+  bundled by `frontend/scripts/build-device-core.cjs`). "Cloud sync" sends a
+  copy to the account a couple of minutes after a change and brings in
+  changes from other devices. Both are off until the reader turns them on;
+  with the first on and the second off, nothing private leaves the phone.
+  See "Data kept on the phone" in `docs/developer-notes.md`.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

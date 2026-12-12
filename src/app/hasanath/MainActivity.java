@@ -549,6 +549,27 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() { public void run() { rememberAccent(String.valueOf(id)); }});
         }
 
+        /**
+         * The file behind "Keep my data on this phone" (see PrivateStore).
+         * `name` is chosen by the web app, one per account. These answer at
+         * once, on the calling thread: the web app must know a change is on
+         * the disk before it tells the reader it is saved.
+         */
+        @JavascriptInterface
+        public String privateRead(String name) {
+            return PrivateStore.read(getApplicationContext(), name);
+        }
+
+        @JavascriptInterface
+        public boolean privateWrite(String name, String text) {
+            return PrivateStore.write(getApplicationContext(), name, text);
+        }
+
+        @JavascriptInterface
+        public boolean privateDelete(String name) {
+            return PrivateStore.delete(getApplicationContext(), name);
+        }
+
         @JavascriptInterface
         public void retry() {
             runOnUiThread(new Runnable() { public void run() { loadRetries = 0; webView.loadUrl(START_URL); }});

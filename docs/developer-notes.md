@@ -286,7 +286,7 @@ Full steps are in `docs/android-releases.md`. The essentials:
 - The signing key (`hasanath-release.jks`) and its password are **not** in the
   repo and must never be. It is the Play upload key, so without it no update
   can be published. Keep a backup outside the repo.
-- The current app is **1.9** (versionCode 10); 1.1 was the first Google Play build. It
+- The current app is **1.10** (versionCode 11); 1.1 was the first Google Play build. It
   has no in-app updater (Play does not allow one). 1.0 phones, installed from
   the website, are offered the website APK once through `public/android/version.json`.
 - Every release must raise the versionCode (3, 4, ...). The versionName can be
@@ -313,6 +313,80 @@ Full steps are in `docs/android-releases.md`. The essentials:
   must list Play's "App signing key certificate" SHA-256 as well as the upload
   key's. Without it, hasanath.app links open in the browser instead of the app.
   Play Console > Test and release > App integrity > App signing shows it.
+
+### Data kept on the phone (Settings > Storage and sync)
+
+From app 1.10 a signed-in reader can keep the **private modules** on the
+phone: the salah log and its customisation, personal challenges, charity,
+stats and dua bookmarks. Everything shared (friends, friends' challenges,
+posts, notifications) and every other setting stays on the server. Two
+switches, both off by default:
+
+- **Keep my data on this phone.** The phone takes one copy of the account's
+  private data and from then on answers those requests itself. With Cloud
+  sync off, **nothing private is sent to the server and the phone holds the
+  only copy.** Uninstalling the app, clearing its data or losing the phone
+  loses it; the page says so before it is turned on. Turning the switch off
+  uploads the phone's copy to the account and removes it from the phone.
+- **Cloud sync.** A copy goes to the account two minutes after the last
+  change (five at most after the first), or at once when the app goes to the
+  background, and changes made on another device or on the website are
+  brought in when the app is opened.
+
+How it works:
+
+- **One set of routes, run in two places.** The private routes live in
+  `api/routes/privateData.js`. The server registers them on Express. The app
+  bundles that file, with `api/services/userData.js`, `salah.js`, `stats.js`,
+  `utils/challengeDays.js` and `models/User.js`, into
+  `frontend/device-core/core.gen.js` (`frontend/scripts/build-device-core.cjs`,
+  run by `npm run build` and `npm run dev`; not committed). Mongoose's browser
+  build holds the account in memory, so ids, defaults and validation are the
+  server's. **Change a private route or its logic in `api/` and the phone
+  changes with the next deploy; there is no second copy to keep in step.**
+- **What that asks of those files:** nothing in them may use the database, the
+  session or a server-only package directly. What they need is handed in
+  through `deps` (see the top of `privateData.js`), or stood in for by a file
+  in `frontend/device-core/shims/`. If one starts to need something the phone
+  does not have, **the frontend build fails** with a message naming it, and
+  the previous deployment stays live. `npm run device-core` in `frontend/`
+  builds the bundle and runs its self-test.
+- **Where the data is.** One JSON file per account in the app's own storage
+  (`PrivateStore.java`, reached through `HasanathAndroid.privateRead` /
+  `privateWrite` / `privateDelete`). Each save is written to a new file,
+  forced to the disk, and only then replaces the old one, which is kept as a
+  fallback. `frontend/src/services/device/index.js` decides what is in it.
+- **Which requests.** `services/api.js` hands `/challenges`, `/charity`,
+  `/salah`, `/stats` and `/duas/bookmarks` to the phone when the switch is on.
+  `/settings` still comes from the server, except its `salah` part.
+- **The cloud copy.** `GET` and `PUT /api/device/snapshot`
+  (`api/routes/privateSync.js`, `api/services/privateSnapshot.js`).
+  `User.privateRev` counts changes to the private data; the save hook in
+  `models/User.js` raises it whichever route made the change. The phone says
+  which revision its copy started from. If the cloud has moved on, the upload
+  is refused with the newer copy, and the phone re-applies its own unsent
+  changes (it keeps a list while sync is on) on top of that and uploads
+  again. If sync was off while both sides changed, there is no such list, and
+  the reader is asked which copy to keep.
+- **The website** always uses the server. A reader with the switch on and
+  sync off sees, in a browser, the copy the account had when they turned it
+  on.
+
+Known limits:
+
+- **Telegram** messages that the server sends at the moment of a change (the
+  prayer-log message, the streak update) are not sent for changes made on the
+  phone, because the server does not see them happen. Scheduled messages read
+  the cloud copy, which is current only with Cloud sync on.
+- Android's own backup is off for this app (`android:allowBackup="false"`),
+  so the file is not included in a phone's Google backup.
+- A saved settings change raises `privateRev` too (settings are saved as a
+  whole). The only cost is one extra download on a phone with sync on.
+- Changes to the salah prayer and value lists name an entry by its position.
+  If two devices rearrange those lists before either syncs, the later one is
+  applied to the positions as the earlier one left them.
+- The switch needs the account id in `/api/app/meta` (`session.id`) and the
+  1.10 app. On an older app, or in a browser, the section is not shown.
 
 ## Things that are easy to get wrong
 

@@ -1,8 +1,8 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.9.apk",
-  "sha256": "ad9c72c5c0f53211eb625c7aebc2b93eafe4afa62130cdbabfcfc0d5caa4e6a9",
-  "notes": "A smaller, cleaner Bismillah on the opening screen",
+  "versionCode": 11,
+  "versionName": "1.10",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.10.apk",
+  "sha256": "58c65d4b040089f1e9c38685b42c9ba4c31dd07df588cf1aa0a97b21bc770f35",
+  "notes": "Keep your Salah log, challenges and charity on your phone, with optional Cloud sync",
   "minSupportedVersionCode": 1
 }
