@@ -33,6 +33,7 @@ delete
 delete_forever
 directions
 download
+drag_indicator
 edit
 edit_note
 email

@@ -81,7 +81,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 // Files every page needs that the page's HTML does not let us guess.
-const ALWAYS = ['/vendor/bootstrap.min.css', '/fonts/material-symbols-rounded-v10.woff2'];
+const ALWAYS = ['/vendor/bootstrap.min.css', '/fonts/material-symbols-rounded-v11.woff2'];
 const NETWORK_WAIT_MS = 4500;
 
 // Store the script and stylesheets a page names, so the next offline start

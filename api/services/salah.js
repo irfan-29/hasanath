@@ -9,12 +9,17 @@
 // `values` holds one status per prayer in the account's prayer list, joined by
 // ":"; an empty slot means that prayer was not logged. The list is the five
 // fard prayers first, then any custom ones the account added (Tahajjud, Witr),
-// in the order they were added. Storing the status text rather than a number
-// keeps a day readable and survives changes to the option list.
+// in the order they were added - unless the account saved an order of its own
+// (`salahPrayerOrder`), which decides the slots instead. Because the string is
+// positional, moving a prayer rewrites every stored day, exactly as adding or
+// removing one does. Storing the status text rather than a number keeps a day
+// readable and survives changes to the option list.
 //
 // The four standard statuses are fixed. An account may add its own values (up
 // to an admin limit); each one carries a single choice, whether it counts as
-// on time, which is what the stats use.
+// on time, which is what the stats use. Values are stored by their text, so
+// their order is purely presentation: `salahValueOrder` only changes what the
+// page and the picker show first.
 
 const CORE_PRAYERS = ["Fajr", "Zuhur", "Asar", "Magrib", "Isha"];
 
@@ -58,12 +63,41 @@ function customPrayers(settings) {
     return out;
 }
 
+// Applies a saved order to a list of names. Anything the saved order does not
+// mention is appended in its canonical place, so an order written before a
+// prayer was added still yields a complete list instead of losing it.
+function applyOrder(saved, canonical) {
+    const known = new Map(canonical.map((name) => [name.toLowerCase(), name]));
+    const seen = new Set();
+    const out = [];
+    for (const raw of Array.isArray(saved) ? saved : []) {
+        const key = String(raw || "").trim().toLowerCase();
+        if (!known.has(key) || seen.has(key)) continue;
+        seen.add(key);
+        out.push(known.get(key));
+    }
+    for (const name of canonical) {
+        if (seen.has(name.toLowerCase())) continue;
+        out.push(name);
+    }
+    return out;
+}
+
+// The five fard names and the account's own, in the order actually used.
+function orderedPrayerNames(settings) {
+    return applyOrder(
+        settings && settings.salahPrayerOrder,
+        [...CORE_PRAYERS, ...customPrayers(settings)]
+    );
+}
+
 // [{ name, core }] in the order the day string stores them.
 function prayerList(settings) {
-    return [
-        ...CORE_PRAYERS.map((name) => ({ name, core: true })),
-        ...customPrayers(settings).map((name) => ({ name, core: false }))
-    ];
+    const core = new Set(CORE_PRAYERS.map((name) => name.toLowerCase()));
+    return orderedPrayerNames(settings).map((name) => ({
+        name,
+        core: core.has(name.toLowerCase())
+    }));
 }
 
 function prayerNames(settings) {
@@ -90,11 +124,18 @@ function customOptions(settings) {
         .filter((option) => option.label);
 }
 
-// Everything the select offers, locked ones first.
+// Everything the select offers, in the account's order. The four standard
+// values can be moved too; that only changes where they appear, never their
+// meaning.
 function optionList(settings) {
-    return [
-        ...LOCKED_OPTIONS.map((option) => ({ ...option })),
-        ...customOptions(settings).map((option) => ({
+    const locked = new Map(LOCKED_OPTIONS.map((option) => [option.label.toLowerCase(), option]));
+    const custom = new Map(customOptions(settings).map((option) => [option.label.toLowerCase(), option]));
+    const canonical = [...locked.keys(), ...custom.keys()];
+    return applyOrder(settings && settings.salahValueOrder, canonical).map((key) => {
+        const fixed = locked.get(key);
+        if (fixed) return { ...fixed };
+        const option = custom.get(key);
+        return {
             value: option.label,
             label: option.label,
             // A custom value that is not counted still shows as logged; it
@@ -103,8 +144,8 @@ function optionList(settings) {
             bucket: option.counts ? "good" : "other",
             locked: false,
             counts: option.counts
-        }))
-    ];
+        };
+    });
 }
 
 function optionFor(settings, value) {
@@ -215,12 +256,32 @@ function normaliseOptions(input, limit) {
     return out;
 }
 
+// A reorder may only rearrange what is already there: the same names, once
+// each, the same count. Adding and removing have their own actions and their
+// own limits, so a reorder can never slip past them.
+function normaliseOrder(input, current) {
+    if (!Array.isArray(input) || input.length !== current.length) {
+        throw new SalahInputError("bad-order");
+    }
+    const known = new Map(current.map((name) => [String(name).toLowerCase(), String(name)]));
+    const seen = new Set();
+    const out = [];
+    for (const raw of input) {
+        const key = String(raw == null ? "" : raw).trim().toLowerCase();
+        if (!known.has(key) || seen.has(key)) throw new SalahInputError("bad-order");
+        seen.add(key);
+        out.push(known.get(key));
+    }
+    return out;
+}
+
 module.exports = {
     CORE_PRAYERS,
     LOCKED_OPTIONS,
     DEFAULT_CUSTOM_OPTIONS,
     MAX_NAME_LENGTH,
     SalahInputError,
+    orderedPrayerNames,
     prayerList,
     prayerNames,
     prayerIndex,
@@ -236,5 +297,6 @@ module.exports = {
     remapPrayers,
     replaceValue,
     normalisePrayers,
-    normaliseOptions
+    normaliseOptions,
+    normaliseOrder
 };

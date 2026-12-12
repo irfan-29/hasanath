@@ -32,7 +32,7 @@
   font-style: normal;
   font-weight: 100 700;
   font-display: block;
-  src: url('/fonts/material-symbols-rounded-v10.woff2') format('woff2');
+  src: url('/fonts/material-symbols-rounded-v11.woff2') format('woff2');
 }
 
 .material-symbols-rounded {
@@ -10108,6 +10108,98 @@ input[type="datetime-local"] { color-scheme: light; }
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+/* The section heading and its Reorder control share one line; the control
+   sits in the corner, out of the way until it is wanted. Its margins match the
+   heading's own, because the heading is now inside this row. */
+.salah-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.75rem 0 0.9rem;
+}
+
+.salah-settings-head .form-section-title { margin: 0; }
+
+/* The first heading in the panel loses its top margin, as it did when it stood
+   alone as a section's first child. */
+.settings-panel .salah-settings-head:first-child { margin-top: 0; }
+
+.salah-settings-reorder {
+  flex: 0 0 auto;
+  padding: 0.22rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.salah-settings-reorder:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+.salah-settings-reorder:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Save, while an order is being changed. */
+.salah-settings-reorder.is-save {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* Reorder mode: the row is reduced to its name and a handle, and the handle
+   owns the pointer, so a drag never scrolls the page instead. */
+.salah-settings-list-reorder { user-select: none; }
+
+.salah-settings-row-reorder { padding-right: 0.35rem; }
+
+.salah-settings-row-reorder .salah-settings-name { flex: 1 1 auto; }
+
+.salah-settings-row-reorder.is-dragging {
+  position: relative;
+  z-index: 1;
+  border-color: var(--color-primary);
+  background: var(--color-surface-elevated);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.22);
+}
+
+.salah-settings-grip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin: -0.2rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.salah-settings-grip .material-symbols-rounded { font-size: 1.2rem; }
+
+.salah-settings-grip:active { cursor: grabbing; }
+
+.salah-settings-grip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  color: var(--color-text);
 }
 
 .salah-settings-row {

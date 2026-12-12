@@ -1654,6 +1654,9 @@ async function addSalahPrayer(req, name) {
   settings.salahPrayers = salah.normalisePrayers(
     [...salah.customPrayers(settings), name], max
   );
+  // It joins at the end of the order the person has built so far, rather than
+  // pushing the five fard prayers aside.
+  settings.salahPrayerOrder = salah.orderedPrayerNames(settings);
   await user.save();
   return salah.customPrayers(settings);
 }
@@ -1670,8 +1673,16 @@ async function updateSalahPrayer(req, { index, name }) {
     throw new salah.SalahInputError("not-found");
   }
   const max = await limits.get("salahCustomPrayers");
+  const orderBefore = salah.orderedPrayerNames(settings);
+  const previous = current[i];
   const next = current.map((prayer, position) => (position === i ? name : prayer));
   settings.salahPrayers = salah.normalisePrayers(next, max);
+  const renamed = settings.salahPrayers[i];
+  // The slot stays where it was, so no stored day is rewritten; only the saved
+  // order has to learn the new name.
+  settings.salahPrayerOrder = orderBefore.map((entry) => (
+    entry === previous ? renamed : entry
+  ));
   await user.save();
   return salah.customPrayers(settings);
 }
@@ -1687,12 +1698,30 @@ async function removeSalahPrayer(req, index) {
     throw new salah.SalahInputError("not-found");
   }
   const oldNames = salah.prayerNames(settings);
+  const removed = current[i];
   settings.salahPrayers = current.filter((_, position) => position !== i);
+  settings.salahPrayerOrder = salah.orderedPrayerNames(settings).filter((entry) => entry !== removed);
   const newNames = salah.prayerNames(settings);
   rewritePrayerSlots(user.salahLog || [], oldNames, newNames);
   user.salahLog = dropEmptyDays(user.salahLog || []);
   await user.save();
   return salah.customPrayers(settings);
+}
+
+// Moving a prayer changes the order of the slots, so every stored day is
+// rewritten by name: each status travels with its own prayer. `order` must be
+// the same list, rearranged - never longer or shorter.
+async function reorderSalahPrayers(req, order) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const current = salah.prayerNames(settings);
+  const next = salah.normaliseOrder(order, current);
+  if (next.some((name, position) => name !== current[position])) {
+    rewritePrayerSlots(user.salahLog || [], current, next);
+  }
+  settings.salahPrayerOrder = next;
+  await user.save();
+  return salah.prayerNames(settings);
 }
 
 async function addSalahOption(req, { label, counts }) {
@@ -1702,6 +1731,7 @@ async function addSalahOption(req, { label, counts }) {
   settings.salahOptions = salah.normaliseOptions(
     [...salah.customOptions(settings), { label, counts }], max
   );
+  settings.salahValueOrder = salah.optionList(settings).map((option) => option.label);
   await user.save();
   return salah.customOptions(settings);
 }
@@ -1717,12 +1747,16 @@ async function updateSalahOption(req, { index, label, counts }) {
     throw new salah.SalahInputError("not-found");
   }
   const max = await limits.get("salahCustomOptions");
+  const orderBefore = salah.optionList(settings).map((option) => option.label);
+  const oldLabel = current[i].label;
   const next = current.map((option, position) => (
     position === i ? { label, counts } : option
   ));
   settings.salahOptions = salah.normaliseOptions(next, max);
-  const oldLabel = current[i].label;
   const newLabel = settings.salahOptions[i].label;
+  settings.salahValueOrder = orderBefore.map((entry) => (
+    entry === oldLabel ? newLabel : entry
+  ));
   if (oldLabel !== newLabel) {
     rewriteOptionSlots(user.salahLog || [], oldLabel, newLabel);
   }
@@ -1741,11 +1775,35 @@ async function removeSalahOption(req, index) {
   if (!Number.isInteger(i) || i < 0 || i >= current.length) {
     throw new salah.SalahInputError("not-found");
   }
+  const orderBefore = salah.optionList(settings).map((option) => option.label);
+  const removed = current[i].label;
   settings.salahOptions = current.filter((_, position) => position !== i);
-  rewriteOptionSlots(user.salahLog || [], current[i].label, "");
+  settings.salahValueOrder = orderBefore.filter((entry) => entry !== removed);
+  rewriteOptionSlots(user.salahLog || [], removed, "");
   user.salahLog = dropEmptyDays(user.salahLog || []);
   await user.save();
   return salah.customOptions(settings);
+}
+
+// Values are stored by their text, so moving one never touches a logged day.
+// The custom values are also re-stored in the new order, because the page uses
+// a custom value's position in that list to edit or remove it.
+async function reorderSalahOptions(req, order) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const current = salah.optionList(settings).map((option) => option.label);
+  const next = salah.normaliseOrder(order, current);
+  const locked = new Set(salah.LOCKED_OPTIONS.map((option) => option.label.toLowerCase()));
+  const byLabel = new Map(salah.customOptions(settings).map((option) => [option.label, option]));
+  settings.salahValueOrder = next;
+  settings.salahOptions = next
+    .filter((label) => !locked.has(label.toLowerCase()))
+    .map((label) => ({
+      label,
+      counts: byLabel.get(label).counts
+    }));
+  await user.save();
+  return settings.salahValueOrder;
 }
 
 // --- Telegram ---------------------------------------------------------------
@@ -1848,9 +1906,11 @@ module.exports = {
   addSalahPrayer,
   updateSalahPrayer,
   removeSalahPrayer,
+  reorderSalahPrayers,
   addSalahOption,
   updateSalahOption,
   removeSalahOption,
+  reorderSalahOptions,
   listCharities,
   addCharity,
   saveZakat,

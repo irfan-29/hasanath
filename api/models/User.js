@@ -178,16 +178,22 @@ const settingsSchema = new mongoose.Schema({
     // Arabic mushaf size so the two can be read comfortably side by side.
     translationFontSize: { type: Number, default: 100 },
     // Salah tracker customisation (Settings > Salah). The five fard prayers
-    // are fixed, so only the custom additions (Tahajjud, Witr) are stored;
-    // they follow the fard ones in every day's log. The four standard logging
-    // values are fixed in api/services/salah.js, so only the account's own
-    // values live here.
+    // are fixed, so only the custom additions (Tahajjud, Witr) are stored.
+    // The four standard logging values are fixed in api/services/salah.js, so
+    // only the account's own values live here.
     //
     // default: undefined is deliberate. An absent list seeds "Others", while
     // an empty list means the person removed every custom value; a schema
     // default of [] would make the two indistinguishable.
     salahPrayers: { type: [String], default: undefined },
     salahOptions: { type: [salahOptionSchema], default: undefined },
+    // The order the person dragged things into. Both are optional: without
+    // them the list is the five fard prayers then the custom ones, and the
+    // four standard values then the custom ones. The prayer order decides the
+    // slots in every stored day, so changing it rewrites the log; the value
+    // order is presentation only.
+    salahPrayerOrder: { type: [String], default: undefined },
+    salahValueOrder: { type: [String], default: undefined },
     audioProgress: {
         surahNo: Number,
         surahName: String,

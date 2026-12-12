@@ -7,11 +7,18 @@ import { useConfirm } from '../ConfirmProvider';
 //
 // The five fard prayers and the four standard values are fixed in
 // api/services/salah.js and cannot be edited here; they are shown with a lock
-// so the list is complete rather than looking as if things are missing.
+// so the list is complete rather than looking as if things are missing. They
+// can, however, be moved: a person who prays Tahajjud thinks of it as the start
+// of the day, not as an extra after Isha.
 //
 // Each row is one line on every screen: icon, name, what it means, options.
 // The name is the only part that gives way, ending in "…" when a phone cannot
 // fit it, because the meaning and the actions have to stay readable.
+//
+// Reordering is a mode, opened from the corner of the section. In it each row
+// is just its name and a handle, so the whole width is available to drag;
+// pressing Save sends the new order once. Moving a prayer rewrites the stored
+// days (the log is positional), moving a value rewrites nothing.
 //
 // A custom value carries one choice, whether it counts as on time. That choice
 // lives in the edit form only - the row states the result, so the list stays a
@@ -38,6 +45,7 @@ const ERROR_TEXT = {
   'duplicate-option': 'That value already exists.',
   'reserved-option': 'That name belongs to a standard value.',
   'bad-option': `Use a name of ${MAX_NAME} characters or fewer.`,
+  'bad-order': 'Could not save that order. Reload the page and try again.',
   'not-found': 'That row no longer exists. Reload the page.',
 };
 
@@ -119,6 +127,40 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
   const [menuFor, setMenuFor] = useState('');
   const [editingPrayer, setEditingPrayer] = useState(null);
   const [editingOption, setEditingOption] = useState(null);
+  // Which list is being reordered ("prayers" / "values"), the order being
+  // built, and the row currently held under the finger.
+  const [reordering, setReordering] = useState('');
+  const [draftOrder, setDraftOrder] = useState([]);
+  const [dragging, setDragging] = useState(null);
+  const [announcement, setAnnouncement] = useState('');
+  const draggingRef = useRef(null);
+  const reorderRef = useRef(null);
+  // The order being dragged also lives in a ref: pointermove fires faster than
+  // React re-renders, and each move has to start from the last one, not from
+  // the order of the previous render.
+  const draftRef = useRef([]);
+
+  function setOrder(next) {
+    draftRef.current = next;
+    setDraftOrder(next);
+  }
+
+  useEffect(() => {
+    if (dragging === null) return undefined;
+    const onMove = (event) => dragMove(event);
+    const onEnd = () => {
+      draggingRef.current = null;
+      setDragging(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+  }, [dragging !== null]);
 
   if (!isLoggedIn) {
     return (
@@ -134,15 +176,15 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
   const options = data.options || [];
   const limits = data.limits || {};
 
-  const standardPrayers = prayers.filter((prayer) => prayer.core);
   const customPrayers = prayers.filter((prayer) => !prayer.core);
-  const lockedValues = options.filter((option) => option.locked);
   const customValues = options.filter((option) => !option.locked);
   const prayerLimit = limitOf(limits.prayers);
   const valueLimit = limitOf(limits.options);
   const prayerFull = prayerLimit !== null && customPrayers.length >= prayerLimit;
   const valueFull = valueLimit !== null && customValues.length >= valueLimit;
   const closed = Boolean(editingPrayer) || Boolean(editingOption) || Boolean(busy);
+  const reorderingPrayers = reordering === 'prayers';
+  const reorderingValues = reordering === 'values';
 
   // Every call returns the whole customisation, so the page never has to guess
   // what the list looks like after a rename or a removal.
@@ -242,6 +284,146 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     });
   }
 
+  // ---- Reordering ---------------------------------------------------------
+  //
+  // The order lives in this component while the mode is open, so a drag never
+  // waits for the network and a wrong move costs nothing. Save sends the whole
+  // list once; the server checks it is the same names, rearranged.
+
+  function startReorder(kind) {
+    setMenuFor('');
+    setError('');
+    setAnnouncement('');
+    setOrder(kind === 'prayers'
+      ? prayers.map((prayer) => prayer.name)
+      : options.map((option) => option.label));
+    setReordering(kind);
+  }
+
+  function saveOrder() {
+    const order = draftRef.current;
+    if (reordering === 'prayers') {
+      send('/salah/prayers', { action: 'reorder', order }, () => {
+        setReordering('');
+        setOrder([]);
+      });
+    } else if (reordering === 'values') {
+      send('/salah/options', { action: 'reorder', order }, () => {
+        setReordering('');
+        setOrder([]);
+      });
+    }
+  }
+
+  function moveItem(from, to) {
+    const current = draftRef.current;
+    if (from === to || to < 0 || to >= current.length) return;
+    const next = [...current];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setOrder(next);
+    setAnnouncement(`${moved} moved to position ${to + 1} of ${next.length}.`);
+  }
+
+  // The handle owns the pointer while it is held, so the drag keeps working
+  // when the finger leaves the row or the row moves under it. The listeners
+  // live on the window: a synthetic pointer (and a browser that declines to
+  // capture) still delivers the same events there.
+  function beginDrag(event, index) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    draggingRef.current = { index };
+    setDragging(index);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch (err) {
+      // Capture is an optimisation; the window listeners do the work.
+    }
+  }
+
+  function dragMove(event) {
+    const held = draggingRef.current;
+    const container = reorderRef.current;
+    if (!held || !container) return;
+    const rows = Array.from(container.querySelectorAll('[data-order-row]'));
+    if (!rows.length) return;
+
+    const y = event.clientY;
+    let target = rows.length - 1;
+    for (let i = 0; i < rows.length; i += 1) {
+      const rect = rows[i].getBoundingClientRect();
+      if (y < rect.top + rect.height / 2) { target = i; break; }
+    }
+
+    if (target !== held.index) {
+      const moved = rows[held.index]?.getAttribute('data-order-row');
+      const next = [...draftRef.current];
+      const [item] = next.splice(held.index, 1);
+      next.splice(target, 0, item);
+      draggingRef.current = { index: target };
+      setDragging(target);
+      setOrder(next);
+      if (moved) setAnnouncement(`${moved} moved to position ${target + 1} of ${next.length}.`);
+    }
+
+    // A drag that reaches the edge of the screen should still be able to
+    // travel: nudge the page instead of stopping at the last visible row.
+    const edge = 76;
+    if (y < edge) {
+      window.scrollBy(0, -Math.min(18, Math.ceil((edge - y) / 4)));
+    } else if (y > window.innerHeight - edge) {
+      window.scrollBy(0, Math.min(18, Math.ceil((y - (window.innerHeight - edge)) / 4)));
+    }
+  }
+
+  // A handle is a button, so the same move is possible without a pointer.
+  function gripKeys(event, index) {
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveItem(index, index - 1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveItem(index, index + 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      moveItem(index, 0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      moveItem(index, draftRef.current.length - 1);
+    }
+  }
+
+  function reorderButton(kind, title) {
+    const active = reordering === kind;
+    return (
+      <button
+        type="button"
+        className={`salah-settings-reorder${active ? ' is-save' : ''}`}
+        onClick={() => (active ? saveOrder() : startReorder(kind))}
+        disabled={Boolean(busy) || Boolean(editingPrayer) || Boolean(editingOption)
+          || (reordering !== '' && !active)}
+        aria-label={active ? `Save the new order of ${title}` : `Reorder ${title}`}
+      >
+        {active ? 'Save' : 'Reorder'}
+      </button>
+    );
+  }
+
+  function grip(name, index) {
+    return (
+      <button
+        type="button"
+        className="salah-settings-grip"
+        aria-label={`Move ${name}`}
+        title="Drag, or use the arrow keys"
+        onPointerDown={(event) => beginDrag(event, index)}
+        onKeyDown={(event) => gripKeys(event, index)}
+      >
+        <span className="material-symbols-rounded" aria-hidden="true">drag_indicator</span>
+      </button>
+    );
+  }
+
   return (
     <div className="salah-settings">
       {error && (
@@ -251,260 +433,332 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
         </div>
       )}
 
+      <p className="sr-only" role="status">{announcement}</p>
+
       <section>
-        <div className="form-section-title">Salah you track</div>
+        <div className="salah-settings-head">
+          <div className="form-section-title">Salah you track</div>
+          {reorderButton('prayers', 'salah')}
+        </div>
         <p className="form-section-hint">
-          The five fard prayers are always tracked. Add your own, such as Tahajjud
-          or Witr, and they join every day’s list.
+          {reorderingPrayers
+            ? 'Drag a salah by its handle, or focus the handle and use the arrow keys. Save when the order is right.'
+            : 'The five fard prayers are always tracked. Add your own, such as Tahajjud or Witr, and they join every day’s list.'}
         </p>
 
-        <div className="salah-settings-list">
-          {standardPrayers.map((prayer) => (
-            <div className="salah-settings-row" key={prayer.name}>
-              <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
-              <span className="salah-settings-name">{prayer.name}</span>
-              <span className="salah-settings-tail">
-                <span className="salah-settings-note">Standard</span>
-                {/* Keeps the notes of the standard rows in the same column as
-                    the notes beside a three-dot menu, instead of running to
-                    the edge. Empty of content, not of space. */}
-                <span className="salah-settings-end" aria-hidden="true" />
-              </span>
-            </div>
-          ))}
-
-          {customPrayers.map((prayer, index) => (
-            editingPrayer && editingPrayer.index === index ? (
-              <form className="salah-settings-row salah-settings-row-edit" key={`edit-${index}`} onSubmit={savePrayer}>
-                <input
-                  className="form-control"
-                  type="text"
-                  value={editingPrayer.name}
-                  maxLength={MAX_NAME}
-                  aria-label="Salah name"
-                  onChange={(event) => setEditingPrayer({ ...editingPrayer, name: event.target.value })}
-                  autoFocus
-                />
-                <span className="salah-settings-actions">
-                  <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !editingPrayer.name.trim()}>
-                    Save
-                  </button>
-                  <button type="button" className="btn btn-outline btn-sm" disabled={Boolean(busy)} onClick={() => setEditingPrayer(null)}>
-                    Cancel
-                  </button>
-                </span>
-              </form>
-            ) : (
-              <div className="salah-settings-row" key={prayer.name}>
-                <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">checklist_rtl</span>
-                <span className="salah-settings-name">{prayer.name}</span>
-                <span className="salah-settings-tail">
-                  <span className="salah-settings-note">Added</span>
-                  <OptionsMenu
-                    label={prayer.name}
-                    open={menuFor === `prayer:${index}`}
-                    onToggle={(next) => setMenuFor(next ? `prayer:${index}` : '')}
-                    disabled={closed}
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuFor('');
-                        setEditingPrayer({ index, name: prayer.name });
-                      }}
-                    >
-                      <span className="material-symbols-rounded" aria-hidden="true">edit</span>
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="is-danger"
-                      onClick={() => {
-                        setMenuFor('');
-                        removePrayer(index);
-                      }}
-                    >
-                      <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-                      Remove
-                    </button>
-                  </OptionsMenu>
-                </span>
+        {reorderingPrayers ? (
+          <div className="salah-settings-list salah-settings-list-reorder" ref={reorderRef}>
+            {draftOrder.map((name, index) => (
+              <div
+                className={`salah-settings-row salah-settings-row-reorder${dragging === index ? ' is-dragging' : ''}`}
+                key={name}
+                data-order-row={name}
+              >
+                <span className="salah-settings-name">{name}</span>
+                {grip(name, index)}
               </div>
-            )
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="salah-settings-list">
+            {prayers.map((prayer) => {
+              // The fard prayers keep a lock; the account's own keep the menu.
+              // The list follows the saved order, so a custom prayer can sit
+              // above Fajr and the rows do not jump back when the page reloads.
+              const index = prayer.core
+                ? -1
+                : customPrayers.findIndex((entry) => entry.name === prayer.name);
 
-        {prayerLimit === 0 ? (
-          <p className="salah-settings-limit">
-            Custom salah are turned off for now.
-          </p>
-        ) : prayerFull ? (
-          <p className="salah-settings-limit">
-            You have reached the limit of {prayerLimit} added salah.
-            {' '}Remove one to add another.
-          </p>
-        ) : null}
+              if (editingPrayer && editingPrayer.index === index) {
+                return (
+                  <form className="salah-settings-row salah-settings-row-edit" key={`edit-${index}`} onSubmit={savePrayer}>
+                    <input
+                      className="form-control"
+                      type="text"
+                      value={editingPrayer.name}
+                      maxLength={MAX_NAME}
+                      aria-label="Salah name"
+                      onChange={(event) => setEditingPrayer({ ...editingPrayer, name: event.target.value })}
+                      autoFocus
+                    />
+                    <span className="salah-settings-actions">
+                      <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !editingPrayer.name.trim()}>
+                        Save
+                      </button>
+                      <button type="button" className="btn btn-outline btn-sm" disabled={Boolean(busy)} onClick={() => setEditingPrayer(null)}>
+                        Cancel
+                      </button>
+                    </span>
+                  </form>
+                );
+              }
 
-        {prayerLimit !== 0 && (
-        <form className="salah-settings-add" onSubmit={addPrayer}>
-          <input
-            className="form-control"
-            type="text"
-            value={prayerDraft}
-            maxLength={MAX_NAME}
-            placeholder="e.g. Tahajjud"
-            aria-label="Name of a salah to add"
-            onChange={(event) => setPrayerDraft(event.target.value)}
-            disabled={closed || prayerFull}
-          />
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={closed || prayerFull || !prayerDraft.trim()}
-          >
-            <span className="material-symbols-rounded" aria-hidden="true">add</span>
-            Add
-          </button>
-        </form>
+              if (prayer.core) {
+                return (
+                  <div className="salah-settings-row" key={prayer.name}>
+                    <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
+                    <span className="salah-settings-name">{prayer.name}</span>
+                    <span className="salah-settings-tail">
+                      <span className="salah-settings-note">Standard</span>
+                      {/* Keeps the notes of the standard rows in the same column
+                          as the notes beside a three-dot menu, instead of
+                          running to the edge. Empty of content, not of space. */}
+                      <span className="salah-settings-end" aria-hidden="true" />
+                    </span>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="salah-settings-row" key={prayer.name}>
+                  <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">checklist_rtl</span>
+                  <span className="salah-settings-name">{prayer.name}</span>
+                  <span className="salah-settings-tail">
+                    <span className="salah-settings-note">Added</span>
+                    <OptionsMenu
+                      label={prayer.name}
+                      open={menuFor === `prayer:${index}`}
+                      onToggle={(next) => setMenuFor(next ? `prayer:${index}` : '')}
+                      disabled={closed}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuFor('');
+                          setEditingPrayer({ index, name: prayer.name });
+                        }}
+                      >
+                        <span className="material-symbols-rounded" aria-hidden="true">edit</span>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="is-danger"
+                        onClick={() => {
+                          setMenuFor('');
+                          removePrayer(index);
+                        }}
+                      >
+                        <span className="material-symbols-rounded" aria-hidden="true">delete</span>
+                        Remove
+                      </button>
+                    </OptionsMenu>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!reorderingPrayers && (
+          <>
+            {prayerLimit === 0 ? (
+              <p className="salah-settings-limit">
+                Custom salah are turned off for now.
+              </p>
+            ) : prayerFull ? (
+              <p className="salah-settings-limit">
+                You have reached the limit of {prayerLimit} added salah.
+                {' '}Remove one to add another.
+              </p>
+            ) : null}
+
+            {prayerLimit !== 0 && (
+            <form className="salah-settings-add" onSubmit={addPrayer}>
+              <input
+                className="form-control"
+                type="text"
+                value={prayerDraft}
+                maxLength={MAX_NAME}
+                placeholder="e.g. Tahajjud"
+                aria-label="Name of a salah to add"
+                onChange={(event) => setPrayerDraft(event.target.value)}
+                disabled={closed || prayerFull}
+              />
+              <button
+                type="submit"
+                className="btn btn-primary btn-sm"
+                disabled={closed || prayerFull || !prayerDraft.trim()}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">add</span>
+                Add
+              </button>
+            </form>
+            )}
+          </>
         )}
       </section>
 
       <section>
-        <div className="form-section-title">Logging values</div>
+        <div className="salah-settings-head">
+          <div className="form-section-title">Logging values</div>
+          {reorderButton('values', 'values')}
+        </div>
         <p className="form-section-hint">
-          The four standard values keep their meaning, and every prayer you log
-          is counted in your stats. The note says only whether a value counts as
-          on time.
+          {reorderingValues
+            ? 'Drag a value by its handle, or focus the handle and use the arrow keys. Save when the order is right.'
+            : 'The four standard values keep their meaning, and every prayer you log is counted in your stats. The note says only whether a value counts as on time.'}
         </p>
 
-        <div className="salah-settings-list">
-          {lockedValues.map((option) => (
-            <div className="salah-settings-row" key={option.value}>
-              <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
-              <span className="salah-settings-name">{option.label}</span>
-              <span className="salah-settings-tail">
-                <span className="salah-settings-note">{LOCKED_VALUE_NOTES[option.value] || 'Standard'}</span>
-                <span className="salah-settings-end" aria-hidden="true" />
-              </span>
-            </div>
-          ))}
-
-          {customValues.map((option, index) => (
-            editingOption && editingOption.index === index ? (
-              <form className="salah-settings-row salah-settings-row-edit" key={`edit-${index}`} onSubmit={saveOption}>
-                <input
-                  className="form-control"
-                  type="text"
-                  value={editingOption.label}
-                  maxLength={MAX_NAME}
-                  aria-label="Value name"
-                  onChange={(event) => setEditingOption({ ...editingOption, label: event.target.value })}
-                  autoFocus
-                />
-                <label className="salah-settings-check">
-                  <input
-                    type="checkbox"
-                    checked={editingOption.counts}
-                    onChange={(event) => setEditingOption({ ...editingOption, counts: event.target.checked })}
-                  />
-                  Counts as on time
-                </label>
-                <span className="salah-settings-actions">
-                  <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !editingOption.label.trim()}>
-                    Save
-                  </button>
-                  <button type="button" className="btn btn-outline btn-sm" disabled={Boolean(busy)} onClick={() => setEditingOption(null)}>
-                    Cancel
-                  </button>
-                </span>
-              </form>
-            ) : (
-              <div className="salah-settings-row" key={option.value}>
-                <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">edit_note</span>
-                <span className="salah-settings-name">{option.label}</span>
-                <span className="salah-settings-tail">
-                  <span className="salah-settings-note">
-                    {option.counts === false ? 'Not on time' : 'On time'}
-                  </span>
-                  <OptionsMenu
-                    label={option.label}
-                    open={menuFor === `value:${index}`}
-                    onToggle={(next) => setMenuFor(next ? `value:${index}` : '')}
-                    disabled={closed}
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuFor('');
-                        setEditingOption({ index, label: option.label, counts: option.counts !== false });
-                      }}
-                    >
-                      <span className="material-symbols-rounded" aria-hidden="true">edit</span>
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="is-danger"
-                      onClick={() => {
-                        setMenuFor('');
-                        removeOption(index);
-                      }}
-                    >
-                      <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-                      Remove
-                    </button>
-                  </OptionsMenu>
-                </span>
+        {reorderingValues ? (
+          <div className="salah-settings-list salah-settings-list-reorder" ref={reorderRef}>
+            {draftOrder.map((label, index) => (
+              <div
+                className={`salah-settings-row salah-settings-row-reorder${dragging === index ? ' is-dragging' : ''}`}
+                key={label}
+                data-order-row={label}
+              >
+                <span className="salah-settings-name">{label}</span>
+                {grip(label, index)}
               </div>
-            )
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="salah-settings-list">
+            {options.map((option) => {
+              // Same as the prayers: the saved order decides the rows, so a
+              // moved standard value keeps its new place after a reload.
+              const index = option.locked
+                ? -1
+                : customValues.findIndex((entry) => entry.value === option.value);
 
-        {valueLimit === 0 ? (
-          <p className="salah-settings-limit">
-            Only the four standard values are available right now.
-          </p>
-        ) : valueFull ? (
-          <p className="salah-settings-limit">
-            You have reached the limit of {valueLimit} custom values.
-            {' '}Remove one to add another.
-          </p>
-        ) : null}
+              if (editingOption && editingOption.index === index) {
+                return (
+                  <form className="salah-settings-row salah-settings-row-edit" key={`edit-${index}`} onSubmit={saveOption}>
+                    <input
+                      className="form-control"
+                      type="text"
+                      value={editingOption.label}
+                      maxLength={MAX_NAME}
+                      aria-label="Value name"
+                      onChange={(event) => setEditingOption({ ...editingOption, label: event.target.value })}
+                      autoFocus
+                    />
+                    <label className="salah-settings-check">
+                      <input
+                        type="checkbox"
+                        checked={editingOption.counts}
+                        onChange={(event) => setEditingOption({ ...editingOption, counts: event.target.checked })}
+                      />
+                      Counts as on time
+                    </label>
+                    <span className="salah-settings-actions">
+                      <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !editingOption.label.trim()}>
+                        Save
+                      </button>
+                      <button type="button" className="btn btn-outline btn-sm" disabled={Boolean(busy)} onClick={() => setEditingOption(null)}>
+                        Cancel
+                      </button>
+                    </span>
+                  </form>
+                );
+              }
 
-        {valueLimit !== 0 && (
-        <form className="salah-settings-add" onSubmit={addOption}>
-          <input
-            className="form-control"
-            type="text"
-            value={optionDraft.label}
-            maxLength={MAX_NAME}
-            placeholder="e.g. Prayed alone"
-            aria-label="Name of a logging value to add"
-            onChange={(event) => setOptionDraft({ ...optionDraft, label: event.target.value })}
-            disabled={closed || valueFull}
-          />
-          <label className="salah-settings-check">
-            <input
-              type="checkbox"
-              checked={optionDraft.counts}
-              onChange={(event) => setOptionDraft({ ...optionDraft, counts: event.target.checked })}
-              disabled={closed || valueFull}
-            />
-            Counts as on time
-          </label>
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={closed || valueFull || !optionDraft.label.trim()}
-          >
-            <span className="material-symbols-rounded" aria-hidden="true">add</span>
-            Add
-          </button>
-        </form>
+              if (option.locked) {
+                return (
+                  <div className="salah-settings-row" key={option.value}>
+                    <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
+                    <span className="salah-settings-name">{option.label}</span>
+                    <span className="salah-settings-tail">
+                      <span className="salah-settings-note">{LOCKED_VALUE_NOTES[option.value] || 'Standard'}</span>
+                      <span className="salah-settings-end" aria-hidden="true" />
+                    </span>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="salah-settings-row" key={option.value}>
+                  <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">edit_note</span>
+                  <span className="salah-settings-name">{option.label}</span>
+                  <span className="salah-settings-tail">
+                    <span className="salah-settings-note">
+                      {option.counts === false ? 'Not on time' : 'On time'}
+                    </span>
+                    <OptionsMenu
+                      label={option.label}
+                      open={menuFor === `value:${index}`}
+                      onToggle={(next) => setMenuFor(next ? `value:${index}` : '')}
+                      disabled={closed}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuFor('');
+                          setEditingOption({ index, label: option.label, counts: option.counts !== false });
+                        }}
+                      >
+                        <span className="material-symbols-rounded" aria-hidden="true">edit</span>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="is-danger"
+                        onClick={() => {
+                          setMenuFor('');
+                          removeOption(index);
+                        }}
+                      >
+                        <span className="material-symbols-rounded" aria-hidden="true">delete</span>
+                        Remove
+                      </button>
+                    </OptionsMenu>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!reorderingValues && (
+          <>
+            {valueLimit === 0 ? (
+              <p className="salah-settings-limit">
+                Only the four standard values are available right now.
+              </p>
+            ) : valueFull ? (
+              <p className="salah-settings-limit">
+                You have reached the limit of {valueLimit} custom values.
+                {' '}Remove one to add another.
+              </p>
+            ) : null}
+
+            {valueLimit !== 0 && (
+            <form className="salah-settings-add" onSubmit={addOption}>
+              <input
+                className="form-control"
+                type="text"
+                value={optionDraft.label}
+                maxLength={MAX_NAME}
+                placeholder="e.g. Prayed alone"
+                aria-label="Name of a logging value to add"
+                onChange={(event) => setOptionDraft({ ...optionDraft, label: event.target.value })}
+                disabled={closed || valueFull}
+              />
+              <label className="salah-settings-check">
+                <input
+                  type="checkbox"
+                  checked={optionDraft.counts}
+                  onChange={(event) => setOptionDraft({ ...optionDraft, counts: event.target.checked })}
+                  disabled={closed || valueFull}
+                />
+                Counts as on time
+              </label>
+              <button
+                type="submit"
+                className="btn btn-primary btn-sm"
+                disabled={closed || valueFull || !optionDraft.label.trim()}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">add</span>
+                Add
+              </button>
+            </form>
+            )}
+          </>
         )}
       </section>
     </div>

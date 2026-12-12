@@ -2052,6 +2052,8 @@ app.post("/api/salah/prayers", requireLogin, async function(req, res){
             });
         } else if (action === "remove") {
             await userData.removeSalahPrayer(req, req.body.index);
+        } else if (action === "reorder") {
+            await userData.reorderSalahPrayers(req, req.body.order);
         } else {
             return res.status(400).json({ error: "bad-action" });
         }
@@ -2081,6 +2083,8 @@ app.post("/api/salah/options", requireLogin, async function(req, res){
             });
         } else if (action === "remove") {
             await userData.removeSalahOption(req, req.body.index);
+        } else if (action === "reorder") {
+            await userData.reorderSalahOptions(req, req.body.order);
         } else {
             return res.status(400).json({ error: "bad-action" });
         }
