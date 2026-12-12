@@ -1478,7 +1478,7 @@ async function deleteDonation(req, id, index) {
 // api/services/salah.js. Dates are stored as ISO keys.
 //
 // Older logs used the long English label (Sunday, Oct 11, 2026) and one row
-// per prayer. scripts/migrate-salah-log.js rewrote those; normaliseSalahDate
+// per prayer. Those were rewritten once, by a migration; normaliseSalahDate
 // still accepts the label on write, so a tab left open during the deploy does
 // not lose a change it is in the middle of making.
 const SALAH_DATE_OPTS = {
@@ -1533,6 +1533,15 @@ function salahSettings(req) {
     return req.user.settings || {};
   }
   return readGuest(req).settings || {};
+}
+
+// The custom prayers in the order the page lists them, which is the saved
+// order, not the order they were added in. The page names a custom prayer by
+// its position in this list when it renames or removes one, so the server
+// must count the same way: counted by the order added, removing "Witr" after
+// the two had been swapped removed "Tahajjud" and everything logged for it.
+function shownCustomPrayers(settings) {
+  return salah.prayerList(settings).filter((prayer) => !prayer.core).map((prayer) => prayer.name);
 }
 
 function salahLog(req) {
@@ -1667,7 +1676,7 @@ async function addSalahPrayer(req, name) {
 async function updateSalahPrayer(req, { index, name }) {
   const user = requireSalahAccount(req);
   const settings = user.settings || (user.settings = {});
-  const current = salah.customPrayers(settings);
+  const current = shownCustomPrayers(settings);
   const i = Number(index);
   if (!Number.isInteger(i) || i < 0 || i >= current.length) {
     throw new salah.SalahInputError("not-found");
@@ -1692,15 +1701,15 @@ async function updateSalahPrayer(req, { index, name }) {
 async function removeSalahPrayer(req, index) {
   const user = requireSalahAccount(req);
   const settings = user.settings || (user.settings = {});
-  const current = salah.customPrayers(settings);
+  const current = shownCustomPrayers(settings);
   const i = Number(index);
   if (!Number.isInteger(i) || i < 0 || i >= current.length) {
     throw new salah.SalahInputError("not-found");
   }
   const oldNames = salah.prayerNames(settings);
   const removed = current[i];
+  settings.salahPrayerOrder = oldNames.filter((entry) => entry !== removed);
   settings.salahPrayers = current.filter((_, position) => position !== i);
-  settings.salahPrayerOrder = salah.orderedPrayerNames(settings).filter((entry) => entry !== removed);
   const newNames = salah.prayerNames(settings);
   rewritePrayerSlots(user.salahLog || [], oldNames, newNames);
   user.salahLog = dropEmptyDays(user.salahLog || []);
@@ -1720,6 +1729,10 @@ async function reorderSalahPrayers(req, order) {
     rewritePrayerSlots(user.salahLog || [], current, next);
   }
   settings.salahPrayerOrder = next;
+  // The custom prayers are kept in the same order, as the custom values are,
+  // so the stored list and the list on the page never disagree.
+  const core = new Set(salah.CORE_PRAYERS.map((name) => name.toLowerCase()));
+  settings.salahPrayers = next.filter((name) => !core.has(name.toLowerCase()));
   await user.save();
   return salah.prayerNames(settings);
 }

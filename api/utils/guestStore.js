@@ -319,7 +319,7 @@ async function mergeGuestIntoUser(req, user) {
   const challenges = mergeChallenges(user.challenges || [], guest.challenges);
   if (challenges.length !== (user.challenges || []).length) changed = true;
 
-  const salahLog = mergeSalahLog(user.salahLog || [], guest.salahLog);
+  const salahLog = mergeSalahLog(user.salahLog || [], guest.salahLog, user.settings || {});
   if (salahLog.length !== (user.salahLog || []).length) changed = true;
 
   const telegramChatId = guest.telegramChatId || user.telegramChatId;
@@ -378,8 +378,12 @@ function mergeChallenges(account, guest) {
 // became one-row-per-day still carries { date, name, value }: those rows are
 // lifted into their fard slot, and an account row already covering the same
 // prayer keeps its place unless the guest changed it.
-function mergeSalahLog(account, guest) {
+function mergeSalahLog(account, guest, settings) {
   const byDate = new Map();
+  // The account's rows are in the account's own prayer order, which may have
+  // been rearranged and may hold custom prayers. A guest cannot customise, so
+  // a guest's rows are always the five fard prayers in their standard order.
+  const names = salah.prayerNames(settings);
 
   // Cookies written by the original page carry the long label
   // ("Sunday, Oct 11, 2026"); the log stores the ISO key.
@@ -406,11 +410,19 @@ function mergeSalahLog(account, guest) {
     return values;
   };
 
-  const ingest = (entry) => {
+  const ingest = (entry, fromGuest) => {
     if (!entry || typeof entry !== "object") return;
     const date = toIso(entry.date);
     if (!date) return;
-    const incoming = slotsOf(entry);
+    // A guest's statuses are moved to the same prayers in the account's
+    // order. Merged position by position, a guest's Fajr would land on
+    // whichever prayer the account lists first.
+    const incoming = fromGuest
+      ? salah.parseValues(
+          salah.remapPrayers(slotsOf(entry).join(":"), salah.CORE_PRAYERS, names),
+          names.length
+        )
+      : slotsOf(entry);
     const merged = byDate.get(date) || [];
     const length = Math.max(merged.length, incoming.length);
     const values = Array.from({ length }, (_, index) => merged[index] || "");
@@ -418,9 +430,9 @@ function mergeSalahLog(account, guest) {
     byDate.set(date, values);
   };
 
-  for (const entry of account) ingest(entry);
+  for (const entry of account) ingest(entry, false);
   // Guest entries win over the account's for the same slot.
-  for (const entry of guest) ingest(entry);
+  for (const entry of guest) ingest(entry, true);
 
   return Array.from(byDate.entries())
     .map(([date, values]) => ({ date, values: salah.joinValues(values) }))

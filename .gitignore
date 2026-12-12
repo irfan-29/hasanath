@@ -16,3 +16,6 @@ __mobile-preview.html
 # Android build output (signed files are published by hand)
 build/
 *.aab
+
+# Patch files are for applying, not for keeping.
+*.patch
