@@ -10296,6 +10296,14 @@ input[type="datetime-local"] { color-scheme: light; }
   margin: 0;
 }
 
+/* Both Add forms read the same way: the name and its Add button share the
+   first line, button on the right. The value form's "Counts as on time" tick
+   sits on the line below, instead of pushing the button to the left under the
+   input. */
+.salah-settings-add .form-control { order: 1; flex: 1 1 0; }
+.salah-settings-add .btn { order: 2; }
+.salah-settings-add .salah-settings-check { order: 3; flex: 1 0 100%; }
+
 .salah-settings-limit {
   margin-top: 0.6rem;
   color: var(--color-text-muted);
