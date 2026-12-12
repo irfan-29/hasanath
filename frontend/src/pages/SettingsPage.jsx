@@ -7,6 +7,7 @@ import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
+import SalahPanel from '../components/settings/SalahPanel';
 import { downloadTranslation, removeTranslation, translationJob, parseEditionValue, displayAuthor } from '../services/offline/downloads';
 import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
@@ -954,6 +955,16 @@ export default function SettingsPage() {
             setData({ ...data, settings: { ...s, hijriAdjustment: Number(value) } });
           }
         }} />
+      </div>
+      )}
+
+      {section === 'salah' && (
+      <div className="settings-tabpanel">
+        <SalahPanel
+          salah={data.salah}
+          isLoggedIn={isLoggedIn}
+          onChange={(next) => setData({ ...data, salah: next })}
+        />
       </div>
       )}
 

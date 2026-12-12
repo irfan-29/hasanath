@@ -30,6 +30,7 @@ const {
 const User = require("../models/User.js");
 const prayerTimes = require("./prayerTimes.js");
 const limits = require("./limits.js");
+const salah = require("./salah.js");
 
 // The calendar day this request belongs to. Express sets req.today from the
 // browser's local day (see the /api middleware in app.js); a caller without a
@@ -1472,16 +1473,14 @@ async function deleteDonation(req, id, index) {
 }
 
 // --- Salah log --------------------------------------------------------------
-
-// Salah entries have been stored under two different date formats: the React
-// client writes ISO (2026-10-17), while the original EJS page wrote the
-// long-form label (Sunday, Oct 11, 2026). Both are still in users' logs.
 //
-// Anything that SELECTED entries by comparing against the long-form label
-// therefore matched only the legacy rows and silently dropped every row the
-// React app had written - the page looked empty while saving worked fine.
-// Match on the ISO key, and keep accepting the legacy label so historical
-// entries stay visible.
+// A day is one { date, values } row; the string itself is documented in
+// api/services/salah.js. Dates are stored as ISO keys.
+//
+// Older logs used the long English label (Sunday, Oct 11, 2026) and one row
+// per prayer. scripts/migrate-salah-log.js rewrote those; normaliseSalahDate
+// still accepts the label on write, so a tab left open during the deploy does
+// not lose a change it is in the middle of making.
 const SALAH_DATE_OPTS = {
   weekday: "long", month: "short", day: "2-digit", year: "numeric",
 };
@@ -1499,8 +1498,8 @@ function longDateLabel(date) {
   return date.toLocaleDateString("en-US", SALAH_DATE_OPTS);
 }
 
-// Resolves the ?date= query (or today) into both forms, so callers never have
-// to think about which format a stored entry uses.
+// Resolves the ?date= query (or today) into the ISO key the log stores and the
+// label the page shows above it.
 function resolveSalahDay(queryDate) {
   let date;
   if (queryDate && /^\d{4}-\d{2}-\d{2}$/.test(queryDate)) {
@@ -1515,12 +1514,6 @@ function resolveSalahDay(queryDate) {
   };
 }
 
-function entriesForDay(entries, { iso, label }) {
-  return (entries || []).filter(
-    (e) => e.date === iso || (label && e.date === label)
-  );
-}
-
 // Normalises an incoming date to ISO. Rejects anything else rather than storing
 // a third format, which is how the two got out of hand in the first place.
 function normaliseSalahDate(input) {
@@ -1532,54 +1525,227 @@ function normaliseSalahDate(input) {
   return null;
 }
 
-async function listSalah(req) {
+// The salah preferences live on the same settings object as everything else,
+// but they are edited through their own routes (below), not `/api/settings`:
+// changing a prayer or a value also has to rewrite the stored days.
+function salahSettings(req) {
+  if (req.isAuthenticated && req.isAuthenticated()) {
+    return req.user.settings || {};
+  }
+  return readGuest(req).settings || {};
+}
+
+function salahLog(req) {
   if (req.isAuthenticated && req.isAuthenticated()) {
     return req.user.salahLog || [];
   }
   return readGuest(req).salahLog || [];
 }
 
+// After the prayer list or the value list changes, every stored day has to
+// speak the new vocabulary. Both functions are safe on a log that is already
+// in the new shape.
+function rewritePrayerSlots(log, oldNames, newNames) {
+  for (const row of log) {
+    row.values = salah.remapPrayers(row.values, oldNames, newNames);
+  }
+}
+
+function rewriteOptionSlots(log, from, to) {
+  for (const row of log) {
+    row.values = salah.replaceValue(row.values, from, to);
+  }
+}
+
+// A day whose every prayer was cleared is dropped rather than kept as an empty
+// row: it would otherwise count as an active day in the stats.
+function dropEmptyDays(log) {
+  return log.filter((row) => String(row.values || "").trim());
+}
+
 async function recordSalah(req, { date, name, value }) {
+  const settings = salahSettings(req);
+  const index = salah.prayerIndex(settings, name);
+  if (index < 0) throw new salah.SalahInputError("unknown-prayer");
+  if (!salah.optionFor(settings, value)) throw new salah.SalahInputError("unknown-value");
+  const length = salah.prayerNames(settings).length;
+
   if (req.isAuthenticated && req.isAuthenticated()) {
-    const existing = req.user.salahLog.find((e) => e.date === date && e.name === name);
-    if (existing) {
-      existing.value = value;
-    } else {
-      req.user.salahLog.push({ date, name, value });
+    const log = req.user.salahLog || (req.user.salahLog = []);
+    let row = salah.dayRow(log, date);
+    if (!row) {
+      // push() casts the literal; read the subdocument back, because writing
+      // to the literal would not reach the stored row.
+      log.push({ date, values: "" });
+      row = log[log.length - 1];
     }
+    const values = salah.parseValues(row.values, length);
+    values[index] = value;
+    row.values = salah.joinValues(values);
     await req.user.save();
     return req.user.salahLog;
   }
+
   const guest = readGuest(req);
-  const existing = guest.salahLog.find((e) => e.date === date && e.name === name);
-  if (existing) {
-    existing.value = value;
-  } else {
-    guest.salahLog.push({ date, name, value });
+  guest.salahLog = guest.salahLog || [];
+  let row = salah.dayRow(guest.salahLog, date);
+  if (!row) {
+    row = { date, values: "" };
+    guest.salahLog.push(row);
   }
+  const values = salah.parseValues(row.values, length);
+  values[index] = value;
+  row.values = salah.joinValues(values);
   writeGuest(req, res_of(req), guest);
   return guest.salahLog;
 }
 
-// Removes one prayer's entry for a day. The tracker's status rows treat "Not
-// logged" as the default, so clearing has to leave no row behind rather than
-// store an empty value: `recordSalah` refuses empty values, and a blank entry
-// would still count towards the day's history.
+// "Not logged" removes one prayer's status. When that leaves the day empty the
+// whole row goes, so the day stops counting towards the history.
 async function clearSalah(req, { date, name }) {
+  const settings = salahSettings(req);
+  const index = salah.prayerIndex(settings, name);
+  if (index < 0) throw new salah.SalahInputError("unknown-prayer");
+  const length = salah.prayerNames(settings).length;
+
   if (req.isAuthenticated && req.isAuthenticated()) {
-    const before = req.user.salahLog.length;
-    req.user.salahLog = req.user.salahLog.filter(
-      (e) => !(e.date === date && e.name === name)
-    );
-    if (req.user.salahLog.length !== before) await req.user.save();
+    const log = req.user.salahLog || [];
+    const row = salah.dayRow(log, date);
+    if (row) {
+      const values = salah.parseValues(row.values, length);
+      values[index] = "";
+      row.values = salah.joinValues(values);
+    }
+    req.user.salahLog = dropEmptyDays(log);
+    await req.user.save();
     return req.user.salahLog;
   }
+
   const guest = readGuest(req);
-  guest.salahLog = (guest.salahLog || []).filter(
-    (e) => !(e.date === date && e.name === name)
-  );
+  const log = guest.salahLog || [];
+  const row = salah.dayRow(log, date);
+  if (row) {
+    const values = salah.parseValues(row.values, length);
+    values[index] = "";
+    row.values = salah.joinValues(values);
+  }
+  guest.salahLog = dropEmptyDays(log);
   writeGuest(req, res_of(req), guest);
   return guest.salahLog;
+}
+
+// ---- Salah customisation ----------------------------------------------------
+//
+// Account-only, like the log itself. Each helper takes one change, validates
+// it against the live admin limits, rewrites the stored days if the change
+// renames or removes something, and saves once.
+
+function requireSalahAccount(req) {
+  if (!(req.isAuthenticated && req.isAuthenticated())) {
+    throw new salah.SalahInputError("account-required");
+  }
+  return req.user;
+}
+
+async function addSalahPrayer(req, name) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const max = await limits.get("salahCustomPrayers");
+  settings.salahPrayers = salah.normalisePrayers(
+    [...salah.customPrayers(settings), name], max
+  );
+  await user.save();
+  return salah.customPrayers(settings);
+}
+
+// Renaming a custom prayer keeps its place in every day's string, so its logged
+// statuses follow the new name without touching the log. The name itself is
+// still checked against the same rules as a new one.
+async function updateSalahPrayer(req, { index, name }) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const current = salah.customPrayers(settings);
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= current.length) {
+    throw new salah.SalahInputError("not-found");
+  }
+  const max = await limits.get("salahCustomPrayers");
+  const next = current.map((prayer, position) => (position === i ? name : prayer));
+  settings.salahPrayers = salah.normalisePrayers(next, max);
+  await user.save();
+  return salah.customPrayers(settings);
+}
+
+// `index` is the row's position in the custom list, not in the full prayer
+// list. The five fard prayers are never removable.
+async function removeSalahPrayer(req, index) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const current = salah.customPrayers(settings);
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= current.length) {
+    throw new salah.SalahInputError("not-found");
+  }
+  const oldNames = salah.prayerNames(settings);
+  settings.salahPrayers = current.filter((_, position) => position !== i);
+  const newNames = salah.prayerNames(settings);
+  rewritePrayerSlots(user.salahLog || [], oldNames, newNames);
+  user.salahLog = dropEmptyDays(user.salahLog || []);
+  await user.save();
+  return salah.customPrayers(settings);
+}
+
+async function addSalahOption(req, { label, counts }) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const max = await limits.get("salahCustomOptions");
+  settings.salahOptions = salah.normaliseOptions(
+    [...salah.customOptions(settings), { label, counts }], max
+  );
+  await user.save();
+  return salah.customOptions(settings);
+}
+
+// Renaming a value rewrites it in every stored day, so old history keeps
+// reading as the same status under its new name.
+async function updateSalahOption(req, { index, label, counts }) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const current = salah.customOptions(settings);
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= current.length) {
+    throw new salah.SalahInputError("not-found");
+  }
+  const max = await limits.get("salahCustomOptions");
+  const next = current.map((option, position) => (
+    position === i ? { label, counts } : option
+  ));
+  settings.salahOptions = salah.normaliseOptions(next, max);
+  const oldLabel = current[i].label;
+  const newLabel = settings.salahOptions[i].label;
+  if (oldLabel !== newLabel) {
+    rewriteOptionSlots(user.salahLog || [], oldLabel, newLabel);
+  }
+  await user.save();
+  return salah.customOptions(settings);
+}
+
+// Deleting a value clears it from the days it was used on. The prayer stays
+// logged only if it had another status, which it cannot have: one status per
+// prayer. So those slots become "not logged" and an emptied day is dropped.
+async function removeSalahOption(req, index) {
+  const user = requireSalahAccount(req);
+  const settings = user.settings || (user.settings = {});
+  const current = salah.customOptions(settings);
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= current.length) {
+    throw new salah.SalahInputError("not-found");
+  }
+  settings.salahOptions = current.filter((_, position) => position !== i);
+  rewriteOptionSlots(user.salahLog || [], current[i].label, "");
+  user.salahLog = dropEmptyDays(user.salahLog || []);
+  await user.save();
+  return salah.customOptions(settings);
 }
 
 // --- Telegram ---------------------------------------------------------------
@@ -1673,12 +1839,18 @@ module.exports = {
   applyStreakUpdate,
   toggleChallengeCheckin,
   recordChallengeAyah,
-  listSalah,
+  salahSettings,
+  salahLog,
   recordSalah,
   clearSalah,
   resolveSalahDay,
-  entriesForDay,
   normaliseSalahDate,
+  addSalahPrayer,
+  updateSalahPrayer,
+  removeSalahPrayer,
+  addSalahOption,
+  updateSalahOption,
+  removeSalahOption,
   listCharities,
   addCharity,
   saveZakat,

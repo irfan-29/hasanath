@@ -13,6 +13,7 @@ const MAX_SALAH_ENTRIES = 60;
 const MAX_LAST_READ = 5;
 
 const { METHOD_IDS } = require("../services/prayerTimes.js");
+const salah = require("../services/salah.js");
 
 function emptyGuest() {
   return {
@@ -112,13 +113,25 @@ function sanitize(raw) {
 
   if (Array.isArray(raw.salahLog)) {
     out.salahLog = raw.salahLog
-      .filter((s) => s && typeof s === "object" && typeof s.name === "string")
+      .filter((s) => s && typeof s === "object"
+        && (typeof s.values === "string" || typeof s.name === "string"))
       .slice(0, MAX_SALAH_ENTRIES)
-      .map((s) => ({
-        date: String(s.date || "").slice(0, 40),
-        name: String(s.name).slice(0, 60),
-        value: String(s.value || "").slice(0, 60)
-      }));
+      .map((s) => {
+        // New shape: one row per day. Old cookies carry one row per prayer;
+        // they are kept as they are and lifted into a day when the guest logs
+        // in, so nothing is lost for someone who visited before the change.
+        if (typeof s.values === "string") {
+          return {
+            date: String(s.date || "").slice(0, 10),
+            values: String(s.values).slice(0, 200)
+          };
+        }
+        return {
+          date: String(s.date || "").slice(0, 40),
+          name: String(s.name).slice(0, 60),
+          value: String(s.value || "").slice(0, 60)
+        };
+      });
   }
 
   if (raw.settings && typeof raw.settings === "object") {
@@ -361,13 +374,58 @@ function mergeChallenges(account, guest) {
   return Array.from(byName.values()).slice(0, 100);
 }
 
-// Keyed by date+name so re-logging the same day updates rather than duplicates.
+// Keyed by date so one day is one row. A guest cookie written before the log
+// became one-row-per-day still carries { date, name, value }: those rows are
+// lifted into their fard slot, and an account row already covering the same
+// prayer keeps its place unless the guest changed it.
 function mergeSalahLog(account, guest) {
-  const byKey = new Map();
-  const key = (e) => `${e.date}|${e.name}`;
-  for (const e of account) byKey.set(key(e), e);
-  for (const g of guest) byKey.set(key(g), g);
-  return Array.from(byKey.values()).slice(0, 400);
+  const byDate = new Map();
+
+  // Cookies written by the original page carry the long label
+  // ("Sunday, Oct 11, 2026"); the log stores the ISO key.
+  const toIso = (raw) => {
+    const value = String(raw || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const parsed = new Date(value);
+    if (isNaN(parsed.getTime())) return "";
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  };
+
+  const slotsOf = (entry) => {
+    if (typeof entry.values === "string") {
+      return String(entry.values).split(":").map((value) => String(value || "").trim());
+    }
+    const index = salah.CORE_PRAYERS.findIndex(
+      (name) => name.toLowerCase() === String(entry.name || "").trim().toLowerCase()
+    );
+    const values = new Array(salah.CORE_PRAYERS.length).fill("");
+    if (index >= 0) values[index] = String(entry.value || "").trim();
+    return values;
+  };
+
+  const ingest = (entry) => {
+    if (!entry || typeof entry !== "object") return;
+    const date = toIso(entry.date);
+    if (!date) return;
+    const incoming = slotsOf(entry);
+    const merged = byDate.get(date) || [];
+    const length = Math.max(merged.length, incoming.length);
+    const values = Array.from({ length }, (_, index) => merged[index] || "");
+    incoming.forEach((value, index) => { if (value) values[index] = value; });
+    byDate.set(date, values);
+  };
+
+  for (const entry of account) ingest(entry);
+  // Guest entries win over the account's for the same slot.
+  for (const entry of guest) ingest(entry);
+
+  return Array.from(byDate.entries())
+    .map(([date, values]) => ({ date, values: salah.joinValues(values) }))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 400);
 }
 
 module.exports = {

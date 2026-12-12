@@ -16,6 +16,12 @@ export const SETTINGS_SECTIONS = [
     hint: 'Home page, location, prayer calculation and dates.',
   },
   {
+    id: 'salah',
+    label: 'Salah',
+    icon: 'checklist_rtl',
+    hint: 'The prayers you track and the values you log.',
+  },
+  {
     id: 'quran',
     label: 'Quran',
     icon: 'menu_book',

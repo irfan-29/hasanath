@@ -13,6 +13,7 @@
 
 const { sendTelegramMessage, buildStreakSummary } = require("../utils/telegram.js");
 const prayerTimes = require("./prayerTimes.js");
+const salah = require("./salah.js");
 const mongoose = require("mongoose");
 
 const EVENT_KEYS = ["challenges", "salahTracker", "newPost", "salahTimings", "ayahOfTheDay"];
@@ -141,30 +142,50 @@ async function buildSalahTimingsMessage(user) {
     }
 }
 
+// The salah log stores an ISO day key. The logging route sends one; the manual
+// preview sends the reader's long label. Accept both, and give up on anything
+// else rather than inventing a date.
+function toIsoDay(value) {
+    const raw = String(value || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const parsed = new Date(raw);
+    if (isNaN(parsed.getTime())) return null;
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
 function buildSalahLogMessage(user, dateLabel) {
-    const entries = user.salahLog || [];
-    const today = entries.filter((e) => e.date === dateLabel);
-    const names = ["Fajr", "Zuhur", "Asar", "Magrib", "Isha"];
+    const settings = (user && user.settings) || {};
+    const names = salah.prayerNames(settings);
+    // The route passes the stored ISO key. The Telegram preview passes the
+    // reader's label, so normalise both rather than requiring one shape.
+    const iso = toIsoDay(dateLabel);
+    const row = iso ? salah.dayRow(user.salahLog || [], iso) : null;
+    const values = row ? salah.parseValues(row.values, names.length) : [];
 
-    const done = names.filter((n) =>
-        today.some((e) => e.name === n && e.value !== "Not Prayed")
-    );
-    const missed = names.filter((n) =>
-        today.some((e) => e.name === n && e.value === "Not Prayed")
-    );
+    const done = [];
+    const missed = [];
+    names.forEach((name, index) => {
+        const status = values[index] || "";
+        if (!status) return;
+        if (salah.bucketFor(settings, status) === "missed") missed.push(name);
+        else done.push(name);
+    });
 
-    const lines = [`<b>Hasanath</b> — ${escapeHtml(dateLabel)}`, ""];
-    if (!today.length) {
+    const lines = [`<b>Hasanath</b> — ${escapeHtml(dateLabel || iso || "")}`, ""];
+    if (!row) {
         lines.push("Nothing logged yet today.");
         return lines.join("\n");
     }
-    lines.push(`Logged: ${done.length}/5`);
+    lines.push(`Logged: ${done.length}/${names.length}`);
     lines.push("");
-    for (const n of names) {
-        const entry = today.find((e) => e.name === n);
-        const mark = !entry ? "\u25cb" : entry.value === "Not Prayed" ? "\u2715" : "\u2713";
-        lines.push(`${mark} ${n}${entry ? ` — ${escapeHtml(entry.value)}` : ""}`);
-    }
+    names.forEach((name, index) => {
+        const status = values[index] || "";
+        const mark = !status ? "\u25cb" : salah.bucketFor(settings, status) === "missed" ? "\u2715" : "\u2713";
+        lines.push(`${mark} ${name}${status ? ` — ${escapeHtml(status)}` : ""}`);
+    });
     if (missed.length) lines.push("", `Missed: ${missed.join(", ")}`);
     return lines.join("\n");
 }

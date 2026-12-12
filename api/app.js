@@ -336,6 +336,7 @@ const Posts = require("./models/Post.js");
 const PostReport = require("./models/PostReport.js");
 const postModeration = require("./services/postModeration.js");
 const limits = require("./services/limits.js");
+const salahModel = require("./services/salah.js");
 const earlyAccess = require("./services/earlyAccess.js");
 const masjids = require("./services/masjids.js");
 
@@ -1918,10 +1919,44 @@ app.delete("/api/charity/:id/donation/:index", requireLogin, async function(req,
 });
 
 // ---- Salah log ----
+//
+// A day is one JSON row (see api/services/salah.js). The page still speaks in
+// one prayer at a time, because that is how it is used: a tap names the prayer
+// and its status, and the server puts it in the day's slot.
+
+// The day's report plus the account's prayer and value lists. The page needs
+// all of it to draw the rows, and the lists change rarely enough that sending
+// them with every read is simpler than a second request that could go stale.
+function salahDayPayload(req, iso) {
+    const settings = userData.salahSettings(req);
+    const prayers = salahModel.prayerList(settings);
+    const day = userData.resolveSalahDay(iso);
+    return {
+        date: day.label || iso,
+        isoDate: iso,
+        prayers,
+        options: salahModel.optionList(settings),
+        values: salahModel.valuesForDay(userData.salahLog(req), iso, prayers.length),
+        canManage: Boolean(req.isAuthenticated && req.isAuthenticated())
+    };
+}
+
+// The account's customisation, as the Settings page needs it. `limits` is what
+// the page uses to stop an Add button before the server has to refuse it.
+async function salahCustomisation(req) {
+    const settings = userData.salahSettings(req);
+    return {
+        prayers: salahModel.prayerList(settings),
+        options: salahModel.optionList(settings),
+        limits: {
+            prayers: await limits.get("salahCustomPrayers"),
+            options: await limits.get("salahCustomOptions")
+        }
+    };
+}
 
 app.get("/api/salah", async function(req, res){
     try {
-        const entries = await userData.listSalah(req);
         // Optional ?date=YYYY-MM-DD. Without one, the reader's local day (sent
         // by the browser) is used, not the server's: at 02:00 in India the UTC
         // server is still on yesterday, which is exactly how a day's log
@@ -1929,13 +1964,7 @@ app.get("/api/salah", async function(req, res){
         // resolveToday() in the API middleware.
         const fallback = userData.resolveSalahDay(req.today);
         const day = userData.resolveSalahDay(req.query.date || req.today);
-        const label = day.label || fallback.label;
-        res.json({
-            date: label,
-            isoDate: day.parsed ? day.iso : fallback.iso,
-            entries: userData.entriesForDay(entries, day),
-            canManage: Boolean(req.isAuthenticated && req.isAuthenticated())
-        });
+        res.json(salahDayPayload(req, day.parsed ? day.iso : fallback.iso));
     } catch (err) {
         console.error("api/salah:", err.message);
         res.status(500).json({ error: "failed" });
@@ -1956,7 +1985,7 @@ app.post("/api/salah", requireLogin, async function(req, res){
         if (!req.body.name || !req.body.value) {
             return res.status(400).json({ error: "bad-request" });
         }
-        const updated = await userData.recordSalah(req, {
+        await userData.recordSalah(req, {
             date,
             name: String(req.body.name),
             value: String(req.body.value)
@@ -1971,25 +2000,25 @@ app.post("/api/salah", requireLogin, async function(req, res){
         // was otherwise reachable solely from buildModulePreview, the manual
         // "Send now" preview.
         //
-        // `date`, not a locale-formatted label: recordSalah stores the normalised
-        // YYYY-MM-DD key and buildSalahLogMessage filters on e.date === dateLabel,
-        // so the two must match. The EJS version passed a long-form date because
-        // EJS stored one - passing that here would match nothing and silently
-        // render "Nothing logged yet today."
+        // The ISO key, not a locale label: the log stores YYYY-MM-DD and
+        // buildSalahLogMessage looks the day up by it, so the two must match.
         if (botIsConfigured() && req.isAuthenticated && notify.wantsEvent(req.user, "salahTracker")) {
             await notify.safeDeliver(req.user, notify.buildSalahLogMessage(req.user, date));
         }
 
-        res.json({ entries: userData.entriesForDay(updated, userData.resolveSalahDay(date)) });
+        res.json(salahDayPayload(req, date));
     } catch (err) {
+        if (err instanceof salahModel.SalahInputError) {
+            return res.status(400).json({ error: err.code });
+        }
         console.error("api/salah POST:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });
 
 // "Not logged" in the tracker's status rows. A separate verb rather than a
-// POST with an empty value: an emptied entry would still sit in the day's
-// history, and the POST route (rightly) rejects blank statuses.
+// POST with an empty value: an emptied slot would still sit in the day's
+// string, and the POST route (rightly) rejects blank statuses.
 app.delete("/api/salah", requireLogin, async function(req, res){
     try {
         const date = userData.normaliseSalahDate(req.body.date);
@@ -1997,10 +2026,70 @@ app.delete("/api/salah", requireLogin, async function(req, res){
         const name = String(req.body.name || "").trim();
         if (!name) return res.status(400).json({ error: "bad-request" });
 
-        const updated = await userData.clearSalah(req, { date, name });
-        res.json({ entries: userData.entriesForDay(updated, userData.resolveSalahDay(date)) });
+        await userData.clearSalah(req, { date, name });
+        res.json(salahDayPayload(req, date));
     } catch (err) {
+        if (err instanceof salahModel.SalahInputError) {
+            return res.status(400).json({ error: err.code });
+        }
         console.error("api/salah DELETE:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Custom salah (Tahajjud, Witr) and custom logging values. Kept out of
+// /api/settings because a change here also rewrites the stored days: a renamed
+// value or a removed prayer has to reach every day it was used on.
+app.post("/api/salah/prayers", requireLogin, async function(req, res){
+    try {
+        const action = String(req.body.action || "");
+        if (action === "add") {
+            await userData.addSalahPrayer(req, req.body.name);
+        } else if (action === "update") {
+            await userData.updateSalahPrayer(req, {
+                index: req.body.index,
+                name: req.body.name
+            });
+        } else if (action === "remove") {
+            await userData.removeSalahPrayer(req, req.body.index);
+        } else {
+            return res.status(400).json({ error: "bad-action" });
+        }
+        res.json({ ok: true, ...(await salahCustomisation(req)) });
+    } catch (err) {
+        if (err instanceof salahModel.SalahInputError) {
+            return res.status(err.code === "not-found" ? 404 : 400).json({ error: err.code });
+        }
+        console.error("api/salah/prayers:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+app.post("/api/salah/options", requireLogin, async function(req, res){
+    try {
+        const action = String(req.body.action || "");
+        if (action === "add") {
+            await userData.addSalahOption(req, {
+                label: req.body.label,
+                counts: req.body.counts !== false && req.body.counts !== "false"
+            });
+        } else if (action === "update") {
+            await userData.updateSalahOption(req, {
+                index: req.body.index,
+                label: req.body.label,
+                counts: req.body.counts !== false && req.body.counts !== "false"
+            });
+        } else if (action === "remove") {
+            await userData.removeSalahOption(req, req.body.index);
+        } else {
+            return res.status(400).json({ error: "bad-action" });
+        }
+        res.json({ ok: true, ...(await salahCustomisation(req)) });
+    } catch (err) {
+        if (err instanceof salahModel.SalahInputError) {
+            return res.status(err.code === "not-found" ? 404 : 400).json({ error: err.code });
+        }
+        console.error("api/salah/options:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });
@@ -3728,6 +3817,11 @@ app.get("/api/settings", async function(req, res){
                 botConfigured: botIsConfigured(),
                 prefs: notify.telegramPrefs(req.user)
             },
+            // Settings > Salah: the prayer list and logging values with their
+            // limits. Read here rather than in the `settings` object because
+            // these are edited by their own routes, which also rewrite the
+            // stored days.
+            salah: await salahCustomisation(req),
             username: (req.isAuthenticated && req.isAuthenticated() && req.user.username) || "",
             isLoggedIn: Boolean(req.isAuthenticated && req.isAuthenticated())
         });

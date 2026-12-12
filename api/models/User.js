@@ -6,10 +6,19 @@ const passportLocalMongoose = require("passport-local-mongoose").default;
 // Per-user copies of the data that used to live in global collections.
 // Embedded subdocuments keep a user's whole record in one document, matching
 // the approach used in the class-irfan project.
-const salahEntrySchema = new mongoose.Schema({
-    date: String,
-    name: String,
-    value: String
+// One day of the salah tracker. `values` holds one status per prayer, joined
+// by ":" (see api/services/salah.js). Keeping a day in one row means a day is
+// never half-written, and no reader has to regroup five rows to draw it.
+const salahDaySchema = new mongoose.Schema({
+    date: { type: String, required: true },
+    values: { type: String, default: "" }
+}, { _id: false });
+
+// A custom logging value, e.g. "Others". `counts` decides whether it feeds the
+// on-time rate; it is the one choice the settings page asks for.
+const salahOptionSchema = new mongoose.Schema({
+    label: { type: String, required: true, trim: true, maxlength: 24 },
+    counts: { type: Boolean, default: true }
 }, { _id: false });
 
 const donationSchema = new mongoose.Schema({
@@ -168,6 +177,17 @@ const settingsSchema = new mongoose.Schema({
     // Percent scale for translated ayah and hadith text, separate from the
     // Arabic mushaf size so the two can be read comfortably side by side.
     translationFontSize: { type: Number, default: 100 },
+    // Salah tracker customisation (Settings > Salah). The five fard prayers
+    // are fixed, so only the custom additions (Tahajjud, Witr) are stored;
+    // they follow the fard ones in every day's log. The four standard logging
+    // values are fixed in api/services/salah.js, so only the account's own
+    // values live here.
+    //
+    // default: undefined is deliberate. An absent list seeds "Others", while
+    // an empty list means the person removed every custom value; a schema
+    // default of [] would make the two indistinguishable.
+    salahPrayers: { type: [String], default: undefined },
+    salahOptions: { type: [salahOptionSchema], default: undefined },
     audioProgress: {
         surahNo: Number,
         surahName: String,
@@ -246,7 +266,7 @@ const userSchema = new mongoose.Schema({
     }],
     challenges: [challengeSchema],
     charities: [charitySchema],
-    salahLog: [salahEntrySchema],
+    salahLog: [salahDaySchema],
     settings: { type: settingsSchema, default: () => ({}) },
     // Accounts this person has blocked. Blocking is one-directional and local:
     // it hides their posts from this viewer's feed and profile, and prevents
@@ -393,5 +413,6 @@ module.exports.MAX_FAVORITE_AYAHS = MAX_FAVORITE_AYAHS;
 module.exports.challengeSchema = challengeSchema;
 module.exports.charitySchema = charitySchema;
 module.exports.donationSchema = donationSchema;
-module.exports.salahEntrySchema = salahEntrySchema;
+module.exports.salahDaySchema = salahDaySchema;
+module.exports.salahOptionSchema = salahOptionSchema;
 module.exports.settingsSchema = settingsSchema;

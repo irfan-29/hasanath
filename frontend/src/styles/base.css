@@ -9935,6 +9935,11 @@ input[type="datetime-local"] { color-scheme: light; }
   color: var(--color-text);
   font-size: 0.86rem;
   font-weight: 700;
+  /* A custom salah can carry any name up to 24 characters, so the label gives
+     way first and ends in "…" instead of pushing the status control out. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* The row for the prayer now in its window: the same theme outline and a light
@@ -10082,6 +10087,239 @@ input[type="datetime-local"] { color-scheme: light; }
   .salah-overview-body { grid-template-columns: 1fr; gap: 1.25rem; }
   .salah-ring { width: 156px; height: 156px; }
   .salah-form-grid { grid-template-columns: 1fr; }
+}
+
+/* --- Settings > Salah ------------------------------------------------------
+   One line per row on every screen: what it is (icon + name), what it means
+   (note, right aligned), and what can be done to it (three dots). The name is
+   the only part allowed to shrink, so a long custom prayer ends in "…" on a
+   phone while the meaning and the options stay whole. */
+
+.salah-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.salah-settings section { min-width: 0; }
+
+.salah-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.salah-settings-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.5rem 0.35rem 0.5rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-tint);
+}
+
+.salah-settings-icon {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+}
+
+/* The flexible column. min-width: 0 is what lets the ellipsis happen at all
+   inside a flex row; without it the text pushes the note and the dots out of
+   the card instead of shortening. */
+.salah-settings-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.salah-settings-note {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+/* The note and whatever ends the row - the dots, or the empty slot that keeps
+   a standard row's note in the same column. The gap here is smaller than the
+   row's, so the dots sit close to the word they belong to. */
+.salah-settings-tail {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+/* A standard row has no dots, but it still keeps their width, so every note
+   ends in one column - "Standard" no longer runs to the edge while "Added"
+   stops short of the dots. */
+.salah-settings-end {
+  flex: 0 0 auto;
+  width: 1.6rem;
+}
+
+.salah-settings-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.25rem;
+}
+
+.salah-settings-actions .material-symbols-rounded { font-size: 1rem; }
+
+.salah-settings-check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.salah-settings-check input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+.salah-settings-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.salah-settings-add .form-control,
+.salah-settings-row-edit .form-control {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.salah-settings-limit {
+  margin-top: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+/* --- The row's three dots ---
+   Same behaviour as a post's or a charity's options menu: a tap outside or
+   Escape closes it. Sits inside the row, so it opens under the dots. */
+
+.salah-settings-more {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.salah-settings-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.salah-settings-more-btn .material-symbols-rounded { font-size: 1.1rem; }
+
+.salah-settings-more-btn:hover:not(:disabled),
+.salah-settings-more-btn.is-open {
+  color: var(--color-text);
+  background: var(--color-border-light);
+}
+
+.salah-settings-more-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.salah-settings-more-btn:disabled { opacity: 0.5; cursor: default; }
+
+.salah-settings-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 30;
+  min-width: 150px;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 13px;
+  background: var(--color-surface-elevated);
+  box-shadow: 0 18px 40px -22px rgba(16, 42, 40, 0.45);
+  transform-origin: top right;
+  animation: post-more-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.salah-settings-more-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 0.81rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+}
+
+.salah-settings-more-menu button:hover { background: var(--color-border-light); }
+.salah-settings-more-menu button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.salah-settings-more-menu button .material-symbols-rounded { font-size: 1.05rem; }
+.salah-settings-more-menu button.is-danger { color: var(--color-danger); }
+.salah-settings-more-menu button.is-danger:hover { background: rgba(217, 83, 79, 0.09); }
+
+/* The inline edit form is the one row allowed to take more than one line: it
+   holds a field, the meaning choice and two buttons. */
+.salah-settings-row-edit {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.salah-settings-row-edit .salah-settings-actions { margin-left: auto; }
+
+/* Phone adjustments come after the rules they change, so they actually win at
+   equal specificity. The note only steps down a size; the name keeps the rest
+   of the line. */
+@media (max-width: 420px) {
+  .salah-settings-note { font-size: 0.72rem; }
+}
+
+@media (max-width: 360px) {
+  /* Very narrow phones: tighten the gap before the note's end. The dots and
+     the standard rows' spacer keep their shared width, so the notes stay in
+     one column. */
+  .salah-settings-row { gap: 0.45rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salah-settings-more-menu { animation: none; }
 }
 
 /* Bootstrap's striped table paints row cells with its own --bs-table-* colour
@@ -18376,6 +18614,7 @@ html[data-glass="on"] :where(
   .nav-tooltip,
   .otb-card,
   .post-more-menu,
+  .salah-settings-more-menu,
   .stats-module-filter-menu,
   .surah-dropdown,
   .surah-sticky-bar

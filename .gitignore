@@ -4,6 +4,9 @@ node_modules/
 *.log
 .DS_Store
 
+# Local database dumps (migration backups); never committed.
+backups/
+
 # Frontend build output and local caches
 frontend/dist/
 frontend/node_modules/

@@ -67,6 +67,22 @@ const LIMITS = [
         label: "Charity targets per person", unit: "targets",
         min: 0, max: 50, default: 3,
         offText: "No limit", zeroText: "Charity targets are closed"
+    },
+    // The salah tracker's own shape. A custom prayer adds a column to every
+    // day; a custom logging value adds one choice to every prayer's menu. Both
+    // are capped so a single account cannot grow the stored day into something
+    // no phone can draw.
+    {
+        key: "salahCustomPrayers", group: "salah", kind: "cap",
+        label: "Custom salah per person", unit: "prayers",
+        min: 0, max: 50, default: 5,
+        offText: "No limit", zeroText: "Custom salah are closed"
+    },
+    {
+        key: "salahCustomOptions", group: "salah", kind: "cap",
+        label: "Custom logging values per person", unit: "values",
+        min: 0, max: 20, default: 3,
+        offText: "No limit", zeroText: "Only the standard values"
     }
 ];
 

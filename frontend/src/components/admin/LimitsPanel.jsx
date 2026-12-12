@@ -33,6 +33,12 @@ const GROUPS = [
     icon: 'volunteer_activism',
     hint: 'How many charity targets a person can keep. A Zakat charity counts as one.',
   },
+  {
+    id: 'salah',
+    title: 'Salah',
+    icon: 'checklist_rtl',
+    hint: 'How many of their own prayers and logging values a person can add to the tracker.',
+  },
 ];
 
 function plural(count, word) {

@@ -10,6 +10,20 @@ import { localDateKey, shiftDateKey } from '../utils/date';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 
+// Drawn before the first response arrives, so the card does not jump from an
+// empty box to five rows. The server's list replaces it, custom salah included.
+const FALLBACK_PRAYERS = CORE_PRAYERS.map((name) => ({ name, core: true }));
+
+// Same idea for the status menu. These are the four standard values the server
+// always offers plus the seeded "Others"; the real list arrives with the day.
+const FALLBACK_OPTIONS = [
+  { value: 'In Jamath', label: 'In Jamath', bucket: 'good', locked: true },
+  { value: 'On Time', label: 'On Time', bucket: 'good', locked: true },
+  { value: 'Late', label: 'Late', bucket: 'late', locked: true },
+  { value: 'Not Prayed', label: 'Not Prayed', bucket: 'missed', locked: true },
+  { value: 'Others', label: 'Others', bucket: 'good', locked: false },
+];
+
 // The timings page says "Asr" and "Maghrib"; the tracker stores "Asar" and
 // "Magrib". Both sides name the same prayer when the active one is looked up.
 const PRAYER_KEYS = {
@@ -40,31 +54,22 @@ function prayerLabel(prayer, dateKey) {
   return PRAYER_LABELS[prayer] || prayer;
 }
 
-// Only drives the row's icon and color - the displayed text is always the
-// exact value the reader logged ("In Jamath" stays "In Jamath"), never a
-// paraphrase.
-const STATUS_META = {
-  'In Jamath': { key: 'jamah', icon: 'groups' },
-  'On Time': { key: 'ontime', icon: 'check_circle' },
-  Late: { key: 'late', icon: 'schedule' },
-  'Not Prayed': { key: 'missed', icon: 'cancel' },
-  // The older form offered "others" and a few entries still carry it, so the
-  // value stays selectable and keeps its own neutral icon.
-  others: { key: 'other', icon: 'more_horiz' },
-};
-
+// Drives the row's icon and colour. The displayed text is always the exact
+// value the reader logged ("In Jamath" stays "In Jamath"), never a paraphrase.
+// Custom values get their look from what they mean to the stats, not from
+// their name, so adding "Others" needs no code change here.
 const EMPTY_STATUS = { key: 'empty', icon: 'radio_button_unchecked' };
 
-// The row itself is the control: every prayer offers the same choices, and
-// "Not logged" clears an entry so a tap can be undone without a separate form.
-const STATUS_OPTIONS = [
-  { value: '', label: 'Not logged' },
-  { value: 'In Jamath', label: 'In Jamath' },
-  { value: 'On Time', label: 'On Time' },
-  { value: 'Late', label: 'Late' },
-  { value: 'Not Prayed', label: 'Not Prayed' },
-  { value: 'others', label: 'Others' },
-];
+function statusMeta(option) {
+  if (!option) return EMPTY_STATUS;
+  if (option.value === 'In Jamath') return { key: 'jamah', icon: 'groups' };
+  switch (option.bucket) {
+    case 'good': return { key: 'ontime', icon: 'check_circle' };
+    case 'late': return { key: 'late', icon: 'schedule' };
+    case 'missed': return { key: 'missed', icon: 'cancel' };
+    default: return { key: 'other', icon: 'more_horiz' };
+  }
+}
 
 function SalahRing({ completed, total }) {
   const radius = 46;
@@ -125,7 +130,14 @@ export default function SalahPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const [history, setHistory] = useState({ loading: true, label: '', entries: [] });
+  // One day, one row: prayers, the account's values, and one status per prayer.
+  const [history, setHistory] = useState({
+    loading: true,
+    label: '',
+    prayers: FALLBACK_PRAYERS,
+    options: FALLBACK_OPTIONS,
+    values: [],
+  });
   const [savingName, setSavingName] = useState('');
   const [error, setError] = useState('');
   // The prayer whose window is open now at the saved place. Only today has
@@ -136,9 +148,15 @@ export default function SalahPage() {
     setHistory((h) => ({ ...h, loading: true }));
     try {
       const data = await api.list(forDate);
-      setHistory({ loading: false, label: data.date, entries: data.entries || [] });
+      setHistory({
+        loading: false,
+        label: data.date,
+        prayers: data.prayers || FALLBACK_PRAYERS,
+        options: data.options || FALLBACK_OPTIONS,
+        values: data.values || [],
+      });
     } catch (err) {
-      setHistory({ loading: false, label: '', entries: [] });
+      setHistory((h) => ({ ...h, loading: false, label: '' }));
       setError('Could not load your salah history.');
     }
   }, []);
@@ -167,18 +185,26 @@ export default function SalahPage() {
     return () => { cancelled = true; };
   }, [isLoggedIn, findDate, todayKey]);
 
-  // One tap per prayer. A real status is written through the existing record
-  // route; "Not logged" removes the row so the day can be corrected. The API
-  // returns the full log, which keeps the ring and badge in step without a
-  // second GET.
+  const prayers = history.prayers.length ? history.prayers : FALLBACK_PRAYERS;
+  const options = history.options.length ? history.options : FALLBACK_OPTIONS;
+  const values = prayers.map((_, index) => history.values[index] || '');
+  const statusByName = new Map(prayers.map((prayer, index) => [prayer.name, values[index]]));
+  const optionByValue = new Map(options.map((option) => [option.value, option]));
+  const loggedCount = prayers.filter((prayer) => {
+    const option = optionByValue.get(statusByName.get(prayer.name));
+    return Boolean(option) && option.bucket !== 'missed';
+  }).length;
+
+  // One tap per prayer. A real status is written through the record route;
+  // "Not logged" clears the slot. The API returns the whole day, which keeps
+  // the ring and badge in step without a second GET.
   async function updateStatus(prayer, nextValue) {
     if (savingName || history.loading) return;
     if (findDate > todayKey) {
       setError('A prayer cannot be logged for a future day.');
       return;
     }
-    const current = history.entries.find((entry) => entry.name === prayer)?.value || '';
-    if (nextValue === current) return;
+    if (nextValue === (statusByName.get(prayer) || '')) return;
 
     setSavingName(prayer);
     setError('');
@@ -187,12 +213,21 @@ export default function SalahPage() {
       const data = nextValue
         ? await api.record({ ...payload, value: nextValue })
         : await api.clear(payload);
-      setHistory((h) => ({ ...h, entries: data.entries || h.entries }));
+      setHistory((h) => ({
+        ...h,
+        label: data.date,
+        prayers: data.prayers || h.prayers,
+        options: data.options || h.options,
+        values: data.values || [],
+      }));
       toast(nextValue ? `${prayerLabel(prayer, findDate)} logged` : `${prayerLabel(prayer, findDate)} cleared`);
     } catch (err) {
-      setError(err?.body?.error === 'future-date'
+      const code = err?.body?.error;
+      setError(code === 'future-date'
         ? 'A prayer cannot be logged for a future day.'
-        : 'Could not save that change.');
+        : code === 'unknown-value' || code === 'unknown-prayer'
+          ? 'That prayer or status is no longer available. Reload the page.'
+          : 'Could not save that change.');
     } finally {
       setSavingName('');
     }
@@ -236,12 +271,6 @@ export default function SalahPage() {
       </>
     );
   }
-
-  const statusByName = new Map(history.entries.map((entry) => [entry.name, entry.value]));
-  const loggedCount = CORE_PRAYERS.filter((prayer) => {
-    const status = statusByName.get(prayer);
-    return status && status !== 'Not Prayed';
-  }).length;
 
   return (
     <>
@@ -291,7 +320,7 @@ export default function SalahPage() {
               </div>
             </div>
             <div className="salah-overview-meta">
-              <span className="salah-overview-badge">{loggedCount} of 5 logged</span>
+              <span className="salah-overview-badge">{loggedCount} of {prayers.length} logged</span>
               <Link className="btn btn-outline btn-sm" to="/stats">
                 <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
                 View stats
@@ -307,25 +336,25 @@ export default function SalahPage() {
           )}
 
           <div className="salah-overview-body">
-            <SalahRing completed={loggedCount} total={CORE_PRAYERS.length} />
+            <SalahRing completed={loggedCount} total={prayers.length} />
             <div className="salah-prayer-statuses">
-              {CORE_PRAYERS.map((prayer) => {
-                const status = statusByName.get(prayer);
-                const meta = STATUS_META[status] || EMPTY_STATUS;
-                const isNow = activePrayer === PRAYER_KEYS[prayer];
+              {prayers.map((prayer) => {
+                const status = statusByName.get(prayer.name) || '';
+                const meta = statusMeta(optionByValue.get(status));
+                const isNow = activePrayer === PRAYER_KEYS[prayer.name];
                 return (
-                  <div className={`salah-status is-${meta.key}${isNow ? ' is-now' : ''}`} key={prayer}>
+                  <div className={`salah-status is-${meta.key}${isNow ? ' is-now' : ''}`} key={prayer.name}>
                     <span className="salah-status-icon material-symbols-rounded" aria-hidden="true">{meta.icon}</span>
-                    <span className="salah-status-name">{prayerLabel(prayer, findDate)}</span>
+                    <span className="salah-status-name">{prayerLabel(prayer.name, findDate)}</span>
                     {/* The value is the control: picking a status writes it
-                        immediately, and "Not logged" clears the entry. */}
+                        immediately, and "Not logged" clears the slot. */}
                     <FormSelect
-                      id={`salah-status-${prayer}`}
+                      id={`salah-status-${prayer.name}`}
                       className="salah-status-select"
-                      ariaLabel={`${prayerLabel(prayer, findDate)} status`}
-                      value={status || ''}
-                      options={STATUS_OPTIONS}
-                      onChange={(nextValue) => updateStatus(prayer, nextValue)}
+                      ariaLabel={`${prayerLabel(prayer.name, findDate)} status`}
+                      value={status}
+                      options={[{ value: '', label: 'Not logged' }, ...options.map((option) => ({ value: option.value, label: option.label }))]}
+                      onChange={(nextValue) => updateStatus(prayer.name, nextValue)}
                       disabled={Boolean(savingName) || history.loading}
                       compact
                     />

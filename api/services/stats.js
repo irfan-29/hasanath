@@ -4,11 +4,7 @@
 // service only groups it into reusable charts / summaries so the frontend can
 // stay presentation-only and the API stays stable if a report is copied.
 
-const PRAYERS = ["Fajr", "Zuhur", "Asar", "Magrib", "Isha"];
-
-// The exact spellings stored by the older pages and the React page. Both are
-// counted together so a pre-React log still reads as one history.
-const GOOD_STATUSES = new Set(["In Jamath", "On Time"]);
+const salah = require("./salah.js");
 
 function isoKey(date) {
     const y = date.getFullYear();
@@ -102,27 +98,30 @@ function activeStreak(loggedDays, today = new Date()) {
 
 // --- Salah ---------------------------------------------------------------
 //
-// A value is scored as good / late / missed / other rather than a raw status
-// string, so the report stays readable even when a new status is introduced.
-function buildSalahStats(entries, days, today = new Date()) {
+// A day is one { date, values } row. It is split against the account's current
+// prayer list, so a custom prayer (Tahajjud) gets its own bar exactly like a
+// fard one. api/services/salah.js scores each value as good / late / missed /
+// other; "other" is a recorded value that does not count towards the on-time
+// rate, which keeps the report readable when an account adds its own values.
+function buildSalahStats(user, days, today = new Date()) {
     const range = dayRange(days, today);
+    const settings = (user && user.settings) || {};
+    const names = salah.prayerNames(settings);
     const allDays = new Set();
 
-    // Keyed by day so re-opening a prayer on the same day replaces the old
-    // value instead of counting the same slot twice.
+    // Keyed by day so a hand-edited duplicate is collapsed onto the same key
+    // rather than counted twice.
     const byDay = new Map();
-    for (const entry of entries || []) {
+    for (const entry of (user && user.salahLog) || []) {
         const dateKey = toIsoKey(entry?.date);
         if (!dateKey) continue;
         allDays.add(dateKey);
-        const row = byDay.get(dateKey) || {};
-        row[String(entry.name || "").trim()] = String(entry.value || "").trim();
-        byDay.set(dateKey, row);
+        byDay.set(dateKey, salah.parseValues(entry.values, names.length));
     }
 
     // Scores are stored per prayer and per day, not just as one total, because
     // each prayer's graph needs its own bar rather than a single rate.
-    const perPrayer = Object.fromEntries(PRAYERS.map((prayer) => [prayer, {
+    const perPrayer = Object.fromEntries(names.map((prayer) => [prayer, {
         good: 0, late: 0, missed: 0, other: 0, entries: 0
     }]));
     const daily = [];
@@ -133,37 +132,40 @@ function buildSalahStats(entries, days, today = new Date()) {
     let totalMissed = 0;
 
     for (const dateKey of range) {
-        const row = byDay.get(dateKey) || {};
+        const values = byDay.get(dateKey) || [];
         let dayGood = 0;
         let dayLate = 0;
         let dayMissed = 0;
         let dayLogged = 0;
 
-        for (const prayer of PRAYERS) {
-            const status = row[prayer] || "";
-            if (!status) continue;
+        names.forEach((prayer, index) => {
+            const status = values[index] || "";
+            if (!status) return;
 
             dayLogged += 1;
-            if (GOOD_STATUSES.has(status)) {
+            const bucket = salah.bucketFor(settings, status);
+            if (bucket === "good") {
                 perPrayer[prayer].good += 1;
                 dayGood += 1;
                 totalGood += 1;
-            } else if (status === "Late") {
+            } else if (bucket === "late") {
                 perPrayer[prayer].late += 1;
                 dayLate += 1;
                 totalLate += 1;
-            } else if (status === "Not Prayed") {
+            } else if (bucket === "missed") {
                 perPrayer[prayer].missed += 1;
                 dayMissed += 1;
                 totalMissed += 1;
             } else {
                 perPrayer[prayer].other += 1;
             }
-        }
+        });
 
         if (dayLogged) activeDays += 1;
-        // A completed day means every prayer got a status and none was missed.
-        if (dayLogged === PRAYERS.length && dayMissed === 0) perfectDays += 1;
+        // A completed day means every prayer in the current list got a status
+        // and none was missed. Adding a custom prayer therefore raises the bar
+        // from the day it is added, which is what tracking it means.
+        if (dayLogged === names.length && dayMissed === 0) perfectDays += 1;
 
         daily.push({
             date: dateKey,
@@ -177,7 +179,7 @@ function buildSalahStats(entries, days, today = new Date()) {
     const streaks = activeStreak(allDays, today);
     const totalEntries = totalGood + totalLate + totalMissed;
 
-    const prayers = PRAYERS.map((prayer) => {
+    const prayers = names.map((prayer) => {
         const row = perPrayer[prayer];
         const total = row.good + row.late + row.missed + row.other;
         return {
@@ -361,7 +363,7 @@ function buildStats(user, { days = 30, charityMonths = 6, challengeDays, today }
         days: windowDays,
         challengeDays: challengeWindow,
         charityMonths,
-        salah: buildSalahStats(user.salahLog || [], windowDays, reportDay),
+        salah: buildSalahStats(user, windowDays, reportDay),
         challenges: buildChallengeStats(user.challenges || [], challengeWindow, reportDay),
         charity: buildCharityStats(user.charities || [], Math.max(3, Math.min(charityMonths, 12)), reportDay)
     };
