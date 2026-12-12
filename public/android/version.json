@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "1.8",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.8.apk",
-  "sha256": "6393c312f68705da3faf343c15938c03d1add1f8f29e48db8e4b47171012c17c",
-  "notes": "Prayer reminders before, at and after the prayer time, with the minutes you choose\nStarts fresh from the opening screen after a long time away\nA gentler glow on the opening Bismillah",
+  "versionCode": 10,
+  "versionName": "1.9",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.9.apk",
+  "sha256": "ad9c72c5c0f53211eb625c7aebc2b93eafe4afa62130cdbabfcfc0d5caa4e6a9",
+  "notes": "A smaller, cleaner Bismillah on the opening screen",
   "minSupportedVersionCode": 1
 }

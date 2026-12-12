@@ -10,18 +10,25 @@ stroke. This script shortens the sweep to a fifth of its length (KEEP) and
 keeps everything else exactly as drawn, then saves a font holding only that
 sign.
 
-How the sweep is shortened: every point of the outline is moved sideways by a
-smooth rule. Left of SWEEP_FROM nothing moves; between SWEEP_FROM and
-SWEEP_TO distances shrink to KEEP of what they were (easing in and out over EASE units, so the
-line keeps a smooth curve where the squeeze starts and stops); right of
-SWEEP_TO everything shifts left by the amount removed. Heights never change,
-so the thickness of the stroke is untouched.
+How the sweep is shortened: every point of the outline is moved by a smooth
+rule. Left of SWEEP_FROM nothing moves; between SWEEP_FROM and SWEEP_TO
+distances shrink to KEEP of what they were (easing in and out over EASE
+units); right of SWEEP_TO everything shifts left by the amount removed.
+
+Squeezing sideways alone is not enough. The sweep is not level: it is a
+shallow bowl, sinking towards its middle and rising again. Squeezed to a
+fifth of its length with its depth untouched, that bowl turns into a sharp
+dip, which reads as a bend in the line. So each point is also moved up or
+down by just enough that the line keeps the slope it had at every point: the
+bowl becomes a fifth as deep as well as a fifth as long, and the stroke runs
+on smoothly as it does in the original. Its thickness is never changed.
 
 Needs fontTools (pip install fonttools). The output is committed, so building
 the app does not need this script or the source font.
 """
 import sys
 from fontTools import subset
+from fontTools.pens.basePen import BasePen
 from fontTools.pens.filterPen import FilterPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -53,12 +60,91 @@ def squeeze(x):
     return end_mid + e * (1 + k) / 2 + (x - b)
 
 
-class SqueezePen(FilterPen):
-    """Passes an outline on with every point moved by squeeze()."""
+class Flatten(BasePen):
+    """Turns an outline into short straight pieces, for measuring it."""
 
-    @staticmethod
-    def _move(pt):
-        return None if pt is None else (squeeze(pt[0]), pt[1])
+    def __init__(self, glyphs):
+        super().__init__(glyphs)
+        self.pieces = []
+        self.at = self.start = None
+
+    def _moveTo(self, pt):
+        self.at = self.start = pt
+
+    def _lineTo(self, pt):
+        self.pieces.append((self.at, pt))
+        self.at = pt
+
+    def _curveToOne(self, c1, c2, end):
+        p0 = self.at
+        for i in range(1, 17):
+            u = i / 16
+            self._lineTo(tuple(
+                (1 - u) ** 3 * p0[k] + 3 * (1 - u) ** 2 * u * c1[k] + 3 * (1 - u) * u * u * c2[k] + u ** 3 * end[k]
+                for k in (0, 1)))
+
+    def _qCurveToOne(self, c1, end):
+        p0 = self.at
+        for i in range(1, 17):
+            u = i / 16
+            self._lineTo(tuple((1 - u) ** 2 * p0[k] + 2 * (1 - u) * u * c1[k] + u * u * end[k] for k in (0, 1)))
+
+    def _closePath(self):
+        if self.at != self.start:
+            self._lineTo(self.start)
+
+
+def lift_table(recording, glyphs):
+    """How far up or down to move a point at each x so the sweep keeps its slope.
+
+    Returns (xs, lifts): sample positions along the sweep and the vertical move
+    at each. The middle line of the stroke is measured from the outline; the
+    new middle line climbs and falls at the same rate as the old one at every
+    matching point, over the shorter distance.
+    """
+    flat = Flatten(glyphs)
+    recording.replay(flat)
+
+    def middle(x):
+        hits = sorted(
+            y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            for (x0, y0), (x1, y1) in flat.pieces if (x0 <= x < x1) or (x1 <= x < x0))
+        if len(hits) != 2:
+            raise SystemExit(f'expected only the sweep at x={x}, found {len(hits) // 2} strokes')
+        return (hits[0] + hits[1]) / 2
+
+    step = 20
+    xs = [SWEEP_FROM + i * step for i in range((SWEEP_TO - SWEEP_FROM) // step + 1)]
+    mids = [middle(x + 0.37) for x in xs]   # off the grid the outline's points sit on
+    new_mid = mids[0]
+    lifts = [0.0]
+    for i in range(1, len(xs)):
+        rate = (squeeze(xs[i]) - squeeze(xs[i - 1])) / step     # how much this stretch shrank
+        new_mid += (mids[i] - mids[i - 1]) * rate
+        lifts.append(new_mid - mids[i])
+    return xs, lifts
+
+
+class SqueezePen(FilterPen):
+    """Passes an outline on with every point moved: sideways by squeeze(), and
+    up or down by the lift for its position."""
+
+    def __init__(self, out, xs, lifts):
+        super().__init__(out)
+        self.xs, self.lifts = xs, lifts
+
+    def _lift(self, x):
+        xs, lifts = self.xs, self.lifts
+        if x <= xs[0]:
+            return 0.0
+        if x >= xs[-1]:
+            return lifts[-1]
+        i = int((x - xs[0]) // (xs[1] - xs[0]))
+        u = (x - xs[i]) / (xs[i + 1] - xs[i])
+        return lifts[i] + (lifts[i + 1] - lifts[i]) * u
+
+    def _move(self, pt):
+        return None if pt is None else (squeeze(pt[0]), pt[1] + self._lift(pt[0]))
 
     def moveTo(self, pt):
         self._outPen.moveTo(self._move(pt))
@@ -81,8 +167,9 @@ def main(source):
     # The sign is assembled from parts; flatten it into one outline first.
     flat = DecomposingRecordingPen(glyphs)
     glyphs[name].draw(flat)
+    xs, lifts = lift_table(flat, glyphs)
     pen = TTGlyphPen(None)
-    flat.replay(SqueezePen(pen))
+    flat.replay(SqueezePen(pen, xs, lifts))
     font['glyf'][name] = pen.glyph()
 
     advance, _ = font['hmtx'][name]
