@@ -34,6 +34,14 @@ export const SETTINGS_SECTIONS = [
     hint: 'Keep the Qur’an, hadith and recitations on this phone for offline use.',
   },
   {
+    // Android app only: the page leaves it out anywhere else (see
+    // SettingsPage), because a browser has no storage of its own to offer.
+    id: 'storage',
+    label: 'Storage and sync',
+    icon: 'lock',
+    hint: 'Keep your Salah log, challenges and charity on this phone.',
+  },
+  {
     id: 'notifications',
     label: 'Notifications',
     icon: 'notifications',

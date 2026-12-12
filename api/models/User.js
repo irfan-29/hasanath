@@ -284,6 +284,11 @@ const userSchema = new mongoose.Schema({
     suspended: { type: Boolean, default: false },
     suspendedAt: { type: Date, default: null },
     suspendedReason: { type: String, default: "", trim: true, maxlength: 300 },
+    // Counts changes to the private modules (salah log and customisation,
+    // challenges, charity, dua bookmarks). The Android app can keep those on
+    // the phone and sync them; this is how it knows whether the cloud copy has
+    // changed since it last looked. Raised in the save hook below.
+    privateRev: { type: Number, default: 0 },
     // Chat the app-level Hasanath bot should notify. Never a bot token:
     // one shared bot, many subscribers.
     telegramChatId: String,
@@ -325,6 +330,13 @@ userSchema.plugin(passportLocalMongoose, {
     usernameLowerCase: true
 });
 
+// What the Android app may keep on the phone; see api/services/privateSnapshot.js.
+const PRIVATE_PATHS = [
+    "salahLog", "challenges", "charities", "bookmarkDuas",
+    "settings.salahPrayers", "settings.salahPrayerOrder",
+    "settings.salahOptions", "settings.salahValueOrder"
+];
+
 userSchema.pre("save", function (next) {
     if (this.isModified("email") && this.email) this.email = this.email.trim().toLowerCase();
     // Usernames are compared case-insensitively everywhere, so normalise on the
@@ -333,6 +345,11 @@ userSchema.pre("save", function (next) {
         this.username = this.username.trim().toLowerCase();
     }
     if (!this.settings) this.settings = {};
+    // Any route that changes the private data ends in save(), so this one
+    // place sees them all. A new account starts at 0.
+    if (!this.isNew && PRIVATE_PATHS.some((path) => this.isModified(path))) {
+        this.privateRev = (Number(this.privateRev) || 0) + 1;
+    }
     next();
 });
 

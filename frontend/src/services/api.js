@@ -17,6 +17,7 @@ import { localDateKey } from '../utils/date';
 import * as offlineQuran from './offline/quran';
 import * as offlineHadith from './offline/hadith';
 import { storedTranslationIds, storedHadith } from './offline/downloads';
+import * as device from './device';
 
 const BASE = '/api';
 
@@ -29,7 +30,36 @@ class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, formData, signal, retried = false } = {}) {
+// What a refused request becomes, whoever refused it: the server, or the phone
+// answering for the data it keeps (services/device).
+function failure(status, payload) {
+  // Prefer the human-readable message; fall back to something that does not
+  // just repeat the status code, which told the reader nothing.
+  const raw = payload && (payload.message || payload.error);
+  const fallback = status >= 500
+    ? 'Something went wrong on our side. Please try again.'
+    : `Request failed (${status})`;
+  const message = (typeof raw === 'string' && raw && raw !== 'failed') ? raw : fallback;
+  return new ApiError(message, status, payload);
+}
+
+async function request(path, { method = 'GET', body, formData, signal, retried = false, direct = false } = {}) {
+  // In the Android app, with "Keep my data on this phone" on, the private
+  // modules are answered from the phone and never reach the network. `direct`
+  // is how the phone's own sync asks for the server.
+  if (!direct && !formData && device.handles(method, path)) {
+    let local;
+    try {
+      local = await device.request(method, path, body);
+    } catch (err) {
+      throw new ApiError('Could not open your data on this phone. Connect to the internet once and try again.', 0, null);
+    }
+    if (local) {
+      if (local.status >= 400) throw failure(local.status, local.body);
+      return local.body;
+    }
+  }
+
   const response = await fetch(BASE + path, {
     method,
     // Explicit even though same-origin: it documents the requirement and keeps
@@ -68,17 +98,18 @@ async function request(path, { method = 'GET', body, formData, signal, retried =
     // slightly slower page. Writes are never retried: they may have landed.
     if (!retried && method === 'GET' && [502, 503, 504].includes(response.status)) {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      return request(path, { method, body, formData, signal, retried: true });
+      return request(path, { method, body, formData, signal, retried: true, direct });
     }
 
-    // Prefer the server's human-readable message; fall back to something that
-    // does not just repeat the status code, which told the reader nothing.
-    const raw = payload && (payload.message || payload.error);
-    const fallback = response.status >= 500
-      ? 'Something went wrong on our side. Please try again.'
-      : `Request failed (${response.status})`;
-    const message = (typeof raw === 'string' && raw && raw !== 'failed') ? raw : fallback;
-    throw new ApiError(message, response.status, payload);
+    throw failure(response.status, payload);
+  }
+
+  // Settings come from the server, except the salah customisation when the
+  // phone keeps the salah log: the prayers and values belong with the log.
+  if (!direct && method === 'GET' && path === '/settings' && payload && payload.salah && device.isOn()) {
+    try {
+      payload.salah = await device.salahCustomisation(payload.salah);
+    } catch (err) { /* the server's answer stands */ }
   }
 
   // In the Android app, prayer reminders are scheduled on the phone from the
@@ -93,6 +124,8 @@ async function request(path, { method = 'GET', body, formData, signal, retried =
 
   return payload;
 }
+
+device.connect((method, path, body, signal) => request(path, { method, body, signal, direct: true }));
 
 export const api = {
   request,

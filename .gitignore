@@ -19,3 +19,7 @@ build/
 
 # Patch files are for applying, not for keeping.
 *.patch
+
+# The part of the server the Android app runs on the phone; built from api/
+# by frontend/scripts/build-device-core.cjs on every build.
+frontend/device-core/core.gen.js

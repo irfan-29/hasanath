@@ -8,6 +8,8 @@ import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
 import SalahPanel from '../components/settings/SalahPanel';
+import StoragePanel from '../components/settings/StoragePanel';
+import * as deviceData from '../services/device';
 import { downloadTranslation, removeTranslation, translationJob, parseEditionValue, displayAuthor } from '../services/offline/downloads';
 import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
@@ -385,7 +387,9 @@ export default function SettingsPage() {
   const { section } = useParams();
   // No :section in the URL means the index list; an unknown one falls back to
   // the index too, so a stale bookmark never shows a blank page.
-  const sectionEntry = SETTINGS_SECTIONS.find((entry) => entry.id === section) || null;
+  // "Storage and sync" exists only where the app can keep data on the phone.
+  const sections = SETTINGS_SECTIONS.filter((entry) => entry.id !== 'storage' || deviceData.available());
+  const sectionEntry = sections.find((entry) => entry.id === section) || null;
 
   const [editions, setEditions] = useState([]);
   // Translations downloading to the phone, for the progress on their pills.
@@ -573,7 +577,7 @@ export default function SettingsPage() {
           <p>Customise your experience</p>
         </div>
         <div className="settings-nav-wrap">
-          <SettingsLinks entries={SETTINGS_SECTIONS} />
+          <SettingsLinks entries={sections} />
           <AndroidAppVersion />
         </div>
       </>
@@ -1104,6 +1108,12 @@ export default function SettingsPage() {
       {section === 'downloads' && (
       <div className="settings-tabpanel">
         <DownloadsPanel editions={editions} />
+      </div>
+      )}
+
+      {section === 'storage' && (
+      <div className="settings-tabpanel">
+        <StoragePanel toast={toast} />
       </div>
       )}
 

@@ -19,6 +19,7 @@ import { ConfirmProvider } from './components/ConfirmProvider';
 import { ToastProvider } from './components/ToastProvider';
 import useShareHandler from './hooks/useShareHandler';
 import { api, banners as bannersApi } from './services/api';
+import * as deviceData from './services/device';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
 import { applyGlass } from './services/glass';
@@ -105,6 +106,10 @@ function Shell() {
   const refresh = useCallback(async () => {
     try {
       const data = await api.get('/app/meta');
+      // Before the pages hear about it: they ask for their data as soon as
+      // they do, and the phone must already know whether it is the one
+      // keeping that data (services/device).
+      deviceData.setAccount(data.session);
       setMeta(data);
       // Kept in step with sign-in and sign-out, so an offline start never
       // shows someone who has signed out.
@@ -120,6 +125,7 @@ function Shell() {
     api.get('/app/meta')
       .then((data) => {
         if (cancelled) return;
+        deviceData.setAccount(data.session);
         setMeta(data);
         setBooted(true);
         try { localStorage.setItem(META_COPY_KEY, JSON.stringify(data)); } catch { /* full or private */ }
@@ -132,7 +138,11 @@ function Shell() {
         if (cancelled) return;
         try {
           const copy = JSON.parse(localStorage.getItem(META_COPY_KEY) || 'null');
-          if (copy && typeof copy === 'object') setMeta({ ...copy, offline: true });
+          if (copy && typeof copy === 'object') {
+            // Offline, the data kept on this phone still opens.
+            deviceData.setAccount(copy.session);
+            setMeta({ ...copy, offline: true });
+          }
         } catch { /* no usable copy */ }
         setBooted(true);
       });

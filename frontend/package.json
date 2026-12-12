@@ -4,9 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "node ../scripts/sync-frontend-css.js && node ../scripts/check-react-imports.js && node ../scripts/check-classnames.js && vite build",
-    "preview": "vite preview"
+    "dev": "node scripts/build-device-core.cjs && vite",
+    "build": "node ../scripts/sync-frontend-css.js && node ../scripts/check-react-imports.js && node ../scripts/check-classnames.js && node scripts/build-device-core.cjs && vite build",
+    "preview": "vite preview",
+    "device-core": "node scripts/build-device-core.cjs && node device-core/selftest.cjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -17,6 +18,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
+    "esbuild": "^0.21.5",
+    "mongoose": "8.24.11",
     "vite": "^5.4.8"
   },
   "engines": {

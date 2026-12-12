@@ -1,0 +1,72 @@
+// Runs the built engine in Node: `node frontend/device-core/selftest.cjs`
+// (after `npm run build` or `node frontend/scripts/build-device-core.cjs`).
+// It is the same bundle the phone loads, so a pass here means the shared
+// server code still runs with no database behind it.
+const path = require("path");
+const { pathToFileURL } = require("url");
+
+(async () => {
+    const mod = await import(pathToFileURL(path.join(__dirname, "core.gen.js")).href);
+    const engine = mod.default || mod;
+    let stored = { _id: "64b000000000000000000001", username: "selftest" };
+    let saves = 0;
+    let user = engine.open(stored, (next) => { stored = next; saves += 1; });
+    let failed = 0;
+    const check = (name, ok, detail) => {
+        if (!ok) failed += 1;
+        console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + JSON.stringify(detail).slice(0, 400)));
+    };
+    const call = (method, p, body) => engine.handle({ method, path: p, body }, user, "2026-12-12");
+
+    let r = await call("POST", "/api/salah", { date: "2026-12-12", name: "Fajr", value: "In Jamath" });
+    check("salah: a prayer is logged", r.status === 200 && r.body.values[0] === "In Jamath", r);
+    r = await call("POST", "/api/salah", { date: "2026-12-13", name: "Fajr", value: "In Jamath" });
+    check("salah: tomorrow is refused", r.status === 400 && r.body.error === "future-date", r);
+    r = await call("POST", "/api/salah/prayers", { action: "add", name: "Tahajjud" });
+    check("salah: a custom prayer is added", r.status === 200 && r.body.prayers.length === 6, r);
+    r = await call("GET", "/api/salah?date=2026-12-12");
+    check("salah: the day reads back", r.status === 200 && r.body.prayers.length === 6 && r.body.values[0] === "In Jamath", r);
+
+    r = await call("POST", "/api/challenges", { challenge: "Read one page" });
+    check("challenge: created", r.status === 201 && r.body.challenges.length === 1, r);
+    const challengeId = r.body.challenges[0]._id;
+    r = await call("POST", "/api/challenges/" + challengeId + "/checkin", { date: "2026-12-12" });
+    check("challenge: checked in", r.status === 200 && r.body.checkedIn === true && r.body.challenge.currentStreak === 1, r);
+    r = await call("GET", "/api/challenges");
+    check("challenge: listed with its id as text", r.status === 200 && typeof r.body.challenges[0]._id === "string", r);
+
+    r = await call("POST", "/api/charity", { name: "Masjid fund", targetAmount: 1000, period: "monthly" });
+    check("charity: created", r.status === 201 && r.body.charity.name === "Masjid fund", r);
+    const charityId = r.body.charity.id;
+    r = await call("POST", "/api/charity/" + charityId + "/donate", { amount: 250, date: "2026-12-12", note: "Friday" });
+    check("charity: donation recorded", r.status === 200 && r.body.charity.donations.length === 1, r);
+    r = await call("GET", "/api/charity");
+    check("charity: list carries the limit", r.status === 200 && r.body.maxCharities === 3 && r.body.canAdd === true, r);
+
+    r = await call("POST", "/api/duas/bookmarks/toggle", { id: 12 });
+    check("dua: bookmarked", r.status === 200 && r.body.bookmarked === true, r);
+    r = await call("GET", "/api/duas/bookmarks");
+    check("dua: bookmark listed", r.status === 200 && r.body.ids.length === 1 && Number(r.body.ids[0]) === 12, r);
+
+    r = await call("GET", "/api/stats?days=7&today=2026-12-12");
+    check("stats: built from the phone's copy", r.status === 200 && r.body.salah && r.body.challenges && r.body.charity, Object.keys(r.body || {}));
+
+    // As after the app is closed and opened again.
+    user = engine.open(stored, (next) => { stored = next; saves += 1; });
+    r = await call("GET", "/api/salah?date=2026-12-12");
+    check("reopened from what was stored", r.body.values[0] === "In Jamath" && user.challenges.length === 1 && user.charities[0].donations.length === 1, r);
+
+    const copy = engine.snapshot.read(user);
+    const other = engine.open({ _id: "64b000000000000000000002", username: "other" }, () => {});
+    engine.snapshot.apply(other, copy);
+    await other.save();
+    check("snapshot: a copy applied to another account is the same data",
+        JSON.stringify(engine.snapshot.read(other)) === JSON.stringify(copy), { a: engine.snapshot.read(other), b: copy });
+
+    check("routes: knows which requests are its own",
+        engine.handles("GET", "/api/salah?date=2026-12-12") && engine.handles("DELETE", "/api/charity/abc")
+        && !engine.handles("GET", "/api/settings") && !engine.handles("GET", "/api/friend-challenges"), null);
+
+    console.log(failed ? failed + " FAILED" : "all passed (" + saves + " saves, " + JSON.stringify(stored).length + " bytes stored)");
+    process.exit(failed ? 1 : 0);
+})().catch((err) => { console.error(err); process.exit(1); });

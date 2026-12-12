@@ -2283,6 +2283,28 @@ body:has(.global-audio-bar) .main-content {
   color: #fca5a5;
 }
 
+/* Settings > Storage and sync: the question asked when this phone and the
+   account have both changed. The two answers sit under the question, side by
+   side, and wrap on a narrow phone rather than squeeze. */
+.storage-choice {
+  align-items: flex-start;
+}
+
+/* The plain lines of the panel keep the rows' column and inset, so their text
+   starts where the switch titles start. */
+.storage-note {
+  max-width: 480px;
+  margin: 0 auto 1rem;
+  padding: 0 0.25rem;
+}
+
+.storage-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
 .tg-actions {
   max-width: 480px;
   margin: 0 auto;
