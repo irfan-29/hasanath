@@ -100,13 +100,26 @@ function activeStreak(loggedDays, today = new Date()) {
 //
 // A day is one { date, values } row. It is split against the account's current
 // prayer list, so a custom prayer (Tahajjud) gets its own bar exactly like a
-// fard one. api/services/salah.js scores each value as good / late / missed /
-// other; "other" is a recorded value that does not count towards the on-time
-// rate, which keeps the report readable when an account adds its own values.
+// fard one.
+//
+// Each logged value is scored by salah.scoreFor: the graph segment it is drawn
+// in (good / late / missed / other) and whether it counts as on time. Every
+// value an account added itself is drawn as "other"; whether it is on time is
+// the choice made for it in Settings > Salah. So the on-time rate is
+//
+//   (standard on-time values + custom values that count) / everything logged
+//
+// and a custom value that does not count lowers the rate, as "Late" does.
+//
+// A perfect day is about the five fard prayers only: all five logged, none
+// missed. Custom prayers (Tahajjud, Witr) are extra; adding one must not undo
+// the perfect days already earned, and leaving one unlogged does not spoil a
+// day.
 function buildSalahStats(user, days, today = new Date()) {
     const range = dayRange(days, today);
     const settings = (user && user.settings) || {};
     const names = salah.prayerNames(settings);
+    const fard = new Set(salah.CORE_PRAYERS.map((name) => name.toLowerCase()));
     const allDays = new Set();
 
     // Keyed by day so a hand-edited duplicate is collapsed onto the same key
@@ -122,62 +135,48 @@ function buildSalahStats(user, days, today = new Date()) {
     // Scores are stored per prayer and per day, not just as one total, because
     // each prayer's graph needs its own bar rather than a single rate.
     const perPrayer = Object.fromEntries(names.map((prayer) => [prayer, {
-        good: 0, late: 0, missed: 0, other: 0, entries: 0
+        good: 0, late: 0, missed: 0, other: 0, onTime: 0, entries: 0
     }]));
     const daily = [];
+    const totals = { good: 0, late: 0, missed: 0, other: 0 };
     let perfectDays = 0;
     let activeDays = 0;
-    let totalGood = 0;
-    let totalLate = 0;
-    let totalMissed = 0;
+    let totalOnTime = 0;
 
     for (const dateKey of range) {
         const values = byDay.get(dateKey) || [];
-        let dayGood = 0;
-        let dayLate = 0;
-        let dayMissed = 0;
+        const day = { good: 0, late: 0, missed: 0, other: 0 };
         let dayLogged = 0;
+        let fardLogged = 0;
+        let fardMissed = 0;
 
         names.forEach((prayer, index) => {
             const status = values[index] || "";
             if (!status) return;
 
             dayLogged += 1;
-            const bucket = salah.bucketFor(settings, status);
-            if (bucket === "good") {
-                perPrayer[prayer].good += 1;
-                dayGood += 1;
-                totalGood += 1;
-            } else if (bucket === "late") {
-                perPrayer[prayer].late += 1;
-                dayLate += 1;
-                totalLate += 1;
-            } else if (bucket === "missed") {
-                perPrayer[prayer].missed += 1;
-                dayMissed += 1;
-                totalMissed += 1;
-            } else {
-                perPrayer[prayer].other += 1;
+            const { segment, onTime } = salah.scoreFor(settings, status);
+            perPrayer[prayer][segment] += 1;
+            day[segment] += 1;
+            totals[segment] += 1;
+            if (onTime) {
+                perPrayer[prayer].onTime += 1;
+                totalOnTime += 1;
+            }
+            if (fard.has(prayer.toLowerCase())) {
+                fardLogged += 1;
+                if (segment === "missed") fardMissed += 1;
             }
         });
 
         if (dayLogged) activeDays += 1;
-        // A completed day means every prayer in the current list got a status
-        // and none was missed. Adding a custom prayer therefore raises the bar
-        // from the day it is added, which is what tracking it means.
-        if (dayLogged === names.length && dayMissed === 0) perfectDays += 1;
+        if (fardLogged === salah.CORE_PRAYERS.length && fardMissed === 0) perfectDays += 1;
 
-        daily.push({
-            date: dateKey,
-            logged: dayLogged,
-            good: dayGood,
-            late: dayLate,
-            missed: dayMissed
-        });
+        daily.push({ date: dateKey, logged: dayLogged, ...day });
     }
 
     const streaks = activeStreak(allDays, today);
-    const totalEntries = totalGood + totalLate + totalMissed;
+    const totalEntries = totals.good + totals.late + totals.missed + totals.other;
 
     const prayers = names.map((prayer) => {
         const row = perPrayer[prayer];
@@ -186,7 +185,7 @@ function buildSalahStats(user, days, today = new Date()) {
             prayer,
             ...row,
             entries: row.entries || total, // entries is the legacy field name.
-            rate: Math.round((row.good / Math.max(total, 1)) * 100)
+            rate: Math.round((row.onTime / Math.max(total, 1)) * 100)
         };
     });
 
@@ -197,12 +196,8 @@ function buildSalahStats(user, days, today = new Date()) {
         summary: {
             perfectDays,
             activeDays,
-            onTimeRate: Math.round((totalGood / Math.max(totalEntries, 1)) * 100),
-            totals: {
-                good: totalGood,
-                late: totalLate,
-                missed: totalMissed
-            },
+            onTimeRate: Math.round((totalOnTime / Math.max(totalEntries, 1)) * 100),
+            totals,
             streaks
         }
     };

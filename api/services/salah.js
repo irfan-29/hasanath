@@ -160,6 +160,22 @@ function bucketFor(settings, value) {
     return option ? option.bucket : "other";
 }
 
+// How the stats read one logged value: which segment of the graph it belongs
+// to, and whether it counts as on time.
+//
+// The four standard values keep their own segments. Every value an account
+// added itself is drawn in one segment, "other", whatever it is called, so the
+// graph stays four colours however many values exist. Whether it counts as on
+// time is the account's own choice for that value (Settings > Salah), and that
+// choice alone decides its part in the on-time rate. A value that is no longer
+// in the list (removed since it was logged) is "other" and not on time.
+function scoreFor(settings, value) {
+    const option = optionFor(settings, value);
+    if (!option) return { segment: "other", onTime: false };
+    if (option.locked) return { segment: option.bucket, onTime: option.bucket === "good" };
+    return { segment: "other", onTime: option.counts !== false };
+}
+
 // One status per prayer, padded to the current list. A short string is a day
 // logged before a custom prayer was added, which is read as "not logged".
 function parseValues(values, length) {
@@ -290,6 +306,7 @@ module.exports = {
     optionList,
     optionFor,
     bucketFor,
+    scoreFor,
     parseValues,
     joinValues,
     dayRow,

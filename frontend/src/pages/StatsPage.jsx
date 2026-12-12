@@ -25,7 +25,8 @@ const SEGMENTS = [
   { key: 'good', label: 'On time / Jamah' },
   { key: 'late', label: 'Late' },
   { key: 'missed', label: 'Not prayed' },
-  { key: 'other', label: 'Other' },
+  // Every value the account added itself, whatever it is called.
+  { key: 'other', label: 'Others / custom' },
 ];
 
 function PrayerBar({ prayer }) {
@@ -52,7 +53,8 @@ function PrayerBar({ prayer }) {
         {cells.length === 0 && <span className="stats-bar-cell stats-bar-empty" title="No entries logged" />}
       </div>
       <span className="stats-prayer-amount">
-        <strong>{prayer.good}</strong>/ {total}
+        {/* On time: the standard on-time values plus custom ones that count. */}
+        <strong>{prayer.onTime ?? prayer.good}</strong>/ {total}
         <em>{prayer.rate}% on time</em>
       </span>
     </div>
