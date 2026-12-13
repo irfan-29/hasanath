@@ -217,29 +217,31 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
 
   const isToday = Boolean(model) && clock.dateKey === dateKey;
   const now = clock.minutes;
-  const t = model ? model.t : null;
+  // Named `times`, not `t`: `t` is the translator from ../i18n, and a local of
+  // the same name would be called in its place.
+  const times = model ? model.t : null;
   // Night shows only for today, after Maghrib or before sunrise. Another day
   // has no "now", so it shows its daylight arc with the sun at noon.
-  const night = isToday && (now >= t.maghrib || now < t.sunrise);
-  const nightLength = t ? t.sunrise + DAY - t.maghrib : 1;
-  const dayLength = t ? t.maghrib - t.sunrise : 1;
+  const night = isToday && (now >= times.maghrib || now < times.sunrise);
+  const nightLength = times ? times.sunrise + DAY - times.maghrib : 1;
+  const dayLength = times ? times.maghrib - times.sunrise : 1;
 
   // Position on the arc for a time of day, and the time for a position.
   const toP = (minute) => {
-    if (!night) return (minute - t.sunrise) / dayLength;
-    const since = minute >= t.maghrib ? minute - t.maghrib : minute + DAY - t.maghrib;
+    if (!night) return (minute - times.sunrise) / dayLength;
+    const since = minute >= times.maghrib ? minute - times.maghrib : minute + DAY - times.maghrib;
     return since / nightLength;
   };
-  const toMinute = (p) => (night ? (t.maghrib + p * nightLength) % DAY : t.sunrise + p * dayLength);
+  const toMinute = (p) => (night ? (times.maghrib + p * nightLength) % DAY : times.sunrise + p * dayLength);
 
   let target = 0.5;
-  if (t) target = isToday ? Math.min(1, Math.max(0, toP(now))) : toP(t.dhuhr);
+  if (times) target = isToday ? Math.min(1, Math.max(0, toP(now))) : toP(times.dhuhr);
 
   // Ease the body towards its place (a sweep from the horizon on arrival, a
   // glide home after a drag, an imperceptible step each minute).
   const shownRef = useRef(0);
   useEffect(() => {
-    if (!t || drag !== null) return undefined;
+    if (!times || drag !== null) return undefined;
     const still = typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const from = shownRef.current;
@@ -260,7 +262,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
     };
     frame = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(frame);
-  }, [target, drag, night, Boolean(t)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [target, drag, night, Boolean(times)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!model) return null;
 
@@ -286,27 +288,27 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   const p = drag !== null ? drag : shown;
   const body = at(p);
   // While dragging, the sky and the caption follow the finger's hour.
-  const viewMinute = drag !== null ? toMinute(drag) : (isToday ? now : t.dhuhr);
-  const [skyTop, skyLow] = skyAt(viewMinute, t);
-  const dark = darkness(viewMinute, t);
+  const viewMinute = drag !== null ? toMinute(drag) : (isToday ? now : times.dhuhr);
+  const [skyTop, skyLow] = skyAt(viewMinute, times);
+  const dark = darkness(viewMinute, times);
 
   // The prayers on this arc. Its two ends are the horizon events.
   const marks = (night
-    ? [['maghrib', 0], ['isha', toP(t.isha)], ['fajr', toP(t.fajr)], ['sunrise', 1]]
-    : [['sunrise', 0], ['dhuhr', toP(t.dhuhr)], ['asr', toP(t.asr)], ['maghrib', 1]]
+    ? [['maghrib', 0], ['isha', toP(times.isha)], ['fajr', toP(times.fajr)], ['sunrise', 1]]
+    : [['sunrise', 0], ['dhuhr', toP(times.dhuhr)], ['asr', toP(times.asr)], ['maghrib', 1]]
   ).map(([key, mp]) => ({ key, p: mp, ...at(mp), ...model.text[key] }));
 
   // Which prayer's time it is at the viewed minute, and what comes next.
   const order = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
-  const upcoming = order.find((key) => t[key] > viewMinute);
+  const upcoming = order.find((key) => times[key] > viewMinute);
   const nextKey = upcoming || 'fajr';
-  const untilNext = upcoming ? t[upcoming] - viewMinute : t.fajr + DAY - viewMinute;
+  const untilNext = upcoming ? times[upcoming] - viewMinute : times.fajr + DAY - viewMinute;
   let current = '';
-  if (viewMinute >= t.isha || viewMinute < t.fajr) current = 'Isha';
-  else if (viewMinute >= t.maghrib) current = 'Maghrib';
-  else if (viewMinute >= t.asr) current = 'Asr';
-  else if (viewMinute >= t.dhuhr) current = model.text.dhuhr.name;
-  else if (viewMinute < t.sunrise) current = 'Fajr';
+  if (viewMinute >= times.isha || viewMinute < times.fajr) current = 'Isha';
+  else if (viewMinute >= times.maghrib) current = 'Maghrib';
+  else if (viewMinute >= times.asr) current = 'Asr';
+  else if (viewMinute >= times.dhuhr) current = model.text.dhuhr.name;
+  else if (viewMinute < times.sunrise) current = 'Fajr';
 
   let kicker;
   let headline;

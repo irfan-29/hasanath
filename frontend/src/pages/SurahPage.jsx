@@ -477,14 +477,15 @@ export default function SurahPage() {
           {data.arabic[index]}
         </p>
 
-        {data.translations.map((t) => {
-          const translated = t.texts[index];
+        {/* `edition`, not `t`: `t` is the translator from ../i18n. */}
+        {data.translations.map((edition) => {
+          const translated = edition.texts[index];
           if (!translated) return null;
-          const isPrimary = data.primaryTranslationId === t.id;
+          const isPrimary = data.primaryTranslationId === edition.id;
           return (
-            <div className="ayah-translation" key={t.id}>
+            <div className="ayah-translation" key={edition.id}>
               <p className="ayah-translation-label">
-                {t.label}{isPrimary ? t(' · Primary') : ''}
+                {edition.label}{isPrimary ? t(' · Primary') : ''}
               </p>
               <p className="ayah-translation-text">{translated}</p>
             </div>
