@@ -30,6 +30,7 @@ const avatarStore = require("./utils/avatarStore.js");
 const avatarUpload = require("./utils/avatarUpload.js");
 const emailService = require("./services/email.js");
 const googleAuth = require("./services/googleAuth.js");
+const ownerProof = require("./services/ownerProof.js");
 const passwordUtil = require("./utils/password.js");
 const favourites = require("./services/favourites.js");
 const statsService = require("./services/stats.js");
@@ -2961,8 +2962,30 @@ app.get("/api/account", requireLogin, function(req, res){
         // Null for an account without a photo; the client renders the initial.
         avatarUrl: user.avatarUrl || null,
         // emailVerifiedAt only exists on accounts created since OTP signup.
-        verified: Boolean(user.emailVerifiedAt)
+        verified: Boolean(user.emailVerifiedAt),
+        // False for an account made with Google that has not chosen a password
+        // yet: the page then offers "Set a password" and confirms changes with
+        // an emailed code. `google` says a Google identity is linked.
+        hasPassword: !user.passwordless,
+        google: Boolean(user.googleId)
     });
+});
+
+// Mail a 6-digit code to the account's own address. It stands in for the
+// password wherever one is asked for below (see services/ownerProof.js), which
+// is the only way an account made with Google can change its username, set a
+// password or delete itself. Limited like every other route that sends mail.
+app.post("/api/account/confirm-code", requireLogin, otpIpLimiter, function(req, res, next){
+    req.emailTarget = String(req.user.email || "").trim().toLowerCase();
+    next();
+}, otpEmailLimiter, async function(req, res){
+    try {
+        const out = await ownerProof.sendCode(req.session, req.user);
+        res.status(out.status).json(out.body);
+    } catch (err) {
+        console.error("api/account/confirm-code POST:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
 });
 
 // Change the friendly name. Unlike the username this is not an identity: it is
@@ -3008,8 +3031,9 @@ app.post("/api/settings/username", requireLogin, async function(req, res){
         const user = await User.findById(req.user._id);
         if (!user) return res.status(401).json({ error: "login-required" });
 
-        const { user: match } = await user.authenticate(String(body.password || ""));
-        if (!match) return res.status(403).json({ error: "wrong-password" });
+        // The password, or the emailed code for an account that has none.
+        const proof = await ownerProof.check(req.session, user, body);
+        if (!proof.ok) return res.status(proof.status).json(proof.body);
 
         // Same handle as before: nothing to write, and no link breaks. Report
         // success so the client can close its dialog cleanly.
@@ -3022,6 +3046,7 @@ app.post("/api/settings/username", requireLogin, async function(req, res){
 
         user.username = candidate;
         await user.save();
+        proof.used();
         res.json({ ok: true, username: user.username });
     } catch (err) {
         console.error("api/settings/username POST:", err.message);
@@ -3030,9 +3055,11 @@ app.post("/api/settings/username", requireLogin, async function(req, res){
 });
 
 // Change the password from the account page. The current password is required:
-// a borrowed session must not be able to lock the owner out. The new password
-// goes through the same plugin hash path as signup, so authenticate() keeps
-// working without any special case.
+// a borrowed session must not be able to lock the owner out. An account made
+// with Google has no password to give, and somebody may have forgotten theirs,
+// so a code mailed to the account's address is accepted in its place. The new
+// password goes through the same plugin hash path as signup, so authenticate()
+// keeps working without any special case.
 app.post("/api/account/password", requireLogin, async function(req, res){
     try {
         const body = req.body || {};
@@ -3040,19 +3067,22 @@ app.post("/api/account/password", requireLogin, async function(req, res){
         const password = String(body.password || "");
         const confirm = String(body.cpassword || "");
 
-        if (!current) return res.status(400).json({ error: "password-required" });
+        if (!current && !body.code) return res.status(400).json({ error: "password-required" });
         if (password.length < 8) return res.status(400).json({ error: "weak-password" });
         if (password !== confirm) return res.status(400).json({ error: "mismatch" });
-        if (password === current) return res.status(400).json({ error: "same-password" });
+        if (!body.code && password === current) return res.status(400).json({ error: "same-password" });
 
         const user = await User.findById(req.user._id);
         if (!user) return res.status(401).json({ error: "login-required" });
 
-        const { user: match } = await user.authenticate(current);
-        if (!match) return res.status(403).json({ error: "wrong-password" });
+        const proof = await ownerProof.check(req.session, user, body, "currentPassword");
+        if (!proof.ok) return res.status(proof.status).json(proof.body);
 
         await user.setPassword(password);
+        // From here the account has a password its owner knows.
+        user.passwordless = undefined;
         await user.save();
+        proof.used();
         // Whoever else is signed in to this account, on any device, is signed
         // out now. If the password was changed because someone else got in,
         // this is what actually puts them out. This device stays signed in.
@@ -3127,21 +3157,20 @@ app.delete("/api/account/avatar", requireLogin, async function(req, res){
     }
 });
 
-// Full account deletion. The password re-proves it is the account holder -
-// a hijacked session must not be able to erase the account - and every write
-// the user made is removed, not just the profile row.
+// Full account deletion. The password - or, for an account that has none, a
+// code mailed to its address - re-proves it is the account holder: a hijacked
+// session must not be able to erase the account. Every write the user made is
+// removed, not just the profile row.
 app.delete("/api/account", requireLogin, async function(req, res){
     try {
-        const password = String((req.body || {}).password || "");
-        if (!password) return res.status(400).json({ error: "password-required" });
-
         const user = await User.findById(req.user._id);
         if (!user) return res.status(401).json({ error: "login-required" });
 
-        // v9 of passport-local-mongoose resolves { user, error } instead of
-        // taking a callback; a wrong password resolves with user:false.
-        const { user: match } = await user.authenticate(password);
-        if (!match) return res.status(403).json({ error: "wrong-password" });
+        const proof = await ownerProof.check(req.session, user, req.body);
+        if (!proof.ok) return res.status(proof.status).json(proof.body);
+        // Spent here rather than at the end: the session is destroyed with
+        // the account, and a half-finished deletion must not leave a live code.
+        proof.used();
 
         // Reports are about this account (as author or reporter) and would
         // outlive the rows they point at, so remove both directions first.
@@ -4030,6 +4059,7 @@ async function accountForGoogle(identity) {
             // as "Request failed (500)" instead of the ordinary wrong-
             // password answer. "Forgot password?" can replace it later.
             await account.setPassword(crypto.randomBytes(32).toString("hex"));
+            account.passwordless = true;
             user = await account.save();
         } catch (err) {
             // Two taps at once can race to create the same address. The
@@ -4407,6 +4437,7 @@ app.post("/api/auth/reset", async function(req, res){
         }
 
         await user.setPassword(password);
+        user.passwordless = undefined;
         await user.save();
         delete req.session.pendingReset;
         // A reset usually means the old password is no longer trusted, so

@@ -1392,6 +1392,23 @@ window.HASANATH_I18N = {
     "Something went wrong": "کچھ غلط ہو گیا",
     "Sunrise": "طلوعِ آفتاب",
     "{h}h {m}m": "{h} گھنٹے {m} منٹ",
-    "{h}h": "{h} گھنٹے"
+    "{h}h": "{h} گھنٹے",
+
+    // Confirming with an emailed code
+    "Ask for a code first.": "پہلے کوڈ منگوائیں۔",
+    "That code has expired. Ask for a new one.": "اس کوڈ کی میعاد ختم ہو گئی۔ نیا کوڈ منگوائیں۔",
+    "Email me a code instead": "اس کے بجائے مجھے کوڈ ای میل کریں",
+    "6-digit code": "6 ہندسوں کا کوڈ",
+    "Enter the code we emailed to {email}. It expires in 10 minutes.": "وہ کوڈ درج کریں جو ہم نے {email} پر ای میل کیا ہے۔ اس کی میعاد 10 منٹ میں ختم ہو جائے گی۔",
+    "We will email a 6-digit code to {email}.": "ہم {email} پر 6 ہندسوں کا کوڈ ای میل کریں گے۔",
+    "Email me a code": "مجھے کوڈ ای میل کریں",
+    "Use my password instead": "اس کے بجائے میرا پاس ورڈ استعمال کریں",
+    "You sign in with Google, so this account has no password. Set one if you also want to sign in with your email and a password.": "آپ Google سے سائن ان کرتے ہیں، اس لیے اس اکاؤنٹ کا کوئی پاس ورڈ نہیں۔ اگر آپ ای میل اور پاس ورڈ سے بھی سائن ان کرنا چاہتے ہیں تو ایک پاس ورڈ مقرر کریں۔",
+    "Set a password": "پاس ورڈ مقرر کریں",
+    "{strong} becomes {strong2}. Links shared under the old name stop working. Confirm it is you to continue.": "{strong} اب {strong2} ہو جائے گا۔ پرانے نام سے شیئر کیے گئے لنک کام نہیں کریں گے۔ جاری رکھنے کے لیے تصدیق کریں کہ یہ آپ ہی ہیں۔",
+    "This account signs in with Google, so it has no password yet. Confirm it is you, then choose one. At least 8 characters.": "یہ اکاؤنٹ Google سے سائن ان ہوتا ہے، اس لیے ابھی اس کا کوئی پاس ورڈ نہیں۔ تصدیق کریں کہ یہ آپ ہی ہیں، پھر ایک پاس ورڈ منتخب کریں۔ کم از کم 8 حروف۔",
+    "Confirm it is you, then choose a new password. At least 8 characters.": "تصدیق کریں کہ یہ آپ ہی ہیں، پھر نیا پاس ورڈ منتخب کریں۔ کم از کم 8 حروف۔",
+    "Set password": "پاس ورڈ مقرر کریں",
+    "Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.": "سب کچھ ختم ہو جائے گا - نمازوں کا ریکارڈ، چیلنجز، صدقہ، پوسٹس۔ جاری رکھنے کے لیے تصدیق کریں کہ یہ آپ ہی ہیں۔"
   }
 };

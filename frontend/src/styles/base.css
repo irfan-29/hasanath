@@ -8383,6 +8383,74 @@ body {
   margin-top: 1.25rem;
 }
 
+/* "Prove it is you" inside a confirm dialog: the password, or a code mailed to
+   the account (components/OwnerProof.jsx). */
+.owner-proof {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.owner-proof .form-control,
+.owner-proof-send {
+  width: 100%;
+}
+
+.owner-proof-send {
+  justify-content: center;
+}
+
+.owner-proof-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.owner-proof-code::placeholder {
+  letter-spacing: normal;
+}
+
+.owner-proof-note,
+.owner-proof-error {
+  margin: 0;
+}
+
+.owner-proof-email {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.owner-proof-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  cursor: pointer;
+  text-align: start;
+}
+
+.owner-proof-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.owner-proof-link:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+[data-theme="dark"] .owner-proof-link:not(:disabled) {
+  color: var(--color-primary-light);
+}
+
+.owner-proof-error {
+  color: var(--color-danger);
+}
+
 /* The report form is a dialog, not an inline panel: it is portalled to <body>
    so a post card's stacking context cannot push it below the next post. These
    rules only give its stacked fields the same rhythm as the rest of the app. */
@@ -19887,6 +19955,11 @@ html[dir="rtl"] input[inputmode="numeric"],
 html[dir="rtl"] code {
   direction: ltr;
   text-align: right;
+}
+
+/* The six digits stay in the middle of their box. */
+html[dir="rtl"] input.owner-proof-code {
+  text-align: center;
 }
 
 /* The sky is a picture of the day, not a sentence: the sun still travels from

@@ -8,6 +8,7 @@ import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import AvatarUploader from '../components/AvatarUploader';
 import FormSelect from '../components/FormSelect';
+import OwnerProof, { startProof, proofReady, proofBody, PROOF_ERRORS } from '../components/OwnerProof';
 import { t, tx } from '../i18n';
 
 // Map the username route's error codes to plain sentences - the raw codes
@@ -48,14 +49,16 @@ export default function AccountPage() {
   // Changing the handle asks for the password first, in its own small modal -
   // the same re-proof account deletion demands.
   const [passwordOpen, setPasswordOpen] = useState(false);
-  const [password, setPassword] = useState('');
+  // The proof the open dialog is collecting: the password, or a code mailed to
+  // the account's address. Only one of the three dialogs is open at a time, so
+  // they share it; each one starts it afresh when it opens.
+  const [proof, setProof] = useState(() => startProof(true));
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   // Password change lives in its own modal with its own three fields, so a
   // half-typed handle change cannot be submitted alongside it.
   const [pwOpen, setPwOpen] = useState(false);
-  const [pwCurrent, setPwCurrent] = useState('');
   const [pwNew, setPwNew] = useState('');
   const [pwConfirm, setPwConfirm] = useState('');
   const [pwError, setPwError] = useState('');
@@ -200,7 +203,8 @@ export default function AccountPage() {
   function requestSave() {
     if (!username.trim() || unchanged) return;
     setError('');
-    setPassword('');
+    setProof(startProof(hasPassword));
+    setDeleteError('');
     setPasswordOpen(true);
   }
 
@@ -209,18 +213,18 @@ export default function AccountPage() {
     if (saving) return;
     setSaving(true);
     try {
-      await api.post('/settings/username', { username, password });
+      await api.post('/settings/username', { username, ...proofBody(proof) });
       await load();
       await refresh();
       setPasswordOpen(false);
       setEditing(false);
-      setPassword('');
+      setProof(startProof(hasPassword));
       toast(t('Username updated'));
     } catch (err) {
       const code = err instanceof ApiError && err.body?.error;
-      if (code === 'wrong-password') {
+      if (code === 'wrong-password' || PROOF_ERRORS[code]) {
         // Keep the modal open; the sentence replaces the generic one.
-        setDeleteError(USERNAME_ERRORS[code]);
+        setDeleteError(USERNAME_ERRORS[code] || PROOF_ERRORS[code]);
       } else {
         setError(USERNAME_ERRORS[code] || t('Could not update your username.'));
         setPasswordOpen(false);
@@ -232,7 +236,7 @@ export default function AccountPage() {
 
   const closeDelete = () => {
     setDeleteOpen(false);
-    setPassword('');
+    setProof(startProof(hasPassword));
     setDeleteError('');
   };
 
@@ -284,7 +288,7 @@ export default function AccountPage() {
     setDeleting(true);
     setDeleteError('');
     try {
-      await api.delete('/account', { password });
+      await api.delete('/account', proofBody(proof));
       // The session record is destroyed server-side; drop the cached copy and
       // land on the public landing page.
       await refresh();
@@ -294,6 +298,8 @@ export default function AccountPage() {
         setDeleteError(t('That password is not correct.'));
       } else if (err instanceof ApiError && err.body?.error === 'password-required') {
         setDeleteError(t('Enter your password to continue.'));
+      } else if (err instanceof ApiError && PROOF_ERRORS[err.body?.error]) {
+        setDeleteError(PROOF_ERRORS[err.body.error]);
       } else {
         setDeleteError(t('Could not delete the account. Try again.'));
       }
@@ -303,7 +309,7 @@ export default function AccountPage() {
 
   const closePassword = () => {
     setPwOpen(false);
-    setPwCurrent('');
+    setProof(startProof(hasPassword));
     setPwNew('');
     setPwConfirm('');
     setPwError('');
@@ -316,15 +322,22 @@ export default function AccountPage() {
     setPwError('');
     try {
       await api.post('/account/password', {
-        currentPassword: pwCurrent,
+        ...proofBody(proof, 'currentPassword'),
         password: pwNew,
         cpassword: pwConfirm
       });
-      closePassword();
+      // The account has a password from here on, so the page stops offering
+      // "Set a password".
+      setState((current) => (current.data ? { ...current, data: { ...current.data, hasPassword: true } } : current));
+      setPwOpen(false);
+      setProof(startProof(true));
+      setPwNew('');
+      setPwConfirm('');
+      setPwError('');
       toast(t('Password updated. Other devices have been signed out.'));
     } catch (err) {
       const code = err instanceof ApiError && err.body?.error;
-      setPwError(PASSWORD_ERRORS[code] || t('Could not change your password.'));
+      setPwError(PASSWORD_ERRORS[code] || PROOF_ERRORS[code] || t('Could not change your password.'));
     } finally {
       setPwSaving(false);
     }
@@ -383,6 +396,9 @@ export default function AccountPage() {
   }
 
   const d = state.data;
+  // False only for an account made with Google that has not chosen a password
+  // yet. Its dialogs confirm with an emailed code instead.
+  const hasPassword = d.hasPassword !== false;
   // The name as the server has it. Editing works on a copy: cancelling throws
   // the copy away, and a name that matches the saved one is not a change.
   const savedUsername = d.username || '';
@@ -547,13 +563,15 @@ export default function AccountPage() {
         <div className="account-field">
           <label className="account-label">{t('Password')}</label>
           <p className="account-hint">
-            {t('Used to sign in. Changing it keeps you signed in on this device, and you will need the new one next time.')}
+            {hasPassword
+              ? t('Used to sign in. Changing it keeps you signed in on this device, and you will need the new one next time.')
+              : t('You sign in with Google, so this account has no password. Set one if you also want to sign in with your email and a password.')}
           </p>
           <button type="button" className="btn btn-outline" onClick={() => {
-            setPwCurrent(''); setPwNew(''); setPwConfirm(''); setPwError(''); setPwOpen(true);
+            setProof(startProof(hasPassword)); setPwNew(''); setPwConfirm(''); setPwError(''); setPwOpen(true);
           }}>
             <span className="material-symbols-rounded">lock</span>
-            {t('Change password')}
+            {hasPassword ? t('Change password') : t('Set a password')}
           </button>
         </div>
       </section>
@@ -697,7 +715,7 @@ export default function AccountPage() {
         <p>
           {t('This erases everything - your salah record, challenges, charity goals and donations, posts, and this very account. It cannot be undone and it cannot be recovered.')}
         </p>
-        <button type="button" className="btn btn-danger-outline" onClick={() => setDeleteOpen(true)}>
+        <button type="button" className="btn btn-danger-outline" onClick={() => { setProof(startProof(hasPassword)); setDeleteError(''); setDeleteOpen(true); }}>
           <span className="material-symbols-rounded" aria-hidden="true">delete_forever</span>
           {t('Delete my account')}
         </button>
@@ -709,21 +727,22 @@ export default function AccountPage() {
                 onSubmit={save} onClick={(e) => e.stopPropagation()}>
             <h3 className="confirm-title">{t('Change your username?')}</h3>
             <p className="confirm-message">
-              {tx('{strong} becomes {strong2}. Links shared under the old name stop working. Confirm your password to continue.', {
-                strong: <strong>{d.username || t('your current handle')}</strong>,
-                strong2: <strong>{username.trim()}</strong>,
-              })}
+              {proof.mode === 'password'
+                ? tx('{strong} becomes {strong2}. Links shared under the old name stop working. Confirm your password to continue.', {
+                  strong: <strong>{d.username || t('your current handle')}</strong>,
+                  strong2: <strong>{username.trim()}</strong>,
+                })
+                : tx('{strong} becomes {strong2}. Links shared under the old name stop working. Confirm it is you to continue.', {
+                  strong: <strong>{d.username || t('your current handle')}</strong>,
+                  strong2: <strong>{username.trim()}</strong>,
+                })}
             </p>
-            <input
-              className="form-control"
-              type="password"
-              name="password"
-              value={password}
-              autoComplete="current-password"
+            <OwnerProof
+              proof={proof}
+              onChange={(next) => { setProof(next); setDeleteError(''); }}
+              email={d.email}
+              hasPassword={hasPassword}
               placeholder={t('Your password')}
-              autoFocus
-              onChange={(e) => { setPassword(e.target.value); setDeleteError(''); }}
-              style={{ marginTop: '0.9rem' }}
             />
             {deleteError && (
               <p className="confirm-message" role="alert" style={{ color: 'var(--color-danger)' }}>
@@ -731,10 +750,10 @@ export default function AccountPage() {
               </p>
             )}
             <div className="confirm-actions">
-              <button type="button" className="btn btn-outline" onClick={() => { setPasswordOpen(false); setPassword(''); setDeleteError(''); }}>
+              <button type="button" className="btn btn-outline" onClick={() => { setPasswordOpen(false); setProof(startProof(hasPassword)); setDeleteError(''); }}>
                 {t('Cancel')}
               </button>
-              <button type="submit" className="btn btn-primary" disabled={saving || !password}>
+              <button type="submit" className="btn btn-primary" disabled={saving || !proofReady(proof)}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
                 {saving ? t('Saving…') : t('Update')}
               </button>
@@ -745,22 +764,22 @@ export default function AccountPage() {
 
       {pwOpen && (
         <div className="confirm-overlay" role="presentation">
-          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label={t('Change password')}
+          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label={hasPassword ? t('Change password') : t('Set a password')}
                 onSubmit={savePassword} onClick={(e) => e.stopPropagation()}>
-            <h3 className="confirm-title">{t('Change your password')}</h3>
+            <h3 className="confirm-title">{hasPassword ? t('Change your password') : t('Set a password')}</h3>
             <p className="confirm-message">
-              {t('Confirm the password you use now, then choose a new one. At least 8 characters.')}
+              {!hasPassword
+                ? t('This account signs in with Google, so it has no password yet. Confirm it is you, then choose one. At least 8 characters.')
+                : proof.mode === 'password'
+                  ? t('Confirm the password you use now, then choose a new one. At least 8 characters.')
+                  : t('Confirm it is you, then choose a new password. At least 8 characters.')}
             </p>
-            <input
-              className="form-control"
-              type="password"
-              name="currentPassword"
-              value={pwCurrent}
-              autoComplete="current-password"
+            <OwnerProof
+              proof={proof}
+              onChange={(next) => { setProof(next); setPwError(''); }}
+              email={d.email}
+              hasPassword={hasPassword}
               placeholder={t('Current password')}
-              autoFocus
-              onChange={(e) => { setPwCurrent(e.target.value); setPwError(''); }}
-              style={{ marginTop: '0.9rem' }}
             />
             <input
               className="form-control"
@@ -791,9 +810,9 @@ export default function AccountPage() {
               <button type="button" className="btn btn-outline" onClick={closePassword}>
                 {t('Cancel')}
               </button>
-              <button type="submit" className="btn btn-primary" disabled={pwSaving || !pwCurrent || pwNew.length < 8 || !pwConfirm}>
+              <button type="submit" className="btn btn-primary" disabled={pwSaving || !proofReady(proof) || pwNew.length < 8 || !pwConfirm}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                {pwSaving ? t('Saving…') : t('Update password')}
+                {pwSaving ? t('Saving…') : hasPassword ? t('Update password') : t('Set password')}
               </button>
             </div>
           </form>
@@ -806,18 +825,16 @@ export default function AccountPage() {
                 onSubmit={deleteAccount} onClick={(e) => e.stopPropagation()}>
             <h3 className="confirm-title">{t('Delete your account?')}</h3>
             <p className="confirm-message">
-              {t('Everything goes - salah history, challenges, charity, posts. Confirm your password to prove it is you.')}
+              {proof.mode === 'password'
+                ? t('Everything goes - salah history, challenges, charity, posts. Confirm your password to prove it is you.')
+                : t('Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.')}
             </p>
-            <input
-              className="form-control"
-              type="password"
-              name="password"
-              value={password}
-              autoComplete="current-password"
+            <OwnerProof
+              proof={proof}
+              onChange={(next) => { setProof(next); setDeleteError(''); }}
+              email={d.email}
+              hasPassword={hasPassword}
               placeholder={t('Your password')}
-              autoFocus
-              onChange={(e) => { setPassword(e.target.value); setDeleteError(''); }}
-              style={{ marginTop: '0.9rem' }}
             />
             {deleteError && (
               <p className="confirm-message" role="alert" style={{ color: 'var(--color-danger)' }}>
@@ -826,7 +843,7 @@ export default function AccountPage() {
             )}
             <div className="confirm-actions">
               <button type="button" className="btn btn-outline" onClick={closeDelete}>{t('Cancel')}</button>
-              <button type="submit" className="btn btn-danger" disabled={deleting || !password}>
+              <button type="submit" className="btn btn-danger" disabled={deleting || !proofReady(proof)}>
                 <span className="material-symbols-rounded" aria-hidden="true">delete_forever</span>
                 {deleting ? t('Deleting…') : t('Delete forever')}
               </button>

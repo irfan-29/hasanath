@@ -1394,6 +1394,23 @@ window.HASANATH_I18N = {
     "Something went wrong": "ஏதோ தவறு நடந்தது",
     "Sunrise": "சூரிய உதயம்",
     "{h}h {m}m": "{h} மணி {m} நிமி",
-    "{h}h": "{h} மணி"
+    "{h}h": "{h} மணி",
+
+    // Confirming with an emailed code
+    "Ask for a code first.": "முதலில் ஒரு குறியீட்டைக் கேளுங்கள்.",
+    "That code has expired. Ask for a new one.": "அந்தக் குறியீடு காலாவதியாகிவிட்டது. புதிய ஒன்றைக் கேளுங்கள்.",
+    "Email me a code instead": "அதற்குப் பதிலாக எனக்குக் குறியீட்டை மின்னஞ்சலில் அனுப்பு",
+    "6-digit code": "6 இலக்கக் குறியீடு",
+    "Enter the code we emailed to {email}. It expires in 10 minutes.": "{email} முகவரிக்கு அனுப்பிய குறியீட்டை உள்ளிடுங்கள். அது 10 நிமிடங்களில் காலாவதியாகும்.",
+    "We will email a 6-digit code to {email}.": "{email} முகவரிக்கு 6 இலக்கக் குறியீட்டை மின்னஞ்சலில் அனுப்புவோம்.",
+    "Email me a code": "குறியீட்டை மின்னஞ்சலில் அனுப்பு",
+    "Use my password instead": "அதற்குப் பதிலாக என் கடவுச்சொல்லைப் பயன்படுத்து",
+    "You sign in with Google, so this account has no password. Set one if you also want to sign in with your email and a password.": "நீங்கள் Google மூலம் உள்நுழைகிறீர்கள், அதனால் இந்தக் கணக்கிற்குக் கடவுச்சொல் இல்லை. மின்னஞ்சல், கடவுச்சொல் கொண்டும் உள்நுழைய விரும்பினால் ஒன்றை அமைக்கலாம்.",
+    "Set a password": "கடவுச்சொல்லை அமை",
+    "{strong} becomes {strong2}. Links shared under the old name stop working. Confirm it is you to continue.": "{strong} என்பது {strong2} ஆக மாறும். பழைய பெயரில் பகிரப்பட்ட இணைப்புகள் இயங்காது. தொடர, இது நீங்கள்தான் என்பதை உறுதிப்படுத்துங்கள்.",
+    "This account signs in with Google, so it has no password yet. Confirm it is you, then choose one. At least 8 characters.": "இந்தக் கணக்கு Google மூலம் உள்நுழைகிறது, அதனால் இதற்கு இன்னும் கடவுச்சொல் இல்லை. இது நீங்கள்தான் என்பதை உறுதிப்படுத்தி, பிறகு ஒன்றைத் தேர்ந்தெடுங்கள். குறைந்தது 8 எழுத்துகள்.",
+    "Confirm it is you, then choose a new password. At least 8 characters.": "இது நீங்கள்தான் என்பதை உறுதிப்படுத்தி, பிறகு புதிய கடவுச்சொல்லைத் தேர்ந்தெடுங்கள். குறைந்தது 8 எழுத்துகள்.",
+    "Set password": "கடவுச்சொல்லை அமை",
+    "Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.": "அனைத்தும் நீங்கும் - தொழுகை வரலாறு, சவால்கள், தர்மம், பதிவுகள். தொடர, இது நீங்கள்தான் என்பதை உறுதிப்படுத்துங்கள்."
   }
 };

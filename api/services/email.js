@@ -152,6 +152,17 @@ function messageFor(code, purpose) {
         });
     }
 
+    if (purpose === "confirm") {
+        return compose({
+            subject: `${code} is your Hasanath confirmation code`,
+            heading: "Confirm it is you",
+            lines: ["Use this code to confirm a change to your Hasanath account:"],
+            code,
+            after: ["It expires in 10 minutes. Enter it in the app to continue."],
+            note: "The app asks for this before a username or password is changed, or an account is deleted. If you did not ask for it, do not share the code. Nothing changes without it."
+        });
+    }
+
     return compose({
         subject: `${code} is your Hasanath verification code`,
         heading: "Verify your email",
@@ -220,7 +231,7 @@ async function sendOtpEmail({ to, code, purpose }) {
 
     if (!isConfigured()) {
         if (devEchoEnabled()) {
-            console.warn(`email: no transport configured - DEV ONLY, ${purpose === "reset" ? "reset " : ""}code for ${to}: ${code}`);
+            console.warn(`email: no transport configured - DEV ONLY, ${purpose === "reset" ? "reset " : purpose === "confirm" ? "confirmation " : ""}code for ${to}: ${code}`);
             return { ok: true, reason: "dev-echo" };
         }
         const problem = warning() || "no transport configured";

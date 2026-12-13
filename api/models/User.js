@@ -225,6 +225,13 @@ const userSchema = new mongoose.Schema({
     // Set once, and only after Google has confirmed the address, so an account
     // can be reached by Google even if the address on the account changes.
     googleId: { type: String, unique: true, sparse: true },
+    // True for an account made with "Continue with Google" until its owner
+    // chooses a password. Such an account does have a password record (a random
+    // value nobody is told, see accountForGoogle), so this is what tells the
+    // account page to say "Set a password" and to confirm changes with an
+    // emailed code instead of asking for a password that was never known.
+    // Absent on every other account, and on Google accounts made before it.
+    passwordless: { type: Boolean },
     // Portal administrator. ADMIN_EMAILS addresses are always admins; this
     // column is how an existing admin hands the same access to another account
     // without a redeploy. Revoking it takes effect on the target's next request

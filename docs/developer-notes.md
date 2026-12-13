@@ -139,11 +139,23 @@ What is in place, and what each part is for.
 | Suspension | Admin > Users. Signs the account out, blocks sign-in, hides its posts. Reversible | `PATCH /api/admin/users/:id` |
 | Google sign-in | The ID token is verified on the server: signature, issuer, audience, expiry, and a verified email. An account is only linked to Google after that check | `api/services/googleAuth.js` |
 | Sign-in redirect | After signing in, only a path inside the site is followed | `safeReturnPath()` in `AuthPage.jsx` |
+| Proving it is you | Changing the username or the password, and deleting the account, ask for the password or for a 6-digit code mailed to the account's own address. The code is kept as a hash in the session that asked for it, and is good for 10 minutes, 5 tries and one change | `api/services/ownerProof.js`, `POST /api/account/confirm-code` |
 
 The two general ceilings are kept in the server's memory, not the database,
 so they cost nothing per request. Each running server keeps its own count, so
 the real ceiling is somewhat higher when several are running. That is
 acceptable: their job is to stop floods, not to meter people.
+
+**Accounts made with Google have no password.** "Continue with Google" gives
+a new account a random password nobody is told, and marks it `passwordless`.
+The account page then says "Set a password" instead of "Change password", and
+its three dialogs (username, password, delete) confirm with the emailed code.
+Choosing a password, there or through "Forgot password?", removes the mark.
+Google accounts made before this mark existed look like ordinary ones: their
+dialogs ask for a password and offer "Email me a code instead", which is the
+way through for them and for anyone who has forgotten a password. Never make
+the password the only proof again, or these accounts cannot be deleted, which
+Google Play requires every app to allow.
 
 **Check once after deploying:** sign in as an admin and open
 `/api/admin/request-info` from two different networks (for example home
