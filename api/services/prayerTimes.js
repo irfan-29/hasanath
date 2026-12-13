@@ -165,6 +165,14 @@ function clockMinutesInTimeZone(timeZone, date = new Date()) {
     return null;
 }
 
+// "05:12" as minutes since midnight. Aladhan appends the zone in some
+// responses ("05:12 (IST)"), so only the leading clock is read. Null when the
+// value is missing or unreadable.
+function minuteOf(value) {
+    const match = /^(\d{1,2}):(\d{2})/.exec(String(value || "").trim());
+    return match ? (Number(match[1]) % 24) * 60 + Number(match[2]) : null;
+}
+
 function isIsoDay(value) {
     return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 }
@@ -319,33 +327,62 @@ async function fetchTimings({
     }
 
     const zone = (data.meta && data.meta.timezone) || timezone || "";
-    // The prayer whose window holds this place's clock right now. Sunrise only
-    // closes Fajr; it is a boundary, not a prayer. Another day has no "now",
-    // and before Fajr none of today's windows has opened yet.
+
+    // The clock at the place these times belong to, and only while that place
+    // is still on `day`: another day has no "now" to compare with.
+    const sameDay = Boolean(zone) && dateKeyInTimeZone(zone) === day;
+    const now = sameDay ? clockMinutesInTimeZone(zone) : null;
+
+    // When each fard prayer begins, as minutes since midnight. Sunrise is kept
+    // apart: it only closes Fajr, it is a boundary rather than a prayer.
+    const starts = {
+        fajr: minuteOf(timings.Fajr),
+        dhuhr: minuteOf(timings.Dhuhr),
+        asr: minuteOf(timings.Asr),
+        maghrib: minuteOf(timings.Maghrib),
+        isha: minuteOf(timings.Isha)
+    };
+
+    // The prayer whose window holds this place's clock right now. Another day
+    // has no "now", and before Fajr none of today's windows has opened yet.
     const activePrayer = (() => {
-        if (!zone || dateKeyInTimeZone(zone) !== day) return null;
-        const now = clockMinutesInTimeZone(zone);
         if (now === null) return null;
-        const minuteOf = (value) => {
-            const match = /^(\d{1,2}):(\d{2})/.exec(String(value || "").trim());
-            return match ? (Number(match[1]) % 24) * 60 + Number(match[2]) : null;
-        };
         const windows = [
-            [timings.Fajr, timings.Sunrise],
-            [timings.Dhuhr, timings.Asr],
-            [timings.Asr, timings.Maghrib],
-            [timings.Maghrib, timings.Isha],
-            [timings.Isha, null]
+            [starts.fajr, minuteOf(timings.Sunrise)],
+            [starts.dhuhr, starts.asr],
+            [starts.asr, starts.maghrib],
+            [starts.maghrib, starts.isha],
+            [starts.isha, 24 * 60]
         ];
         const ids = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
         for (let i = 0; i < windows.length; i += 1) {
-            const [start, end] = windows[i];
-            const from = minuteOf(start);
-            const to = end ? minuteOf(end) : 24 * 60;
+            const [from, to] = windows[i];
             if (from === null || to === null) continue;
             if (now >= from && now < to) return ids[i];
         }
         return null;
+    })();
+
+    // Which of today's fard prayers have begun at that place. Null when the day
+    // is not the place's today, or its clock is unknown, so a caller treats it
+    // as "not known" rather than "not started".
+    const started = now === null
+        ? null
+        : Object.fromEntries(
+            Object.entries(starts)
+                .filter(([, minute]) => minute !== null)
+                .map(([id, minute]) => [id, now >= minute])
+        );
+
+    // How long until the page's picture can next change: the next fard start,
+    // or sunrise closing Fajr. The tracker waits this long before asking again,
+    // so a row unlocks and the highlight moves on their own time, in one
+    // request rather than a poll. Null once Isha has begun.
+    const nextChangeInMinutes = (() => {
+        if (now === null) return null;
+        const boundaries = [minuteOf(timings.Sunrise), ...Object.values(starts)]
+            .filter((minute) => minute !== null && minute > now);
+        return boundaries.length ? Math.min(...boundaries) - now : null;
     })();
 
     return {
@@ -373,11 +410,46 @@ async function fetchTimings({
         // Lower-case prayer id ("fajr" ... "isha"), or null when no window is
         // open at this place right now. Each surface labels it in its own words.
         activePrayer,
+        // { fajr: true, dhuhr: false, ... } for the day being shown, or null when
+        // that day is not the place's today. The tracker uses it to keep a
+        // prayer's control closed until its time.
+        started,
+        // Minutes until the highlight or a row's lock can change (the next fard
+        // start, or sunrise), or null once Isha has begun.
+        nextChangeInMinutes,
         methodName: (data.meta && data.meta.method && data.meta.method.name) || "",
         methodId: methodId(method),
         school: schoolId(school),
         timeFormat: format
     };
+}
+
+// ---- The tracker's timing rule --------------------------------------------
+//
+// A fard prayer may only be logged once its window has opened at the place the
+// account saved. The answer comes from the same times the timings page shows,
+// so the two surfaces cannot disagree. Null means "cannot tell" - no saved
+// place, the times service unreachable, or a day that is not the place's today
+// - and the caller must then allow the log rather than refuse it on a guess.
+async function fardStartState(settings, dateKey) {
+    try {
+        const location = await resolveLocation(settings);
+        if (!location) return null;
+        const details = await fetchTimings({
+            latitude: location.latitude,
+            longitude: location.longitude,
+            method: methodId(settings.calculationMethod),
+            school: schoolId(settings.asrSchool),
+            dateKey,
+            timezone: location.timezone,
+            timeFormat: timeFormatId(settings.timeFormat),
+            hijriAdjustment: settings.hijriAdjustment
+        });
+        return details ? details.started : null;
+    } catch (err) {
+        console.error("prayerTimes: start state -", err.message);
+        return null;
+    }
 }
 
 module.exports = {
@@ -402,5 +474,6 @@ module.exports = {
     hijriForDay,
     searchLocations,
     resolveLocation,
-    fetchTimings
+    fetchTimings,
+    fardStartState
 };

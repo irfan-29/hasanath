@@ -1553,6 +1553,17 @@ const privateData = require("./routes/privateData.js");
 const privateDataDeps = {
     requireLogin, userData, limits, salahModel, statsService, challengeDays,
     notifyStreakUpdate,
+    // Whether one of today's fard prayers has begun at the saved place, for the
+    // salah log. Answered from the same times /api/salah-timings shows, so the
+    // tracker and the route cannot disagree about when a prayer opens.
+    async salahStarted(req, date, name) {
+        const key = salahModel.fardKey(name);
+        // A custom salah (Tahajjud, Witr) has no timetable we can trust, and an
+        // older day is a record rather than a clock.
+        if (!key || date !== req.today) return null;
+        const started = await prayerTimes.fardStartState(await userData.getSettings(req), date);
+        return started && started[key] === false ? false : null;
+    },
     // Event-driven: this request is the trigger, so no scheduler is
     // involved. Restored verbatim from the EJS /salah route - the API port
     // dropped it, so the Salah Tracker module was savable from the settings

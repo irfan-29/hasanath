@@ -9969,6 +9969,25 @@ input[type="datetime-local"] { color-scheme: light; }
     var(--color-surface);
 }
 
+/* A fard prayer whose time has not come yet. It keeps its place and its name,
+   but the control is replaced by when it opens, so there is nothing to press. */
+.salah-status.is-waiting {
+  border-style: dashed;
+}
+
+.salah-status.is-waiting .salah-status-name,
+.salah-status.is-waiting .salah-status-icon {
+  color: var(--color-text-muted);
+}
+
+.salah-status-start {
+  padding: 0.45rem 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .salah-status.is-jamah .salah-status-icon,
 .salah-status.is-ontime .salah-status-icon {
   background: rgb(var(--accent-rgb) / 0.12);

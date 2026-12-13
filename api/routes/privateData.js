@@ -18,6 +18,10 @@ function register(app, deps) {
         requireLogin, userData, limits, salahModel, statsService, challengeDays,
         notifyStreakUpdate, afterSalahLogged
     } = deps;
+    // The server answers whether a fard prayer has begun from the saved place's
+    // times. The phone's copy has no timetable of its own, so it leaves this out
+    // and the row stays open there.
+    const salahStarted = typeof deps.salahStarted === "function" ? deps.salahStarted : null;
 
     // ---- Challenges ----
 
@@ -467,6 +471,14 @@ function register(app, deps) {
             if (date > req.today) return res.status(400).json({ error: "future-date" });
             if (!req.body.name || !req.body.value) {
                 return res.status(400).json({ error: "bad-request" });
+            }
+            // A fard prayer cannot be filed before its time has begun where the
+            // reader is. `salahStarted` answers false only when it knows the
+            // window is still closed; a missing place or an unreachable times
+            // service leaves the log open, so nothing outside can lock someone
+            // out of recording a prayer they kept.
+            if (salahStarted && (await salahStarted(req, date, String(req.body.name))) === false) {
+                return res.status(400).json({ error: "not-started" });
             }
             await userData.recordSalah(req, {
                 date,

@@ -44,6 +44,29 @@ const PRAYER_LABELS = {
   Isha: 'Isha',
 };
 
+// Where each fard prayer's opening time appears in the timings payload. The
+// tracker stores "Zuhur" while the timings page says "Dhuhr", or "Jummah" on a
+// Friday, so both names are looked up.
+const OPENING_TYPES = {
+  fajr: ['Fajr'],
+  dhuhr: ['Jummah', 'Dhuhr'],
+  asr: ['Asr'],
+  maghrib: ['Maghrib'],
+  isha: ['Isha'],
+};
+
+// Opening times in the reader's chosen clock ("5:12 PM" or "17:12"), taken
+// ready-made from the timings payload so both pages show the same time.
+function openingTimes(details) {
+  const byType = new Map((details.prayerTimes || []).map((row) => [row.timeType, row.time]));
+  const out = {};
+  Object.entries(OPENING_TYPES).forEach(([key, types]) => {
+    const found = types.map((type) => byType.get(type)).find(Boolean);
+    if (found) out[key] = found;
+  });
+  return out;
+}
+
 // Friday's midday prayer is Jumu'ah. The stored name stays "Zuhur" so history
 // and counts are unaffected; only the label shown to the reader changes.
 function prayerLabel(prayer, dateKey) {
@@ -140,9 +163,11 @@ export default function SalahPage() {
   });
   const [savingName, setSavingName] = useState('');
   const [error, setError] = useState('');
-  // The prayer whose window is open now at the saved place. Only today has
-  // one; a past day is a record, not a clock.
-  const [activePrayer, setActivePrayer] = useState('');
+  // Today's prayer times, from the source the timings page uses: which window
+  // is open now (the highlight), which fard prayers have begun at the saved
+  // place, and when the next one opens. Null until they arrive, and for any day
+  // that is not today - a past day is a record, not a clock.
+  const [clock, setClock] = useState(null);
 
   const load = useCallback(async (forDate) => {
     setHistory((h) => ({ ...h, loading: true }));
@@ -163,27 +188,52 @@ export default function SalahPage() {
 
   useEffect(() => { load(findDate); }, [findDate, load]);
 
-  // The active prayer comes from the same times the timings page shows, so the
-  // two surfaces cannot disagree. A marker is trusted only for the day its
-  // times were calculated for: close to midnight the saved place and the
-  // browser can be on different days.
+  // The active prayer and the opening times come from the same times the
+  // timings page shows, so the two surfaces cannot disagree. A marker is
+  // trusted only for the day its times were calculated for: close to midnight
+  // the saved place and the browser can be on different days.
   useEffect(() => {
     if (!isLoggedIn || findDate !== todayKey) {
-      setActivePrayer('');
+      setClock(null);
       return undefined;
     }
     let cancelled = false;
-    http.get('/salah-timings')
-      .then((payload) => {
+    let timer;
+    const read = async () => {
+      try {
+        const payload = await http.get('/salah-timings');
         if (cancelled) return;
         const details = payload && payload.details;
-        setActivePrayer(details && details.dateKey === findDate ? (details.activePrayer || '') : '');
-      })
-      .catch(() => {
-        if (!cancelled) setActivePrayer('');
-      });
-    return () => { cancelled = true; };
+        if (!details || details.dateKey !== findDate) {
+          setClock(null);
+          return;
+        }
+        setClock({
+          dateKey: details.dateKey,
+          activePrayer: details.activePrayer || '',
+          started: details.started || null,
+          opens: openingTimes(details),
+        });
+        // Ask again when the next prayer opens, so its row unlocks on its own
+        // time and the highlight moves on. Nothing polls between prayers.
+        const wait = Number(details.nextChangeInMinutes);
+        if (details.started && Number.isFinite(wait) && wait >= 0) {
+          timer = window.setTimeout(read, (wait + 1) * 60000);
+        }
+      } catch (err) {
+        // Times are a courtesy: if they cannot be read, no row is closed.
+        if (!cancelled) setClock(null);
+      }
+    };
+    read();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [isLoggedIn, findDate, todayKey]);
+
+  const activePrayer = clock && clock.dateKey === findDate ? clock.activePrayer : '';
+  const started = clock && clock.dateKey === findDate ? clock.started : null;
 
   const prayers = history.prayers.length ? history.prayers : FALLBACK_PRAYERS;
   const options = history.options.length ? history.options : FALLBACK_OPTIONS;
@@ -225,9 +275,11 @@ export default function SalahPage() {
       const code = err?.body?.error;
       setError(code === 'future-date'
         ? 'A prayer cannot be logged for a future day.'
-        : code === 'unknown-value' || code === 'unknown-prayer'
-          ? 'That prayer or status is no longer available. Reload the page.'
-          : 'Could not save that change.');
+        : code === 'not-started'
+          ? `${prayerLabel(prayer, findDate)} has not started yet.`
+          : code === 'unknown-value' || code === 'unknown-prayer'
+            ? 'That prayer or status is no longer available. Reload the page.'
+            : 'Could not save that change.');
     } finally {
       setSavingName('');
     }
@@ -341,23 +393,43 @@ export default function SalahPage() {
               {prayers.map((prayer) => {
                 const status = statusByName.get(prayer.name) || '';
                 const meta = statusMeta(optionByValue.get(status));
-                const isNow = activePrayer === PRAYER_KEYS[prayer.name];
+                const key = PRAYER_KEYS[prayer.name];
+                const isNow = Boolean(key) && activePrayer === key;
+                // A fard prayer waits for its own time. A custom salah has no
+                // timetable we can trust, and a value already recorded keeps
+                // its control so it can still be seen and corrected.
+                const waiting = Boolean(key) && started !== null
+                  && started[key] === false && !status;
                 return (
-                  <div className={`salah-status is-${meta.key}${isNow ? ' is-now' : ''}`} key={prayer.name}>
+                  <div
+                    className={`salah-status is-${meta.key}${isNow ? ' is-now' : ''}${waiting ? ' is-waiting' : ''}`}
+                    key={prayer.name}
+                  >
                     <span className="salah-status-icon material-symbols-rounded" aria-hidden="true">{meta.icon}</span>
-                    <span className="salah-status-name">{prayerLabel(prayer.name, findDate)}</span>
-                    {/* The value is the control: picking a status writes it
-                        immediately, and "Not logged" clears the slot. */}
-                    <FormSelect
-                      id={`salah-status-${prayer.name}`}
-                      className="salah-status-select"
-                      ariaLabel={`${prayerLabel(prayer.name, findDate)} status`}
-                      value={status}
-                      options={[{ value: '', label: 'Not logged' }, ...options.map((option) => ({ value: option.value, label: option.label }))]}
-                      onChange={(nextValue) => updateStatus(prayer.name, nextValue)}
-                      disabled={Boolean(savingName) || history.loading}
-                      compact
-                    />
+                    <span className="salah-status-name">
+                      {prayerLabel(prayer.name, findDate)}
+                      {isNow && <span className="sr-only"> (now)</span>}
+                    </span>
+                    {waiting ? (
+                      /* Nothing to press until the prayer's time. The row still
+                         shows where it sits, and says when it opens. */
+                      <span className="salah-status-start">
+                        {clock && clock.opens[key] ? `Starts ${clock.opens[key]}` : 'Not started'}
+                      </span>
+                    ) : (
+                      /* The value is the control: picking a status writes it
+                         immediately, and "Not logged" clears the slot. */
+                      <FormSelect
+                        id={`salah-status-${prayer.name}`}
+                        className="salah-status-select"
+                        ariaLabel={`${prayerLabel(prayer.name, findDate)} status`}
+                        value={status}
+                        options={[{ value: '', label: 'Not logged' }, ...options.map((option) => ({ value: option.value, label: option.label }))]}
+                        onChange={(nextValue) => updateStatus(prayer.name, nextValue)}
+                        disabled={Boolean(savingName) || history.loading}
+                        compact
+                      />
+                    )}
                   </div>
                 );
               })}

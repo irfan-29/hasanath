@@ -23,6 +23,25 @@
 
 const CORE_PRAYERS = ["Fajr", "Zuhur", "Asar", "Magrib", "Isha"];
 
+// The prayer-times service names the same five prayers Fajr, Dhuhr, Asr,
+// Maghrib, Isha, in lower case. The tracker stores its own spellings, so this
+// is the one place the two vocabularies meet.
+const FARD_KEYS = {
+    Fajr: "fajr",
+    Zuhur: "dhuhr",
+    Asar: "asr",
+    Magrib: "maghrib",
+    Isha: "isha"
+};
+
+// The prayer-times id for a stored fard name, or null for a custom salah. Used
+// to look up when the prayer begins; a custom salah has no timetable.
+function fardKey(name) {
+    const wanted = String(name || "").trim().toLowerCase();
+    const match = CORE_PRAYERS.find((prayer) => prayer.toLowerCase() === wanted);
+    return match ? FARD_KEYS[match] : null;
+}
+
 // value and label are the same on purpose: the log stores exactly what the
 // page shows, so a day logged years ago reads the same as one logged today.
 const LOCKED_OPTIONS = [
@@ -293,10 +312,12 @@ function normaliseOrder(input, current) {
 
 module.exports = {
     CORE_PRAYERS,
+    FARD_KEYS,
     LOCKED_OPTIONS,
     DEFAULT_CUSTOM_OPTIONS,
     MAX_NAME_LENGTH,
     SalahInputError,
+    fardKey,
     orderedPrayerNames,
     prayerList,
     prayerNames,
