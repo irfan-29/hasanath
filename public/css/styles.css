@@ -19816,3 +19816,28 @@ html[lang="ta"][data-app-font="roboto"]  { --font-sans: 'Roboto', 'Mukta Malar',
 html[lang="ta"][data-app-font="poppins"] { --font-sans: 'Poppins', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
 html[lang="ta"][data-app-font="nunito"]  { --font-sans: 'Nunito', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
 html[lang="ta"][data-app-font="lora"]    { --font-sans: 'Lora', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', Georgia, serif; }
+
+/* Urdu. Noto Naskh Arabic, the face already chosen for Urdu duas above (and
+   already loaded): compact enough for menus and tab labels, where Nastaliq's
+   tall, sloping lines would be clipped. It follows the reader's chosen font,
+   which still draws numbers and Latin names. */
+html[lang="ur"] { --font-sans: 'Plus Jakarta Sans', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif; }
+html[lang="ur"][data-app-font="inter"]   { --font-sans: 'Inter', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif; }
+html[lang="ur"][data-app-font="roboto"]  { --font-sans: 'Roboto', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif; }
+html[lang="ur"][data-app-font="poppins"] { --font-sans: 'Poppins', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif; }
+html[lang="ur"][data-app-font="nunito"]  { --font-sans: 'Nunito', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif; }
+html[lang="ur"][data-app-font="lora"]    { --font-sans: 'Lora', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', Georgia, serif; }
+
+/* ---- Right to left ----
+   Urdu. The page carries dir="rtl", and most of the layout follows by itself:
+   rows, grids and text alignment all start from the right. What does not
+   follow on its own is collected here, one screen at a time, as rules that
+   only apply under [dir="rtl"], so nothing here can change the app for a
+   left-to-right reader. Arrows and chevrons are turned in the markup
+   (dirIcon in frontend/src/i18n). */
+
+/* Figures such as "/ 6" are not sentences: keep them in the order written. */
+html[dir="rtl"] .salah-ring-label span {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

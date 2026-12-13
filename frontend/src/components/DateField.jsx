@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dropdownBottomBound } from '../utils/dropdownPlacement';
-import { t, locale } from '../i18n';
+import { t, locale, dirIcon } from '../i18n';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const pad = (value) => String(value).padStart(2, '0');
@@ -279,12 +279,12 @@ export default function DateField({
             <div className="app-date-head">
               <button type="button" className="app-date-nav" aria-label={t('Previous month')}
                       onClick={() => moveMonth(-1)}>
-                <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_left')}</span>
               </button>
               <strong>{monthLabel(view.year, view.month)}</strong>
               <button type="button" className="app-date-nav" aria-label={t('Next month')}
                       onClick={() => moveMonth(1)}>
-                <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
               </button>
             </div>
 

@@ -11,10 +11,10 @@ export const SETTINGS_SECTIONS = [
     hint: t('Theme, accent colour, text size and fonts.'),
   },
   {
-    // Named in both languages on purpose: someone who cannot read the current
+    // Named in every language on purpose: someone who cannot read the current
     // one has to be able to find this row.
     id: 'language',
-    label: 'Language · மொழி',
+    label: 'Language · மொழி · زبان',
     icon: 'chat_bubble',
     hint: t('Choose the language of the app.'),
   },
@@ -58,6 +58,6 @@ export const SETTINGS_SECTIONS = [
   },
 ];
 
-// Tamil is still being translated, so the Language row is not listed yet. The
+// Tamil and Urdu are still being translated, so the Language row is not listed yet. The
 // page itself works: /settings/language. Set this to true to list it.
 export const LANGUAGE_LISTED = false;

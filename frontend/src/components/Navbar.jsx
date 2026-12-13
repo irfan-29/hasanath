@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
 import Avatar from './Avatar';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // Emits the same markup and class names as views/navbar.ejs, so the shared
 // stylesheet applies unchanged. The first React version defined a parallel set
@@ -360,7 +360,7 @@ export default function Navbar({ session }) {
         {/* The arrow points the way the rail will move: right to open it,
             left to close it. */}
         <span className="material-symbols-rounded" aria-hidden="true">
-          {sidebarCollapsed ? 'chevron_right' : 'chevron_left'}
+          {dirIcon(sidebarCollapsed ? 'chevron_right' : 'chevron_left')}
         </span>
       </button>
     </aside>

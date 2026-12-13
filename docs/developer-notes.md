@@ -317,8 +317,8 @@ Full steps are in `docs/android-releases.md`. The essentials:
 ### App languages
 
 English is the default and is written in the code, where it has always
-been. Tamil is being added; Urdu is planned after it (it needs a
-right-to-left layout as well as words).
+been. Tamil and Urdu are being added (`public/i18n/ta.js`, `ur.js`); Urdu is
+also laid out right to left.
 
 - **Every piece of text a reader sees goes through `t()`**
   (`frontend/src/i18n/index.js`):
@@ -349,14 +349,28 @@ right-to-left layout as well as words).
 - **Dates** use `locale('en-GB')` and the like: in English the caller's own
   form, otherwise the language's (`ta-IN`). `dayLabel(key, english)` does the
   same for a day the server has already written out in English.
-- **Fonts.** None of the app fonts has Tamil letters. `html[lang="ta"]` adds
-  Mukta Malar after the reader's chosen font (end of `public/css/styles.css`).
+- **Fonts.** None of the app fonts has Tamil or Urdu letters.
+  `html[lang="ta"]` adds Mukta Malar after the reader's chosen font, and
+  `html[lang="ur"]` adds Noto Naskh Arabic, the face already used for Urdu
+  duas (end of `public/css/styles.css`).
+- **Right to left.** `i18n/index.js` marks the page with the language that
+  actually loaded (`lang`, and `dir="rtl"` for Urdu), never the one merely
+  asked for: an English app laid out right to left would be unreadable.
+  Most of the layout follows `dir` by itself. What does not is fixed with
+  rules under `html[dir="rtl"]` in the "Right to left" section at the end of
+  `styles.css`, which cannot affect a left-to-right reader. **Arrows and
+  chevrons** that mean a direction of travel are written
+  `{dirIcon('arrow_back')}`, which returns the mirrored icon in Urdu. Still
+  to do for Urdu: screens checked one by one, and `dir="auto"` on text that
+  is content rather than interface (a Qur'an translation, a post, a name),
+  so English content inside an Urdu screen keeps its own direction.
 - **Not translated on purpose:** the name "Hasanath" and its tagline
   "Pray · Track · Grow" (the brand), the landing page, the legal pages, the
   admin screens, and the descriptions meant for search engines.
 - **Settings > Language** exists at `/settings/language` but is not listed in
-  Settings until Tamil is complete: `LANGUAGE_LISTED` in
-  `frontend/src/services/settingsSections.js`.
+  Settings until the translations are complete: `LANGUAGE_LISTED` in
+  `frontend/src/services/settingsSections.js`. The landing page says "Tamil
+  and Urdu coming soon" until then.
 - Still in English whatever the language: text the **server** writes
   (Telegram and in-app notification messages, some error messages) and the
   Android app's own notifications.

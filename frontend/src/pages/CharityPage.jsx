@@ -8,7 +8,7 @@ import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey } from '../utils/date';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // Amounts are currency-neutral on purpose: a user tells us "what a target
 // means", not which bank it clears in. 1 decimal is enough for reports without
@@ -346,7 +346,7 @@ function MoveDonationsPanel({ charity, targets, target, onChange, onSave, onCanc
       </div>
       <div className="new-task charity-editor-actions">
         <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving || !target}>
-          <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+          <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
           {saving ? t('Moving…') : t('Move donations')}
         </button>
         <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving}>
@@ -533,7 +533,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                     onMoveOpen(charity);
                   }}
                 >
-                  <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                  <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
                   {t('Move donations')}
                 </button>
               )}

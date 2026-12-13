@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // navigator.clipboard needs a secure context. The fallback matters on a plain
 // http:// dev host, where the share button would otherwise do nothing.
@@ -190,7 +190,7 @@ export default function HadithBookPage() {
       aria-disabled={targetPage ? undefined : true}
     >
       <span className="surah-pager-direction">
-        <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
         <span className="surah-pager-label">{t('Previous page')}</span>
       </span>
       <strong className="surah-pager-name">
@@ -210,7 +210,7 @@ export default function HadithBookPage() {
     >
       <span className="surah-pager-direction">
         <span className="surah-pager-label">{t('Next page')}</span>
-        <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+        <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
       </span>
       <strong className="surah-pager-name">
         <span className="surah-pager-no">{targetPage ? String(targetPage) : '—'}</span>
@@ -222,7 +222,7 @@ export default function HadithBookPage() {
   return (
     <>
       <Link to="/hadith" className="reader-back">
-        <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
         {t('Hadith')}
       </Link>
 
@@ -246,7 +246,7 @@ export default function HadithBookPage() {
             onChange={(e) => setJumpNo(e.target.value)}
           />
           <button type="submit" className="btn btn-primary btn-sm">
-            <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
             {t('Go')}
           </button>
         </div>

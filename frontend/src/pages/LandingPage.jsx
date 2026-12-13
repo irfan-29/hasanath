@@ -1099,6 +1099,13 @@ export default function LandingPage() {
                   <span className="material-symbols-rounded" aria-hidden="true">lock</span>
                   Your data stays yours
                 </span>
+                {/* Say "coming soon" until Settings > Language is listed
+                    (LANGUAGE_LISTED in services/settingsSections.js); then
+                    this can read "In English, Tamil and Urdu". */}
+                <span className="landing-trust-item">
+                  <span className="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
+                  Tamil and Urdu coming soon
+                </span>
               </div>
             </div>
 

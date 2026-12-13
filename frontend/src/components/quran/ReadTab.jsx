@@ -6,7 +6,7 @@ import { useToast } from '../ToastProvider';
 import FormSelect from '../FormSelect';
 import { copyText } from '../../utils/clipboard';
 import { localDateKey } from '../../utils/date';
-import { t } from '../../i18n';
+import { t, dirIcon } from '../../i18n';
 
 // A reading challenge's window uses the same presets as the Challenges page,
 // plus the open-ended option the server already supports.
@@ -199,7 +199,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                   title={t('Back to Ayah of the Day')}
                   aria-label={t('Back to Ayah of the Day')}
                 >
-                  <span className="material-symbols-rounded">arrow_back</span>
+                  <span className="material-symbols-rounded">{dirIcon('arrow_back')}</span>
                 </button>
               )}
               <button

@@ -7,7 +7,7 @@ import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey, shiftDateKey } from '../utils/date';
-import { t, dayLabel } from '../i18n';
+import { t, dayLabel, dirIcon } from '../i18n';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 
@@ -353,7 +353,7 @@ export default function SalahPage() {
                   aria-label={t('Previous day')}
                   onClick={() => setFindDate(shiftDateKey(findDate, -1))}
                 >
-                  <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                  <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_left')}</span>
                 </button>
                 <DateField
                   id="selected-day"
@@ -371,7 +371,7 @@ export default function SalahPage() {
                   disabled={findDate >= todayKey}
                   onClick={() => setFindDate(shiftDateKey(findDate, 1))}
                 >
-                  <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                  <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
                 </button>
               </div>
             </div>

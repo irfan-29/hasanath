@@ -2,7 +2,7 @@
 // `npm run i18n` (scripts/check-i18n.js) for what is still missing.
 //
 // The key is the English text exactly as it appears in the code; the value is
-// the Tamil. Keep every {placeholder} as it is. A missing or empty entry shows
+// the translation. Keep every {placeholder} as it is. A missing or empty entry shows
 // in English.
 window.HASANATH_I18N = {
   lang: "ta",

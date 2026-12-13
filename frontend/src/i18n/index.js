@@ -26,9 +26,14 @@ import { Fragment, createElement } from 'react';
 export const LANGUAGE_STORAGE_KEY = 'hasanath-lang';
 
 // `name` is the language in its own words, which is how a reader finds theirs.
+// `dir` is the direction the language is written in; Urdu runs right to left,
+// and the whole layout follows it (see "Right to left" in styles.css).
 export const LANGUAGES = [
-  { code: 'en', name: 'English', english: 'English', locale: 'en-IN' },
-  { code: 'ta', name: 'தமிழ்', english: 'Tamil', locale: 'ta-IN' },
+  { code: 'en', name: 'English', english: 'English', locale: 'en-IN', dir: 'ltr' },
+  { code: 'ta', name: 'தமிழ்', english: 'Tamil', locale: 'ta-IN', dir: 'ltr' },
+  // 'ur' rather than 'ur-IN': the same month and day names, with the digits
+  // the rest of the app uses (ur-IN would write ۱۲۳).
+  { code: 'ur', name: 'اردو', english: 'Urdu', locale: 'ur', dir: 'rtl' },
 ];
 
 const loaded = typeof window !== 'undefined' && window.HASANATH_I18N
@@ -38,6 +43,19 @@ const current = strings && LANGUAGES.some((entry) => entry.code === loaded.lang)
 
 export function language() {
   return current;
+}
+
+export function direction() {
+  return (LANGUAGES.find((entry) => entry.code === current) || LANGUAGES[0]).dir;
+}
+
+// The page is marked with the language that actually loaded, not the one that
+// was asked for: if the Urdu file could not be fetched the app is in English,
+// and an English app laid out right to left would be unreadable.
+if (typeof document !== 'undefined') {
+  document.documentElement.setAttribute('lang', current);
+  if (direction() === 'rtl') document.documentElement.setAttribute('dir', 'rtl');
+  else document.documentElement.removeAttribute('dir');
 }
 
 // For dates: Intl knows Tamil month and day names. In English each caller
@@ -130,6 +148,20 @@ export function tx(text, parts) {
   return createElement(Fragment, null, ...out.map((part, index) => (
     typeof part === 'string' ? part : createElement(Fragment, { key: index }, part)
   )));
+}
+
+// The name of an arrow or chevron icon, pointing the way the language reads:
+// "back" points right in a right-to-left language, and "next" points left.
+// Only for icons that mean a direction of travel; a play button or a chart
+// line keeps its shape.
+const OPPOSITE = {
+  arrow_back: 'arrow_forward',
+  arrow_forward: 'arrow_back',
+  chevron_left: 'chevron_right',
+  chevron_right: 'chevron_left',
+};
+export function dirIcon(name) {
+  return direction() === 'rtl' && OPPOSITE[name] ? OPPOSITE[name] : name;
 }
 
 // Marks text for the checker without translating it here: for a label that is

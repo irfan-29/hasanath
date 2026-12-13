@@ -7,7 +7,7 @@ import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
 import SkyArc from '../components/SkyArc';
 import { shiftDateKey } from '../utils/date';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // Aladhan names Friday's midday prayer "Jummah"; both are Dhuhr when asking
 // which prayer's window is open now. Sunrise is shown but is never active.
@@ -152,7 +152,7 @@ export default function SalahTimingsPage() {
                 disabled={!dateKey}
                 onClick={() => stepDate(-1)}
               >
-                <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+                <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_left')}</span>
               </button>
               <DateField
                 id="timings-date"
@@ -169,7 +169,7 @@ export default function SalahTimingsPage() {
                 disabled={!dateKey}
                 onClick={() => stepDate(1)}
               >
-                <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+                <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
               </button>
             </div>
             {details && <p>{details.hijriDate}</p>}

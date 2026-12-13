@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // The Hadith module's front door: a Collections tab with every book on one
 // grid, plus a Bookmarks tab listing what was saved while reading. Class names
@@ -72,7 +72,7 @@ export default function HadithPage() {
                   <p className="surah-translation">{c.translator}</p>
                   <p className="surah-meta">{c.languages.map((l) => l.label).join(' · ')}</p>
                 </div>
-                <span className="material-symbols-rounded surah-card-arrow">chevron_right</span>
+                <span className="material-symbols-rounded surah-card-arrow">{dirIcon('chevron_right')}</span>
               </Link>
             ))}
           </div>

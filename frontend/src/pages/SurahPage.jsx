@@ -6,7 +6,7 @@ import { useFavourites } from '../hooks/useFavourites';
 import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // The reader has two presentations of the same surah: the long list and one
 // ayah at a time with previous/next. Single ayah is the default and the first
@@ -497,7 +497,7 @@ export default function SurahPage() {
   return (
     <>
       <Link to="/quran" className="reader-back">
-        <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
         {t('Quran')}
       </Link>
 
@@ -505,7 +505,7 @@ export default function SurahPage() {
         <div className="surah-sticky-bar">
           <div className="surah-sticky-inner">
             <Link to="/quran" className="surah-sticky-back" aria-label={t('Back to the surah list')}>
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
             </Link>
             <p className="surah-sticky-title">
               <span className="surah-sticky-no">{data.surahNo}.</span> {data.surahName}
@@ -591,7 +591,7 @@ export default function SurahPage() {
             className="btn btn-primary btn-sm"
             onClick={() => goToAyah(view === 'single' ? jumpAyah : selectedAyah, { scroll: view === 'list' })}
           >
-            <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
             {t('Go')}
           </button>
         </div>
@@ -655,7 +655,7 @@ export default function SurahPage() {
               disabled={selectedAyah <= 1}
               onClick={() => stepAyah(-1)}
             >
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
             </button>
 
             <Link to="/quran" className="ayah-nav-done" title={t('Back to the Qur’an page')}>
@@ -671,7 +671,7 @@ export default function SurahPage() {
               disabled={selectedAyah >= totalAyahs}
               onClick={() => stepAyah(1)}
             >
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
             </button>
           </nav>
         </>
@@ -687,7 +687,7 @@ export default function SurahPage() {
             aria-label={`Previous surah: ${data.previousSurah.surahNo}. ${data.previousSurah.surahName}`}
           >
             <span className="surah-pager-direction">
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
               <span className="surah-pager-label">{t('Previous surah')}</span>
             </span>
             <strong className="surah-pager-name">
@@ -698,7 +698,7 @@ export default function SurahPage() {
         ) : (
           <span className="surah-pager-link is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
               <span className="surah-pager-label">{t('Previous surah')}</span>
             </span>
             <strong className="surah-pager-name">
@@ -715,7 +715,7 @@ export default function SurahPage() {
           >
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next surah')}</span>
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-no">{data.nextSurah.surahNo}</span>
@@ -726,7 +726,7 @@ export default function SurahPage() {
           <span className="surah-pager-link is-next is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next surah')}</span>
-              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-title">{t('End of the Qur’an')}</span>

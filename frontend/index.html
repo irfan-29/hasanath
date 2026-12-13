@@ -287,7 +287,6 @@
         try {
           var lang = localStorage.getItem('hasanath-lang');
           if (lang && lang !== 'en' && /^[a-z]{2,3}$/.test(lang)) {
-            document.documentElement.setAttribute('lang', lang);
             document.write('<script src="/i18n/' + lang + '.js"><\/script>');
           }
         } catch (e) { /* English */ }

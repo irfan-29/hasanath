@@ -16,7 +16,7 @@ import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS, LANGUAGE_LISTED } from '../services/settingsSections';
 import useDropdownPlacement from '../hooks/useDropdownPlacement';
-import { t, chosenLanguage } from '../i18n';
+import { t, chosenLanguage, dirIcon } from '../i18n';
 
 const TG_ERRORS = {
   'bot-not-configured': "Notifications are off: the app's Telegram bot isn't configured on the server yet.",
@@ -83,7 +83,7 @@ function SettingsLinks({ entries }) {
             <span className="settings-nav-label">{entry.label}</span>
             <span className="settings-nav-hint">{entry.hint}</span>
           </span>
-          <span className="settings-nav-chevron material-symbols-rounded" aria-hidden="true">chevron_right</span>
+          <span className="settings-nav-chevron material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
         </Link>
       ))}
     </div>
@@ -714,7 +714,7 @@ export default function SettingsPage() {
     <>
       <div className="page-header">
         <Link to="/settings" className="settings-back-link">
-          <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+          <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
           {t('Settings')}
         </Link>
         <h1>{sectionEntry.label}</h1>

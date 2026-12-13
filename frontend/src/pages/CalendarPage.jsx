@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
-import { t } from '../i18n';
+import { t, dirIcon } from '../i18n';
 
 // Markup mirrors views/calendar.ejs.
 export default function CalendarPage() {
@@ -47,7 +47,7 @@ export default function CalendarPage() {
             <div className="calendar-controls">
               <button type="button" className="btn-ghost btn-icon" aria-label="Previous month"
                       onClick={() => load(Number(month) === 1 ? 12 : Number(month) - 1, Number(month) === 1 ? Number(year) - 1 : year)}>
-                <span className="material-symbols-rounded">chevron_left</span>
+                <span className="material-symbols-rounded">{dirIcon('chevron_left')}</span>
               </button>
               <FormSelect
                 compact
@@ -61,12 +61,12 @@ export default function CalendarPage() {
               />
               <input type="number" value={year} onChange={(e) => setYear(e.target.value)} />
               <button type="button" className="btn btn-primary btn-sm" onClick={() => load(Number(month), Number(year))}>
-                <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
                 {t('Go')}
               </button>
               <button type="button" className="btn-ghost btn-icon" aria-label="Next month"
                       onClick={() => load(Number(month) === 12 ? 1 : Number(month) + 1, Number(month) === 12 ? Number(year) + 1 : year)}>
-                <span className="material-symbols-rounded">chevron_right</span>
+                <span className="material-symbols-rounded">{dirIcon('chevron_right')}</span>
               </button>
             </div>
 
