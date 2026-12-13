@@ -4,24 +4,24 @@ import { api } from '../services/api';
 import GoogleSignIn from '../components/GoogleSignIn';
 import Loader from '../components/Loader';
 import { appReturnUrl, clearPendingSignIn, pendingVerifier } from '../services/appSignIn';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 // The two halves of Google sign-in for the Android app. services/appSignIn.js
 // explains the whole round trip.
 
 const MESSAGES = {
-  'google-unavailable': 'Google sign-in is not available right now. Please use your email and password in the app.',
-  'google-invalid': 'That Google sign-in could not be verified. Please try again.',
-  'google-account-conflict': 'This email is already linked to a different Google account. Sign in with your email and password instead.',
+  'google-unavailable': t('Google sign-in is not available right now. Please use your email and password in the app.'),
+  'google-invalid': t('That Google sign-in could not be verified. Please try again.'),
+  'google-account-conflict': t('This email is already linked to a different Google account. Sign in with your email and password instead.'),
   'account-suspended': 'This account has been suspended. If you think this is a mistake, write to support@hasanath.app.',
   'app-sign-in-invalid': 'That sign-in has expired or was already used. In the app, tap "Continue with Google" again.',
   'signups-closed': 'Hasanath is in early access and is not open for new signups yet. To ask for early access, write to support@hasanath.app.',
-  'signup-daily-limit': 'Hasanath is in early access and has reached its signup limit for today. Please try again tomorrow.',
-  'signup-weekly-limit': 'Hasanath is in early access and has reached its signup limit for this week. Please try again later.',
+  'signup-daily-limit': t('Hasanath is in early access and has reached its signup limit for today. Please try again tomorrow.'),
+  'signup-weekly-limit': t('Hasanath is in early access and has reached its signup limit for this week. Please try again later.'),
 };
 
 function messageFor(err, fallback) {
-  if (err?.body?.error === 'rate-limited') return 'Too many sign-in attempts. Please wait a few minutes and try again.';
+  if (err?.body?.error === 'rate-limited') return t('Too many sign-in attempts. Please wait a few minutes and try again.');
   return MESSAGES[err?.body?.error] || fallback;
 }
 
@@ -75,7 +75,7 @@ export function AppLoginPage() {
       // a tap, so the button below stays as the way back.
       window.location.href = urls.intent;
     } catch (err) {
-      setError(messageFor(err, 'Could not sign you in with Google. Please try again.'));
+      setError(messageFor(err, t('Could not sign you in with Google. Please try again.')));
     } finally {
       setBusy(false);
     }
@@ -108,9 +108,10 @@ export function AppLoginPage() {
         <>
           <GoogleSignIn clientId={clientId} onCredential={submit} disabled={busy} />
           <p className="auth-note auth-google-consent">
-            By continuing with Google, you agree to the{' '}
-            <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
-            <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
+            {tx('By continuing with Google, you agree to the {link} and the {link2}.', {
+  link: <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link>,
+  link2: <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>,
+})}
           </p>
         </>
       )}
@@ -144,7 +145,7 @@ export function AppLoginDonePage() {
       })
       .catch((err) => {
         clearPendingSignIn();
-        setError(messageFor(err, 'Could not finish signing in. Please try again.'));
+        setError(messageFor(err, t('Could not finish signing in. Please try again.')));
       });
   }, [code]);
 

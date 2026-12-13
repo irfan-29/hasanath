@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { useToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 
 // Settings > Salah: the prayers a person tracks and the values they log.
 //
@@ -31,27 +31,27 @@ const MAX_NAME = 24;
 // feeds the on-time rate or it does not. "Not on time" says that about the
 // rate alone - a missed prayer is still counted, as missed.
 const LOCKED_VALUE_NOTES = {
-  'In Jamath': 'On time',
-  'On Time': 'On time',
-  Late: 'Not on time',
-  'Not Prayed': 'Not on time',
+  'In Jamath': t('On time'),
+  'On Time': t('On time'),
+  Late: t('Not on time'),
+  'Not Prayed': t('Not on time'),
 };
 
 const ERROR_TEXT = {
-  'account-required': 'Sign in again to change these.',
-  'too-many-prayers': 'You have reached the limit for custom salah.',
-  'duplicate-prayer': 'That salah is already in your list.',
-  'bad-prayer': `Use a name of ${MAX_NAME} characters or fewer.`,
-  'too-many-options': 'You have reached the limit for custom values.',
-  'duplicate-option': 'That value already exists.',
-  'reserved-option': 'That name belongs to a standard value.',
-  'bad-option': `Use a name of ${MAX_NAME} characters or fewer.`,
-  'bad-order': 'Could not save that order. Reload the page and try again.',
-  'not-found': 'That row no longer exists. Reload the page.',
+  'account-required': t('Sign in again to change these.'),
+  'too-many-prayers': t('You have reached the limit for custom salah.'),
+  'duplicate-prayer': t('That salah is already in your list.'),
+  'bad-prayer': t('Use a name of {mAX_NAME} characters or fewer.', { mAX_NAME: MAX_NAME }),
+  'too-many-options': t('You have reached the limit for custom values.'),
+  'duplicate-option': t('That value already exists.'),
+  'reserved-option': t('That name belongs to a standard value.'),
+  'bad-option': t('Use a name of {mAX_NAME} characters or fewer.', { mAX_NAME: MAX_NAME }),
+  'bad-order': t('Could not save that order. Reload the page and try again.'),
+  'not-found': t('That row no longer exists. Reload the page.'),
 };
 
 function errorText(err) {
-  return ERROR_TEXT[err?.body?.error] || 'Could not save that change.';
+  return ERROR_TEXT[err?.body?.error] || t('Could not save that change.');
 }
 
 function limitOf(value) {
@@ -100,7 +100,7 @@ function OptionsMenu({ label, open, onToggle, disabled, children }) {
         className={`salah-settings-more-btn${open ? ' is-open' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Options for ${label}`}
+        aria-label={t('Options for {label}', { label })}
         title={t('More options')}
         disabled={disabled}
         onClick={() => onToggle(!open)}
@@ -108,7 +108,7 @@ function OptionsMenu({ label, open, onToggle, disabled, children }) {
         <span className="material-symbols-rounded" aria-hidden="true">more_vert</span>
       </button>
       {open && (
-        <div className="salah-settings-more-menu" role="menu" aria-label={`Options for ${label}`}>
+        <div className="salah-settings-more-menu" role="menu" aria-label={t('Options for {label}', { label })}>
           {children}
         </div>
       )}
@@ -167,7 +167,9 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     return (
       <div className="tg-locked-note">
         <span className="material-symbols-rounded">lock</span>
-        <a href="/login">{t('Sign in')}</a> to choose the prayers you track and the values you log.
+        {tx('{link} to choose the prayers you track and the values you log.', {
+          link: <a href="/login">{t('Sign in')}</a>,
+        })}
       </div>
     );
   }
@@ -236,7 +238,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
   function removePrayer(index) {
     const prayer = customPrayers[index];
     ask({
-      title: `Remove ${prayer ? prayer.name : 'this salah'}?`,
+      title: (prayer ? t('Remove {name}?', { name: prayer.name }) : t('Remove this salah?')),
       message: t('Every day that has it logged loses that entry. Your five fard prayers and their history are not touched.'),
       confirmLabel: t('Remove'),
       danger: true,
@@ -276,7 +278,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
   function removeOption(index) {
     const option = customValues[index];
     ask({
-      title: `Remove ${option ? option.label : 'this value'}?`,
+      title: (option ? t('Remove {name}?', { name: option.label }) : t('Remove this value?')),
       message: t('The prayers logged with it stay logged, but they lose this value everywhere in your history.'),
       confirmLabel: t('Remove'),
       danger: true,
@@ -323,7 +325,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
     setOrder(next);
-    setAnnouncement(`${moved} moved to position ${to + 1} of ${next.length}.`);
+    setAnnouncement(t('{moved} moved to position {to} of {count}.', { moved, to: to + 1, count: next.length }));
   }
 
   // The handle owns the pointer while it is held, so the drag keeps working
@@ -364,7 +366,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
       draggingRef.current = { index: target };
       setDragging(target);
       setOrder(next);
-      if (moved) setAnnouncement(`${moved} moved to position ${target + 1} of ${next.length}.`);
+      if (moved) setAnnouncement(t('{moved} moved to position {target} of {count}.', { moved, target: target + 1, count: next.length }));
     }
 
     // A drag that reaches the edge of the screen should still be able to
@@ -403,7 +405,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
         onClick={() => (active ? saveOrder() : startReorder(kind))}
         disabled={Boolean(busy) || Boolean(editingPrayer) || Boolean(editingOption)
           || (reordering !== '' && !active)}
-        aria-label={active ? `Save the new order of ${title}` : `Reorder ${title}`}
+        aria-label={active ? t('Save the new order of {title}', { title }) : t('Reorder {title}', { title })}
       >
         {active ? t('Save') : t('Reorder')}
       </button>
@@ -415,7 +417,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
       <button
         type="button"
         className="salah-settings-grip"
-        aria-label={`Move ${name}`}
+        aria-label={t('Move {name}', { name })}
         title={t('Drag, or use the arrow keys')}
         onPointerDown={(event) => beginDrag(event, index)}
         onKeyDown={(event) => gripKeys(event, index)}
@@ -498,7 +500,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                 return (
                   <div className="salah-settings-row" key={prayer.name}>
                     <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
-                    <span className="salah-settings-name">{prayer.name}</span>
+                    <span className="salah-settings-name">{t(prayer.name)}</span>
                     <span className="salah-settings-tail">
                       <span className="salah-settings-note">{t('Standard')}</span>
                       {/* Keeps the notes of the standard rows in the same column
@@ -513,7 +515,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
               return (
                 <div className="salah-settings-row" key={prayer.name}>
                   <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">checklist_rtl</span>
-                  <span className="salah-settings-name">{prayer.name}</span>
+                  <span className="salah-settings-name">{t(prayer.name)}</span>
                   <span className="salah-settings-tail">
                     <span className="salah-settings-note">{t('Added')}</span>
                     <OptionsMenu
@@ -561,8 +563,9 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
               </p>
             ) : prayerFull ? (
               <p className="salah-settings-limit">
-                You have reached the limit of {prayerLimit} added salah.
-                {' '}Remove one to add another.
+                {tx('You have reached the limit of {prayerLimit} added salah. Remove one to add another.', {
+  prayerLimit: prayerLimit,
+})}
               </p>
             ) : null}
 
@@ -661,7 +664,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                 return (
                   <div className="salah-settings-row" key={option.value}>
                     <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
-                    <span className="salah-settings-name">{option.label}</span>
+                    <span className="salah-settings-name">{t(option.label)}</span>
                     <span className="salah-settings-tail">
                       <span className="salah-settings-note">{LOCKED_VALUE_NOTES[option.value] || t('Standard')}</span>
                       <span className="salah-settings-end" aria-hidden="true" />
@@ -673,7 +676,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
               return (
                 <div className="salah-settings-row" key={option.value}>
                   <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">edit_note</span>
-                  <span className="salah-settings-name">{option.label}</span>
+                  <span className="salah-settings-name">{t(option.label)}</span>
                   <span className="salah-settings-tail">
                     <span className="salah-settings-note">
                       {option.counts === false ? t('Not on time') : t('On time')}
@@ -723,8 +726,9 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
               </p>
             ) : valueFull ? (
               <p className="salah-settings-limit">
-                You have reached the limit of {valueLimit} custom values.
-                {' '}Remove one to add another.
+                {tx('You have reached the limit of {valueLimit} custom values. Remove one to add another.', {
+  valueLimit: valueLimit,
+})}
               </p>
             ) : null}
 

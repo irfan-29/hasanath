@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 // Phone notifications, shown only inside the Hasanath Android app.
 //
@@ -124,7 +124,7 @@ export default function PhoneNotifications({ toast }) {
               <label className="tg-row tg-row-module">
                 <input type="checkbox" checked={Boolean(s.prayers[name])} onChange={() => togglePrayer(name)} />
                 <span className="tg-check material-symbols-rounded" aria-hidden="true"></span>
-                <span><strong>{name}</strong></span>
+                <span><strong>{t(name)}</strong></span>
               </label>
             </div>
           ))}
@@ -144,12 +144,14 @@ export default function PhoneNotifications({ toast }) {
                   </span>
                 </label>
                 {moment.minutes && on && (
-                  <div className="tg-minutes" role="group" aria-label={`Minutes ${moment.key} prayer time`}>
+                  <div className="tg-minutes" role="group" aria-label={moment.key === 'after' ? t('Minutes after prayer time') : t('Minutes before prayer time')}>
                     <button type="button" className="tg-minutes-btn" aria-label={t('Fewer minutes')}
                             disabled={minutes <= MIN_LOW} onClick={() => stepMinutes(moment.minutes, -MIN_STEP)}>
                       &minus;
                     </button>
-                    <span className="tg-minutes-value">{minutes} min</span>
+                    <span className="tg-minutes-value">{tx('{minutes} min', {
+  minutes: minutes,
+})}</span>
                     <button type="button" className="tg-minutes-btn" aria-label={t('More minutes')}
                             disabled={minutes >= MIN_HIGH} onClick={() => stepMinutes(moment.minutes, MIN_STEP)}>
                       +
@@ -184,7 +186,9 @@ export default function PhoneNotifications({ toast }) {
           {state.nextReminder && (
             <div className="wa-status wa-status-ok">
               <span className="material-symbols-rounded">alarm</span>
-              Next reminder: {state.nextReminder}
+              {tx('Next reminder: {nextReminder}', {
+  nextReminder: state.nextReminder,
+})}
             </div>
           )}
           {state.needsLocation && (

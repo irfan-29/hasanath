@@ -58,6 +58,6 @@ export const SETTINGS_SECTIONS = [
   },
 ];
 
-// Tamil and Urdu are still being translated, so the Language row is not listed yet. The
-// page itself works: /settings/language. Set this to true to list it.
-export const LANGUAGE_LISTED = false;
+// Whether Settings lists the Language row. It was false while Tamil and Urdu
+// were being translated; the page itself always worked at /settings/language.
+export const LANGUAGE_LISTED = true;

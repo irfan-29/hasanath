@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { t } from '../i18n';
 
 // Last line of defence against a blank page.
 //
@@ -51,9 +52,9 @@ export default class ErrorBoundary extends Component {
       <div className="main-content" style={{ marginLeft: 0 }}>
         <div className="error-card">
           <span className="material-symbols-rounded error-icon">error_outline</span>
-          <h2 style={{ fontWeight: 700, marginBottom: '0.75rem' }}>Something went wrong</h2>
+          <h2 style={{ fontWeight: 700, marginBottom: '0.75rem' }}>{t('Something went wrong')}</h2>
           <p style={{ color: 'var(--color-text-secondary)' }}>
-            {error.message || 'An unexpected error occurred.'}
+            {error.message || t('An unexpected error occurred.')}
           </p>
           <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
             {/* Reset first, so a transient failure does not force a reload.
@@ -61,11 +62,11 @@ export default class ErrorBoundary extends Component {
                 state - a bad setting, for instance. */}
             <button type="button" className="btn btn-primary" onClick={this.reset}>
               <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
-              Try again
+              {t('Try again')}
             </button>
             <a href="/" className="btn btn-secondary">
               <span className="material-symbols-rounded" aria-hidden="true">home</span>
-              Go Home
+              {t('Go Home')}
             </a>
           </div>
         </div>

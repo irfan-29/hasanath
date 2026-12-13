@@ -16,16 +16,16 @@ import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS, LANGUAGE_LISTED } from '../services/settingsSections';
 import useDropdownPlacement from '../hooks/useDropdownPlacement';
-import { t, chosenLanguage, dirIcon } from '../i18n';
+import { t, chosenLanguage, dirIcon, tx } from '../i18n';
 
 const TG_ERRORS = {
-  'bot-not-configured': "Notifications are off: the app's Telegram bot isn't configured on the server yet.",
-  'no-code': 'That code has expired. Get a new one and try again.',
-  'no-messages': "The bot has not seen a message from you yet. Send it the code, then press Connect.",
-  'unknown': 'Could not connect that chat. Try again.',
-  'missing-chat': 'Connect your Telegram chat first.',
-  'send-failed': 'Telegram did not accept that message.',
-  'no-location': 'Choose your location on the Salah Timings page first.',
+  'bot-not-configured': t('Notifications are off: the app\'s Telegram bot isn\'t configured on the server yet.'),
+  'no-code': t('That code has expired. Get a new one and try again.'),
+  'no-messages': t('The bot has not seen a message from you yet. Send it the code, then press Connect.'),
+  'unknown': t('Could not connect that chat. Try again.'),
+  'missing-chat': t('Connect your Telegram chat first.'),
+  'send-failed': t('Telegram did not accept that message.'),
+  'no-location': t('Choose your location on the Salah Timings page first.'),
 };
 
 // App Font choices: the current face kept as default plus five widely used
@@ -33,11 +33,11 @@ const TG_ERRORS = {
 // html[data-app-font=...]. The ids here and in App.jsx must stay in step.
 const APP_FONTS = [
   { value: 'default', label: t('Default · Plus Jakarta Sans (current)') },
-  { value: 'inter', label: t('Inter') },
-  { value: 'roboto', label: t('Roboto') },
-  { value: 'poppins', label: t('Poppins') },
-  { value: 'nunito', label: t('Nunito') },
-  { value: 'lora', label: t('Lora') },
+  { value: 'inter', label: 'Inter' },
+  { value: 'roboto', label: 'Roboto' },
+  { value: 'poppins', label: 'Poppins' },
+  { value: 'nunito', label: 'Nunito' },
+  { value: 'lora', label: 'Lora' },
 ];
 
 // Accent palettes. The ids and colour stops mirror the html[data-accent]
@@ -281,7 +281,7 @@ function useSection() {
       toast(t('Settings updated'));
       return true;
     } catch (err) {
-      setState({ saving: false, error: err.message || 'Could not save.' });
+      setState({ saving: false, error: err.message || t('Could not save.') });
       return false;
     }
   }, [toast]);
@@ -367,7 +367,9 @@ function AndroidAppVersion() {
   if (!version) return null;
   return (
     <div className="settings-app-version">
-      <span>Hasanath for Android {version}</span>
+      <span>{tx('Hasanath for Android {version}', {
+  version: version,
+})}</span>
       {typeof bridge.checkForUpdates === 'function' && (
         <button type="button" className="btn btn-outline btn-sm" onClick={() => bridge.checkForUpdates()}>
           {t('Check for updates')}
@@ -425,7 +427,7 @@ export default function SettingsPage() {
           times: { ...payload.telegram.prefs.times },
         });
       })
-      .catch((err) => { if (!cancelled) setLoadError('Could not load your settings.'); });
+      .catch((err) => { if (!cancelled) setLoadError(t('Could not load your settings.')); });
     return () => { cancelled = true; };
   }, []);
 
@@ -621,7 +623,7 @@ export default function SettingsPage() {
       toast(t('Notification settings updated'));
       return true;
     } catch (err) {
-      setTgError(TG_ERRORS[err.body?.error] || err.message || 'Could not save.');
+      setTgError(TG_ERRORS[err.body?.error] || err.message || t('Could not save.'));
       return false;
     } finally {
       setBusy('');
@@ -673,7 +675,7 @@ export default function SettingsPage() {
       });
       setSetupCode(result.code);
     } catch (err) {
-      setTgError(TG_ERRORS[err.body?.error] || 'Could not send a code.');
+      setTgError(TG_ERRORS[err.body?.error] || t('Could not send a code.'));
     } finally {
       setBusy('');
     }
@@ -691,7 +693,7 @@ export default function SettingsPage() {
       setTg({ enabled: fresh.telegram.prefs.enabled, events: { ...fresh.telegram.prefs.events }, times: { ...fresh.telegram.prefs.times } });
       toast(t('Telegram connected'));
     } catch (err) {
-      setTgError(TG_ERRORS[err.body?.error] || 'Could not connect.');
+      setTgError(TG_ERRORS[err.body?.error] || t('Could not connect.'));
     } finally {
       setBusy('');
     }
@@ -704,7 +706,7 @@ export default function SettingsPage() {
       await api.post('/telegram/test', { module });
       toast(t('Test message sent'));
     } catch (err) {
-      setTgError(TG_ERRORS[err.body?.error] || 'Could not send that message.');
+      setTgError(TG_ERRORS[err.body?.error] || t('Could not send that message.'));
     } finally {
       setBusy('');
     }
@@ -846,7 +848,7 @@ export default function SettingsPage() {
         saving={theme.saving}
         hint={t('Menus, buttons and page text.')}
         kind="app"
-        preview="Settings, menus and page text look like this."
+        preview={t('Settings, menus and page text look like this.')}
         onCommit={(value) => saveTextSize('appFontSize', value)} />
 
       <SizeControl label={t('Arabic')} value={Number(s.quranFontSize) || 100}
@@ -861,7 +863,7 @@ export default function SettingsPage() {
         saving={theme.saving}
         hint={t('Translated ayah and hadith text.')}
         kind="translation"
-        preview="The translation of the ayah appears at this size."
+        preview={t('The translation of the ayah appears at this size.')}
         onCommit={(value) => saveTextSize('translationFontSize', value)} />
       </div>
       )}
@@ -870,7 +872,7 @@ export default function SettingsPage() {
       <div className="settings-tabpanel">
       {/* Home */}
       <SelectRow label={t('Default Home Page')} value={s.defaultHome}
-        options={Object.entries(data.homeOptions).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(data.homeOptions).map(([value, label]) => ({ value, label: t(label) }))}
         onChange={async (value) => {
           if (await theme.save({ defaultHome: value })) {
             setData({ ...data, settings: { ...s, defaultHome: value } });
@@ -924,20 +926,20 @@ export default function SettingsPage() {
       <SelectRow label={t('Asr Calculation')}
         hint={t('Hanafi uses the later, longer shadow.')}
         value={s.asrSchool}
-        options={(data.asrSchools || []).map((entry) => ({ value: entry.value, label: entry.label }))}
+        options={(data.asrSchools || []).map((entry) => ({ value: entry.value, label: t(entry.label) }))}
         onChange={async (value) => {
           if (await theme.save({ asrSchool: Number(value) })) {
             setData({ ...data, settings: { ...s, asrSchool: Number(value) } });
           }
         }}
-        renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : 'Standard (Shafi, Maliki, Hanbali)')} />
+        renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : t('Standard (Shafi, Maliki, Hanbali)'))} />
 
       <SelectRow label={t('Time Format')}
         hint={t('Applies to prayer times on the timings page and in Telegram messages.')}
         value={s.timeFormat}
         options={(data.timeFormats || []).map((entry) => ({
           value: entry.value,
-          label: `${entry.label} · ${entry.sample}`,
+          label: `${t(entry.label)} · ${entry.sample}`,
         }))}
         onChange={async (value) => {
           if (await theme.save({ timeFormat: value })) {
@@ -946,7 +948,7 @@ export default function SettingsPage() {
         }}
         renderLabel={(v) => {
           const entry = (data.timeFormats || []).find((item) => item.value === v);
-          return entry ? `${entry.label} · ${entry.sample}` : '12-hour · 6:05 PM';
+          return entry ? `${t(entry.label)} · ${entry.sample}` : `${t('12-hour')} · 6:05 PM`;
         }} />
 
       {/* Hijri date adjustment, as a normal settings row so it matches the
@@ -993,7 +995,7 @@ export default function SettingsPage() {
         )}
         renderLabel={(v) => {
           const font = data.fonts[v];
-          if (!font) return 'Choose Font';
+          if (!font) return t('Choose Font');
           return (
             <span className="settings-font-selected">
               <span>{font.label}</span>
@@ -1009,13 +1011,14 @@ export default function SettingsPage() {
         onChange={async (value) => {
           if (await theme.save({ reciter: value })) setData({ ...data, settings: { ...s, favoriteReciter: value } });
         }}
-        renderLabel={(v) => (data.reciters || []).find((r) => r.id === v)?.name || 'Choose a reciter'} />
+        renderLabel={(v) => (data.reciters || []).find((r) => r.id === v)?.name || t('Choose a reciter')} />
 
       {/* Editions - fetched on demand when the dropdown opens. */}
       <div className="form-section-title">{t('Translation Editions')}</div>
       <p className="form-section-hint">
-        Each translation you add is downloaded to this phone, so surahs open with it even offline.
-        Manage downloads in <Link to="/settings/downloads">{t('Downloads')}</Link>.
+        {tx('Each translation you add is downloaded to this phone, so surahs open with it even offline. Manage downloads in {link}.', {
+  link: <Link to="/settings/downloads">{t('Downloads')}</Link>,
+})}
       </p>
       <div className="custom-select-wrapper" ref={editionRef}>
         <div className="custom-selector form-control d-flex flex-wrap align-items-center gap-2"
@@ -1041,7 +1044,7 @@ export default function SettingsPage() {
                       <span className="edition-pill-status">{pct === null ? t('Downloading…') : `${pct}%`}</span>
                     )}
                     <span className="remove-pill" role="button" tabIndex={0}
-                          title={`Remove ${author || e}`}
+                          title={t('Remove {author}', { author: author || e })}
                           onClick={(ev) => { ev.stopPropagation(); toggleEdition(e, true); }}
                           onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') toggleEdition(e, true); }}
                     >&times;</span>
@@ -1102,7 +1105,7 @@ export default function SettingsPage() {
           if (!(await theme.save({ primaryTranslation: value }))) setPrimary(previous);
         }}
         renderLabel={(v) => {
-          if (!v) return 'Select editions first';
+          if (!v) return t('Select editions first');
           const [, lang, author] = String(v).split(':');
           return `${displayAuthor(author)} · ${lang || ''}`;
         }} />
@@ -1164,7 +1167,9 @@ export default function SettingsPage() {
       {!isLoggedIn ? (
         <div className="tg-locked-note">
           <span className="material-symbols-rounded">lock</span>
-          <a href="/login">{t('Sign in')}</a> to turn on Telegram notifications.
+          {tx('{link} to turn on Telegram notifications.', {
+            link: <a href="/login">{t('Sign in')}</a>,
+          })}
         </div>
       ) : (
         <>
@@ -1184,15 +1189,18 @@ export default function SettingsPage() {
           {data.telegram.chatId && (
             <div className="wa-status wa-status-ok">
               <span className="material-symbols-rounded">check_circle</span>
-              Connected to chat {data.telegram.chatId}.
+              {tx('Connected to chat {chatId}.', {
+  chatId: data.telegram.chatId,
+})}
             </div>
           )}
 
           {setupCode && (
             <div className="wa-status wa-status-ok">
               <span className="material-symbols-rounded">key</span>
-              Send this code to the bot, then press Connect:{' '}
-              <strong className="tg-code">{setupCode}</strong>
+              {tx('Send this code to the bot, then press Connect: {strong}', {
+  strong: <strong className="tg-code">{setupCode}</strong>,
+})}
             </div>
           )}
 
@@ -1304,7 +1312,7 @@ function TelegramModule({ label, hint, checked, onToggle, onTest, time, onTime, 
         <span><strong>{label}</strong><em>{hint}</em></span>
       </label>
       <button type="button" className="tg-send-btn" onClick={onTest} disabled={busy}
-              title={`Send a ${label} notification now`}>
+              title={t('Send a {label} notification now', { label })}>
         <span className="material-symbols-rounded">send</span>
         {busy ? '…' : t('Send now')}
       </button>

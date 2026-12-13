@@ -13,7 +13,7 @@ import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
-import { t, locale } from '../i18n';
+import { t, locale, tx, tn, txn } from '../i18n';
 
 // Shared-challenge days are ISO keys chosen by the server. Parsing at noon
 // keeps a key on the same calendar day wherever the browser sits, and the day
@@ -59,15 +59,15 @@ const windowEnd = (start, period) => (
   !start || period === 'custom' ? '' : shiftKey(start, Number(period) - 1)
 );
 const DATE_ERROR_MESSAGES = {
-  'invalid-start': 'Pick a valid start date.',
+  'invalid-start': t('Pick a valid start date.'),
   'start-too-old': 'A challenge can start today or up to 6 days ago.',
-  'invalid-period': 'Choose a 10, 30 or 90 day period, or a custom end date.',
-  'invalid-end': 'Pick a valid end date.',
-  'end-before-start': 'The end date cannot be before the start date.',
-  'end-in-past': 'The end date cannot be in the past.',
-  'period-too-long': 'That challenge is too long.',
-  'not-supported': 'This challenge has no window to edit.',
-  'invalid-target': 'Choose between 1 and 50 ayahs a day.',
+  'invalid-period': t('Choose a 10, 30 or 90 day period, or a custom end date.'),
+  'invalid-end': t('Pick a valid end date.'),
+  'end-before-start': t('The end date cannot be before the start date.'),
+  'end-in-past': t('The end date cannot be in the past.'),
+  'period-too-long': t('That challenge is too long.'),
+  'not-supported': t('This challenge has no window to edit.'),
+  'invalid-target': t('Choose between 1 and 50 ayahs a day.'),
   'read-required': 'A reading challenge completes when you read, not from a checkbox.',
 };
 
@@ -78,9 +78,9 @@ const laterKey = (a, b) => (a && b ? (a > b ? a : b) : a || b || '');
 // challenge gets, and never after the end date it will be stored with. A later
 // start deletes the check-ins that fall before it, which the form warns about.
 function validateStartEdit(startDate, endDate) {
-  if (!startDate) return 'Pick a start date.';
+  if (!startDate) return t('Pick a start date.');
   if (startDate < earliestStartKey()) return 'A challenge can start today or up to 6 days ago.';
-  if (endDate && startDate > endDate) return 'The start date cannot be after the end date.';
+  if (endDate && startDate > endDate) return t('The start date cannot be after the end date.');
   return '';
 }
 
@@ -90,9 +90,9 @@ function validateStartEdit(startDate, endDate) {
 function validateEndEdit(startDate, endDate, noEnd) {
   if (noEnd) return '';
   if (!endDate) return 'Pick an end date, or tick “No end date”.';
-  if (startDate && endDate < startDate) return 'The end date cannot be before the start date.';
-  if (endDate < isoDay()) return 'The end date cannot be in the past.';
-  if (startDate && daysBetweenKeys(startDate, endDate) > 3660) return 'That challenge is too long.';
+  if (startDate && endDate < startDate) return t('The end date cannot be before the start date.');
+  if (endDate < isoDay()) return t('The end date cannot be in the past.');
+  if (startDate && daysBetweenKeys(startDate, endDate) > 3660) return t('That challenge is too long.');
   return '';
 }
 
@@ -119,10 +119,10 @@ function LockedDateField({ id, label, value }) {
 function ChallengeWindowLine({ startDate, endDate, status, daysRemaining }) {
   if (!startDate && !endDate) return null;
   let state = '';
-  if (status === 'upcoming') state = 'Not started';
+  if (status === 'upcoming') state = t('Not started');
   else if (status === 'ended') state = 'Ended';
   else if (typeof daysRemaining === 'number') {
-    state = daysRemaining <= 1 ? 'Last day' : `${daysRemaining} days left`;
+    state = daysRemaining <= 1 ? t('Last day') : t('{daysRemaining} days left', { daysRemaining });
   }
   const tone = status === 'ended' ? ' is-ended' : status === 'upcoming' ? ' is-upcoming' : '';
   return (
@@ -223,7 +223,7 @@ export default function ChallengesPage() {
     } catch (err) {
       // The friends module is additive: a failure must not hide personal
       // challenges that loaded fine.
-      setSharedError('Could not load your friends’ challenges.');
+      setSharedError(t('Could not load your friends’ challenges.'));
     }
   }, []);
 
@@ -303,9 +303,9 @@ export default function ChallengesPage() {
       const result = await api.checkin(id, day);
       setList(result.challenges || []);
       if (result.checkedIn) {
-        toast(forToday ? t('Checked in for today') : `Logged for ${dayFull(day)}`);
+        toast(forToday ? t('Checked in for today') : t('Logged for {dayFull}', { dayFull: dayFull(day) }));
       } else {
-        toast(forToday ? t('Today’s check-in removed') : `Removed ${dayFull(day)}`, { kind: 'delete' });
+        toast(forToday ? t('Today’s check-in removed') : t('Removed {dayFull}', { dayFull: dayFull(day) }), { kind: 'delete' });
       }
     } catch (err) {
       setError(err.status === 400
@@ -369,13 +369,13 @@ export default function ChallengesPage() {
 
   // Mirrors the server's rules so the user sees the problem before a request.
   function validateWindow() {
-    if (!startDate) return 'Pick a start date.';
+    if (!startDate) return t('Pick a start date.');
     if (startDate < earliestStartKey()) return 'A challenge can start today or up to 6 days ago.';
     if (noEnd) return '';
     if (period === 'custom') {
       if (!endDate) return 'Pick an end date, or tick “No end date”.';
-      if (endDate < startDate) return 'The end date cannot be before the start date.';
-      if (daysBetweenKeys(startDate, endDate) > 3660) return 'That challenge is too long.';
+      if (endDate < startDate) return t('The end date cannot be before the start date.');
+      if (daysBetweenKeys(startDate, endDate) > 3660) return t('That challenge is too long.');
     }
     return '';
   }
@@ -392,7 +392,7 @@ export default function ChallengesPage() {
     if (reading) {
       const parsed = Number(dailyTarget);
       if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
-        setDateError('Choose between 1 and 50 ayahs a day.');
+        setDateError(t('Choose between 1 and 50 ayahs a day.'));
         return;
       }
     }
@@ -427,8 +427,8 @@ export default function ChallengesPage() {
           ...windowPayload,
         });
         toast(reading
-          ? `Reading challenge sent to ${selectedFriends.length} ${selectedFriends.length === 1 ? 'friend' : 'friends'}`
-          : `Challenge sent to ${selectedFriends.length} ${selectedFriends.length === 1 ? 'friend' : 'friends'}`);
+          ? tn(selectedFriends.length, 'Reading challenge sent to {n} friend', 'Reading challenge sent to {n} friends')
+          : tn(selectedFriends.length, 'Challenge sent to {n} friend', 'Challenge sent to {n} friends'));
       } else {
         await api.create({
           name,
@@ -450,7 +450,7 @@ export default function ChallengesPage() {
       if (message) {
         setDateError(message);
       } else if (withFriends) {
-        setSharedError('Could not send that challenge.');
+        setSharedError(t('Could not send that challenge.'));
       } else {
         setError(t('Could not add that challenge.'));
       }
@@ -517,7 +517,7 @@ export default function ChallengesPage() {
     if (targetChanged) {
       const parsed = Number(editTarget);
       if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
-        setDateError('Choose between 1 and 50 ayahs a day.');
+        setDateError(t('Choose between 1 and 50 ayahs a day.'));
         return;
       }
       window.dailyTarget = parsed;
@@ -577,7 +577,7 @@ export default function ChallengesPage() {
         toast(t('Challenge joined'));
       }
     } catch (err) {
-      setSharedError('Could not update that invitation.');
+      setSharedError(t('Could not update that invitation.'));
     } finally {
       setSharedBusy('');
     }
@@ -593,14 +593,14 @@ export default function ChallengesPage() {
         entry.id === challenge.id ? result.challenge : entry
       )));
       if (result.checkedIn) {
-        toast(forToday ? t('Checked in for today') : `Logged for ${dayFull(date)}`);
+        toast(forToday ? t('Checked in for today') : t('Logged for {dayFull}', { dayFull: dayFull(date) }));
       } else {
-        toast(forToday ? t('Today’s check-in removed') : `Removed ${dayFull(date)}`, { kind: 'delete' });
+        toast(forToday ? t('Today’s check-in removed') : t('Removed {dayFull}', { dayFull: dayFull(date) }), { kind: 'delete' });
       }
     } catch (err) {
       setSharedError(err.status === 400
-        ? 'That day is outside the 7-day check-in window.'
-        : 'Could not save that check-in.');
+        ? t('That day is outside the 7-day check-in window.')
+        : t('Could not save that check-in.'));
     } finally {
       setSharedBusy('');
     }
@@ -625,7 +625,7 @@ export default function ChallengesPage() {
       setSharedChallenges((current) => current.filter((entry) => entry.id !== challenge.id));
       toast(deleting ? t('Challenge deleted') : t('You left the challenge'), { kind: 'delete' });
     } catch (err) {
-      setSharedError('Could not update that challenge.');
+      setSharedError(t('Could not update that challenge.'));
     } finally {
       setSharedBusy('');
     }
@@ -687,7 +687,7 @@ export default function ChallengesPage() {
     if (targetChanged) {
       const parsed = Number(sharedTarget);
       if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
-        setSharedDateError('Choose between 1 and 50 ayahs a day.');
+        setSharedDateError(t('Choose between 1 and 50 ayahs a day.'));
         return;
       }
     }
@@ -709,14 +709,14 @@ export default function ChallengesPage() {
       )));
       cancelSharedEdit();
       toast(invitedCount > 0
-        ? `Challenge updated · ${invitedCount} invite${invitedCount === 1 ? '' : 's'} sent`
+        ? tn(invitedCount, 'Challenge updated · {n} invite sent', 'Challenge updated · {n} invites sent')
         : t('Challenge updated'));
     } catch (err) {
       const message = err.status === 400 && err.body && DATE_ERROR_MESSAGES[err.body.error];
       if (message) setSharedDateError(message);
       else setSharedError(err.status === 400
-        ? 'Give the challenge a name before saving.'
-        : 'Could not update that challenge.');
+        ? t('Give the challenge a name before saving.')
+        : t('Could not update that challenge.'));
     } finally {
       setSharedSaving(false);
     }
@@ -793,8 +793,9 @@ export default function ChallengesPage() {
           onClick={() => selectTab('self')}
         >
           <span className="material-symbols-rounded" aria-hidden="true">task_alt</span>
-          My challenges
-          <span className="challenge-tab-count">{list.length}</span>
+          {tx('My challenges{part}', {
+  part: <span className="challenge-tab-count">{list.length}</span>,
+})}
         </button>
         <button
           type="button"
@@ -804,8 +805,9 @@ export default function ChallengesPage() {
           onClick={() => selectTab('friends')}
         >
           <span className="material-symbols-rounded" aria-hidden="true">group</span>
-          Friends
-          <span className="challenge-tab-count">{sharedChallenges.length}</span>
+          {tx('Friends{part}', {
+  part: <span className="challenge-tab-count">{sharedChallenges.length}</span>,
+})}
         </button>
       </div>
 
@@ -815,7 +817,10 @@ export default function ChallengesPage() {
           <div className="challenge-consistency-head">
             <span className="challenge-consistency-eyebrow">{t('Consistency')}</span>
             <span className="challenge-consistency-pill">
-              {bestEver} {bestEver === 1 ? 'day' : 'days'} best
+              {tx('{bestEver} {value} best', {
+                bestEver: bestEver,
+                value: bestEver === 1 ? 'day' : 'days',
+              })}
             </span>
           </div>
           <div className="challenge-consistency-body">
@@ -828,7 +833,9 @@ export default function ChallengesPage() {
             </div>
             <div className="challenge-consistency-meta">
               <span>{list.length} {list.length === 1 ? 'challenge' : 'challenges'}</span>
-              <span>{activeCount} active</span>
+              <span>{tx('{activeCount} active', {
+  activeCount: activeCount,
+})}</span>
             </div>
           </div>
           <p className="challenge-consistency-hint">{t('Small and steady beats big and brief.')}</p>
@@ -903,9 +910,9 @@ export default function ChallengesPage() {
                 <label htmlFor="challenge-target">{t('Ayahs per day')}</label>
               </div>
               <p className="help-text">
-                Each ayah you open in the reader counts once. Reaching the target
-                checks the day in automatically
-                {tab === 'friends' ? t(' for everyone working toward the same goal.') : '.'}
+                {tab === 'friends'
+                  ? t('Each ayah you open in the reader counts once. Reaching the target checks the day in automatically for everyone working toward the same goal.')
+                  : t('Each ayah you open in the reader counts once. Reaching the target checks the day in automatically.')}
               </p>
             </div>
           )}
@@ -952,12 +959,13 @@ export default function ChallengesPage() {
                 <span>{t('No end date')}</span>
               </label>
               <p className="challenge-form-hint">
-                {noEnd
-                  ? `Runs from ${formatWindowDay(startDate)}, with no end date.`
+                {tx('{t} Start today, up to 6 days ago, or in the future.', {
+                  t: noEnd
+                  ? t('Runs from {windowDay}, with no end date.', { windowDay: formatWindowDay(startDate) })
                   : period === 'custom'
                     ? t('Choose any end date on or after the start date.')
-                    : `Runs ${formatWindowDay(startDate)} – ${formatWindowDay(windowEnd(startDate, period))}.`}
-                {' '}Start today, up to 6 days ago, or in the future.
+                    : t('Runs {windowDay} – {windowDay2}.', { windowDay: formatWindowDay(startDate), windowDay2: formatWindowDay(windowEnd(startDate, period)) }),
+                })}
               </p>
               {dateError && (
                 <p className="challenge-form-error" role="alert">{dateError}</p>
@@ -1016,18 +1024,18 @@ export default function ChallengesPage() {
                 <span>{t('No end date')}</span>
               </label>
               <p className="challenge-form-hint">
-                The start can be today, one of the last 6 days, or later.
-                {' '}
-                {editNoEnd
+                {tx('The start can be today, one of the last 6 days, or later. {t}', {
+  t: editNoEnd
                   ? t('This challenge will keep running until you give it an end date.')
-                  : t('Pick a later end date to extend it.')}
+                  : t('Pick a later end date to extend it.'),
+})}
               </p>
               {editStartMoved && (
                 <p className="challenge-form-warning" role="status">
                   <span className="material-symbols-rounded" aria-hidden="true">warning</span>
                   <span>
                     {editDroppedCheckins > 0
-                      ? `${editDroppedCheckins} check-in${editDroppedCheckins === 1 ? '' : 's'} before ${formatWindowDay(editStartDate)} will be removed when you save, and your streak will be recalculated.`
+                      ? tn(editDroppedCheckins, '{n} check-in before {day} will be removed when you save, and your streak will be recalculated.', '{n} check-ins before {day} will be removed when you save, and your streak will be recalculated.', { day: formatWindowDay(editStartDate) })
                       : `No check-ins fall before ${formatWindowDay(editStartDate)}, so nothing is removed.`}
                   </span>
                 </p>
@@ -1062,7 +1070,9 @@ export default function ChallengesPage() {
               <span className="friend-picker-title">{t('Invite friends')}</span>
               {friendList.length === 0 ? (
                 <p className="friend-picker-empty">
-                  Add friends from <Link to={`/u/${username}`}>{t('your profile')}</Link> first, then invite them here.
+                  {tx('Add friends from {link} first, then invite them here.', {
+  link: <Link to={`/u/${username}`}>{t('your profile')}</Link>,
+})}
                 </p>
               ) : (
                 <div className="friend-picker-list">
@@ -1158,7 +1168,7 @@ export default function ChallengesPage() {
                       <input
                         type="checkbox"
                         checked={Boolean(challenge.completed)}
-                        aria-label={`Mark ${challenge.challenge} complete`}
+                        aria-label={t('Mark {challenge} complete', { challenge: challenge.challenge })}
                         disabled={busy}
                         onChange={() => completeOneTime(challenge)}
                         id={`challenge_${i}`}
@@ -1179,7 +1189,7 @@ export default function ChallengesPage() {
                           <button
                             type="button"
                             className="challenge-icon-btn challenge-icon-btn-edit"
-                            aria-label="Edit challenge"
+                            aria-label={t('Edit challenge')}
                             title="Edit"
                             onClick={() => startEdit(challenge)}
                           >
@@ -1188,7 +1198,7 @@ export default function ChallengesPage() {
                           <button
                             type="button"
                             className="challenge-icon-btn challenge-icon-btn-danger"
-                            aria-label="Delete challenge"
+                            aria-label={t('Delete challenge')}
                             title="Delete"
                             onClick={() => remove(challenge._id)}
                           >
@@ -1221,7 +1231,10 @@ export default function ChallengesPage() {
                           <div className="challenge-reading-head">
                             <span className="challenge-reading-label">{t('Today’s reading')}</span>
                             <span className="challenge-reading-count">
-                              {todayAyahs} of {target} ayahs
+                              {tx('{todayAyahs} of {target} ayahs', {
+                                todayAyahs: todayAyahs,
+                                target: target,
+                              })}
                             </span>
                           </div>
                           <span
@@ -1230,22 +1243,26 @@ export default function ChallengesPage() {
                             aria-valuemin={0}
                             aria-valuemax={target}
                             aria-valuenow={todayAyahs}
-                            aria-label={`${challenge.challenge}: ${todayAyahs} of ${target} ayahs today`}
+                            aria-label={t('{challenge}: {todayAyahs} of {target} ayahs today', { challenge: challenge.challenge, todayAyahs, target })}
                           >
                             <span style={{ width: `${percent}%` }} />
                           </span>
                           <p className="challenge-reading-hint">
                             {challenge.checkedInToday
                               ? t('Target reached — today is checked in.')
-                              : `${Math.max(target - todayAyahs, 0)} more ${Math.max(target - todayAyahs, 0) === 1 ? 'ayah' : 'ayahs'} to check in today.`}
+                              : tn(Math.max(target - todayAyahs, 0), '{n} more ayah to check in today.', '{n} more ayahs to check in today.')}
                           </p>
                         </div>
                         <div className="challenge-checkin-meta">
                           <span className="streak-badge">
                             <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-                            {streak} day streak
+                            {tx('{streak} day streak', {
+                              streak: streak,
+                            })}
                           </span>
-                          <span className="challenge-best-badge">Best {best}</span>
+                          <span className="challenge-best-badge">{tx('Best {best}', {
+  best: best,
+})}</span>
                           {canManage && status === 'active' && (
                             <Link className="btn btn-primary btn-sm" to={readingTo}>
                               <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
@@ -1259,9 +1276,13 @@ export default function ChallengesPage() {
                         <div className="challenge-checkin-meta">
                           <span className="streak-badge">
                             <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-                            {streak} day streak
+                            {tx('{streak} day streak', {
+                              streak: streak,
+                            })}
                           </span>
-                          <span className="challenge-best-badge">Best {best}</span>
+                          <span className="challenge-best-badge">{tx('Best {best}', {
+  best: best,
+})}</span>
                           {canManage && status === 'active' && (
                             <button
                               type="button"
@@ -1323,7 +1344,9 @@ export default function ChallengesPage() {
                 aria-expanded={completedOpen}
                 onClick={() => setCompletedOpen((v) => !v)}
               >
-                <span>Completed ({completedTasks.length})</span>
+                <span>{tx('Completed ({count})', {
+  count: completedTasks.length,
+})}</span>
                 <span className="material-symbols-rounded" aria-hidden="true">
                   {completedOpen ? 'expand_less' : 'expand_more'}
                 </span>
@@ -1347,7 +1370,7 @@ export default function ChallengesPage() {
                               <button
                                 type="button"
                                 className="challenge-icon-btn"
-                                aria-label="Reopen task"
+                                aria-label={t('Reopen task')}
                                 title="Reopen"
                                 disabled={checkinBusy === String(challenge._id)}
                                 onClick={() => completeOneTime(challenge)}
@@ -1357,7 +1380,7 @@ export default function ChallengesPage() {
                               <button
                                 type="button"
                                 className="challenge-icon-btn challenge-icon-btn-danger"
-                                aria-label="Delete challenge"
+                                aria-label={t('Delete challenge')}
                                 title="Delete"
                                 onClick={() => remove(challenge._id)}
                               >
@@ -1410,7 +1433,9 @@ export default function ChallengesPage() {
               <p className="friend-challenge-note">
                 <span className="material-symbols-rounded" aria-hidden="true">group</span>
                 <span>
-                  Add friends from <Link to={`/u/${username}`}>{t('your profile')}</Link> to start one together.
+                  {tx('Add friends from {link} to start one together.', {
+  link: <Link to={`/u/${username}`}>{t('your profile')}</Link>,
+})}
                 </span>
               </p>
             )}
@@ -1525,8 +1550,8 @@ function FriendChallengeCard({
               <button
                 type="button"
                 className="challenge-icon-btn challenge-icon-btn-edit"
-                aria-label="Edit challenge"
-                title="Edit and invite"
+                aria-label={t('Edit challenge')}
+                title={t('Edit and invite')}
                 disabled={busy}
                 onClick={() => onStartEdit(challenge)}
               >
@@ -1537,7 +1562,7 @@ function FriendChallengeCard({
               <button
                 type="button"
                 className="challenge-icon-btn challenge-icon-btn-danger"
-                aria-label={creatorIsYou ? 'Delete challenge' : 'Leave challenge'}
+                aria-label={creatorIsYou ? t('Delete challenge') : t('Leave challenge')}
                 title={creatorIsYou ? 'Delete' : 'Leave'}
                 disabled={busy}
                 onClick={() => onRemove(challenge)}
@@ -1646,7 +1671,9 @@ function FriendChallengeCard({
           {candidates.length === 0 ? (
             <p className="friend-challenge-edit-empty">
               {friends.length === 0 ? (
-                <>Add friends from <Link to={`/u/${username}`}>{t('your profile')}</Link> first.</>
+                <>{tx('Add friends from {link} first.', {
+  link: <Link to={`/u/${username}`}>{t('your profile')}</Link>,
+})}</>
               ) : (
                 t('Everyone on your friends list is already in this challenge.')
               )}
@@ -1722,7 +1749,10 @@ function FriendChallengeCard({
                 <div className="challenge-reading-head">
                   <span className="challenge-reading-label">{t('Today’s reading')}</span>
                   <span className="challenge-reading-count">
-                    {todayAyahs} of {dailyTarget} ayahs
+                    {tx('{todayAyahs} of {dailyTarget} ayahs', {
+                      todayAyahs: todayAyahs,
+                      dailyTarget: dailyTarget,
+                    })}
                   </span>
                 </div>
                 <span
@@ -1731,22 +1761,26 @@ function FriendChallengeCard({
                   aria-valuemin={0}
                   aria-valuemax={dailyTarget}
                   aria-valuenow={todayAyahs}
-                  aria-label={`${challenge.name}: ${todayAyahs} of ${dailyTarget} ayahs today`}
+                  aria-label={t('{name}: {todayAyahs} of {dailyTarget} ayahs today', { name: challenge.name, todayAyahs, dailyTarget })}
                 >
                   <span style={{ width: `${percent}%` }} />
                 </span>
                 <p className="challenge-reading-hint">
                   {mine.checkedInToday
                     ? t('Target reached — today is checked in.')
-                    : `${Math.max(dailyTarget - todayAyahs, 0)} more ${Math.max(dailyTarget - todayAyahs, 0) === 1 ? 'ayah' : 'ayahs'} to check in today.`}
+                    : tn(Math.max(dailyTarget - todayAyahs, 0), '{n} more ayah to check in today.', '{n} more ayahs to check in today.')}
                 </p>
               </div>
               <div className="challenge-checkin-meta">
                 <span className="streak-badge">
                   <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-                  {mine.currentStreak || 0} day streak
+                  {tx('{currentStreak} day streak', {
+                    currentStreak: mine.currentStreak || 0,
+                  })}
                 </span>
-                <span className="challenge-best-badge">Best {mine.maxStreak || 0}</span>
+                <span className="challenge-best-badge">{tx('Best {maxStreak}', {
+  maxStreak: mine.maxStreak || 0,
+})}</span>
                 {status === 'active' && (
                   <Link className="btn btn-primary btn-sm" to={readingTo}>
                     <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
@@ -1760,9 +1794,13 @@ function FriendChallengeCard({
               <div className="challenge-checkin-meta">
                 <span className="streak-badge">
                   <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-                  {mine.currentStreak || 0} day streak
+                  {tx('{currentStreak} day streak', {
+                    currentStreak: mine.currentStreak || 0,
+                  })}
                 </span>
-                <span className="challenge-best-badge">Best {mine.maxStreak || 0}</span>
+                <span className="challenge-best-badge">{tx('Best {maxStreak}', {
+  maxStreak: mine.maxStreak || 0,
+})}</span>
                 {status === 'active' && (
                   <button
                     type="button"
@@ -1862,7 +1900,7 @@ function ChallengeLeaderboard({ entries, kind }) {
               <Link
                 to={`/u/${entry.username}`}
                 className="podium-avatar"
-                aria-label={`Open ${personName(entry)} (${entry.username})'s profile`}
+                aria-label={t('Open {personName} ({username})\'s profile', { personName: personName(entry), username: entry.username })}
               >
                 <Avatar className="avatar-fill" src={entry.avatarUrl} name={personName(entry)} />
               </Link>
@@ -1875,10 +1913,14 @@ function ChallengeLeaderboard({ entries, kind }) {
                 {entry.isYou && <span className="podium-you">{t('You')}</span>}
               </Link>
               <span className="podium-streak">
-                <strong>{entry.currentStreak}</strong> day{entry.currentStreak === 1 ? '' : 's'}
+                {txn(entry.currentStreak, '{n} day', '{n} days', {
+                  n: <strong>{entry.currentStreak}</strong>,
+                })}
               </span>
               {kind === 'quran' && (
-                <span className="podium-today">{entry.todayAyahs} today</span>
+                <span className="podium-today">{tx('{todayAyahs} today', {
+  todayAyahs: entry.todayAyahs,
+})}</span>
               )}
             </div>
             <div className="podium-base" aria-hidden="true">
@@ -1896,7 +1938,7 @@ function ChallengeLeaderboard({ entries, kind }) {
               <Link
                 to={`/u/${entry.username}`}
                 className="leaderboard-player"
-                aria-label={`Open ${entry.username}'s profile`}
+                aria-label={t('Open {username}\'s profile', { username: entry.username })}
               >
                 <Avatar className="friend-avatar" src={entry.avatarUrl} name={personName(entry)} />
                 <span className="leaderboard-name">
@@ -1910,7 +1952,9 @@ function ChallengeLeaderboard({ entries, kind }) {
               <span className="leaderboard-streak">
                 {entry.currentStreak}<span className="leaderboard-unit">d</span>
                 {kind === 'quran' && (
-                  <span className="leaderboard-today">{entry.todayAyahs} today</span>
+                  <span className="leaderboard-today">{tx('{todayAyahs} today', {
+  todayAyahs: entry.todayAyahs,
+})}</span>
                 )}
               </span>
             </div>

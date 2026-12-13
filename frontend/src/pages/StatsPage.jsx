@@ -3,7 +3,7 @@ import { stats as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
 import { localDateKey } from '../utils/date';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(Number(value) || 0);
 
@@ -44,8 +44,8 @@ function PrayerBar({ prayer }) {
 
   return (
     <div className="stats-prayer-row">
-      <span className="stats-prayer-name">{prayer.prayer}</span>
-      <div className="stats-bar" role="figure" aria-label={`${prayer.prayer} status breakdown`}>
+      <span className="stats-prayer-name">{t(prayer.prayer)}</span>
+      <div className="stats-bar" role="figure" aria-label={t('{prayer} status breakdown', { prayer: prayer.prayer })}>
         {cells.map((cell) => (
           <span key={cell.key} className={`stats-bar-cell stats-bar-${cell.key}`}
                 style={{ width: `${(cell.value / safe) * 100}%` }}
@@ -56,7 +56,9 @@ function PrayerBar({ prayer }) {
       <span className="stats-prayer-amount">
         {/* On time: the standard on-time values plus custom ones that count. */}
         <strong>{prayer.onTime ?? prayer.good}</strong>/ {total}
-        <em>{prayer.rate}% on time</em>
+        <em>{tx('{rate}% on time', {
+  rate: prayer.rate,
+})}</em>
       </span>
     </div>
   );
@@ -103,9 +105,15 @@ function ChallengeCard({ challenge }) {
     <article className="stats-challenge-card">
       <strong className="stats-challenge-name">{challenge.name}</strong>
       <div className="stats-challenge-numbers">
-        <span><strong>{current}</strong> current</span>
-        <span><strong>{best}</strong> best</span>
-        <span><strong>{challenge.historyCount}</strong> total check-ins</span>
+        <span>{tx('{strong} current', {
+  strong: <strong>{current}</strong>,
+})}</span>
+        <span>{tx('{strong} best', {
+  strong: <strong>{best}</strong>,
+})}</span>
+        <span>{tx('{strong} total check-ins', {
+  strong: <strong>{challenge.historyCount}</strong>,
+})}</span>
       </div>
       <div className="stats-bar" aria-hidden="true">
         <span className="stats-bar-cell stats-bar-challenge" style={{ width: `${percent}%` }} />
@@ -292,7 +300,7 @@ export default function StatsPage() {
               <ModuleFilter
                 label={t('Report range')}
                 active={filters.salah}
-                options={SALAH_OPTIONS.map((days) => ({ value: days, label: `Last ${days} days` }))}
+                options={SALAH_OPTIONS.map((days) => ({ value: days, label: t('Last {days} days', { days }) }))}
                 onChange={(value) => changeFilter('salah', value)}
                 busy={busySection === 'salah'}
               />
@@ -328,7 +336,7 @@ export default function StatsPage() {
               <ModuleFilter
                 label={t('Report range')}
                 active={filters.challenges}
-                options={CHALLENGE_OPTIONS.map((days) => ({ value: days, label: `Last ${days} days` }))}
+                options={CHALLENGE_OPTIONS.map((days) => ({ value: days, label: t('Last {days} days', { days }) }))}
                 onChange={(value) => changeFilter('challenges', value)}
                 busy={busySection === 'challenges'}
               />
@@ -337,7 +345,7 @@ export default function StatsPage() {
               <StatTile label={t('Total')} value={challenges?.summary?.total ?? 0} />
               <StatTile label={t('Active')} value={challenges?.summary?.active ?? 0} />
               <StatTile label={t('Best streak')} value={challenges?.summary?.bestStreak ?? 0} />
-              <StatTile label={`Check-ins (${challenges?.days ?? filters.challenges}d)`} value={challenges?.summary?.recentCheckInTotal ?? 0} />
+              <StatTile label={t('Check-ins ({days}d)', { days: challenges?.days ?? filters.challenges })} value={challenges?.summary?.recentCheckInTotal ?? 0} />
             </div>
 
             {challenges?.challenges?.length ? (
@@ -356,7 +364,7 @@ export default function StatsPage() {
               <ModuleFilter
                 label={t('Report range')}
                 active={filters.charityMonths}
-                options={CHARITY_OPTIONS.map((months) => ({ value: months, label: `Last ${months} months` }))}
+                options={CHARITY_OPTIONS.map((months) => ({ value: months, label: t('Last {months} months', { months }) }))}
                 onChange={(value) => changeFilter('charityMonths', value)}
                 busy={busySection === 'charityMonths'}
               />

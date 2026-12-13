@@ -17,7 +17,7 @@ function fromISO(value) {
 }
 
 function displayDate(value) {
-  if (!value) return 'Select date';
+  if (!value) return t('Select date');
   return new Intl.DateTimeFormat(locale('en-GB'), {
     day: '2-digit', month: 'short', year: 'numeric',
   }).format(fromISO(value));
@@ -220,7 +220,7 @@ export default function DateField({
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
         aria-labelledby={label ? `${labelId} ${fieldId}-value` : undefined}
-        aria-label={!label && iconOnly ? 'Select date' : undefined}
+        aria-label={!label && iconOnly ? t('Select date') : undefined}
         onClick={() => {
           if (open) {
             setOpen(false);
@@ -259,7 +259,7 @@ export default function DateField({
             className={`app-date-menu is-portal${menuPos?.mobile ? ' is-sheet' : ''}`}
             role="dialog"
             aria-modal={menuPos?.mobile ? 'true' : undefined}
-            aria-label={label ? `${label} calendar` : t('Calendar')}
+            aria-label={label ? t('{label} calendar', { label }) : t('Calendar')}
             style={menuPos?.mobile ? {
               top: 'auto',
               left: '12px',

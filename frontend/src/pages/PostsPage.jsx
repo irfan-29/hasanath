@@ -11,7 +11,7 @@ import FormSelect from '../components/FormSelect';
 import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import NotFound from './NotFound';
-import { t, locale } from '../i18n';
+import { t, locale, tx, tn } from '../i18n';
 
 const REPORT_REASONS = [
   { value: 'spam', label: t('Spam or advertising') },
@@ -170,7 +170,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
     if (blocking) return;
     const target = handle || post.authorName || 'this account';
     const ok = await ask({
-      title: `Block ${target}?`,
+      title: t('Block {target}?', { target }),
       message: t('Their posts will be hidden from your feed and profile. If you are friends, blocking also removes the friendship. They are not told, and you can unblock them later.'),
       confirmLabel: t('Block'),
       danger: true,
@@ -181,7 +181,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
     setError('');
     try {
       await api.block(authorId);
-      toast(`Blocked ${target}`, { kind: 'delete' });
+      toast(t('Blocked {target}', { target }), { kind: 'delete' });
       if (onBlocked) onBlocked(authorId);
       else setRemoved(true);
     } catch (err) {
@@ -209,7 +209,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
         setReportOpen(false);
         navigate('/login');
       } else {
-        setReportError('Could not send that report. Please try again.');
+        setReportError(t('Could not send that report. Please try again.'));
       }
     } finally {
       setReportBusy(false);
@@ -249,8 +249,8 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
           aria-busy={likeState.busy}
           disabled={likeState.busy}
           aria-label={likeState.liked
-            ? `Unlike this post${likeState.count ? `, ${likeState.count} likes` : ''}`
-            : `Like this post${likeState.count ? `, ${likeState.count} likes` : ''}`}
+            ? (likeState.count ? t('Unlike this post, {count} likes', { count: likeState.count }) : t('Unlike this post'))
+            : (likeState.count ? t('Like this post, {count} likes', { count: likeState.count }) : t('Like this post'))}
           title={likeState.liked ? t('Unlike') : t('Like')}
           onClick={handleLike}
         >
@@ -358,7 +358,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                         <span className="material-symbols-rounded" aria-hidden="true">
                           {blocking ? 'hourglass_top' : 'block'}
                         </span>
-                        {blocking ? t('Blocking…') : `Block ${handle || 'author'}`}
+                        {blocking ? t('Blocking…') : t('Block {name}', { name: handle || t('author') })}
                       </button>
                     )}
                   </>
@@ -390,7 +390,9 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       ) : (
         <>
           <p className="post-content">{post.content}</p>
-          {post.reference && <p className="post-reference">Reference: {post.reference}</p>}
+          {post.reference && <p className="post-reference">{tx('Reference: {reference}', {
+  reference: post.reference,
+})}</p>}
           {date}
           {actions}
         </>
@@ -453,10 +455,10 @@ function whenLabel(iso) {
   if (Number.isNaN(at.getTime())) return 'soon';
   const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((startOfDay(at) - startOfDay(new Date())) / 86400000);
-  const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (days <= 0) return `today at ${time}`;
-  if (days === 1) return `tomorrow at ${time}`;
-  return `${at.toLocaleDateString([], { weekday: 'short' })} at ${time}`;
+  const time = at.toLocaleTimeString(locale([]), { hour: 'numeric', minute: '2-digit' });
+  if (days <= 0) return t('today at {time}', { time });
+  if (days === 1) return t('tomorrow at {time}', { time });
+  return t('{day} at {time}', { day: at.toLocaleDateString(locale([]), { weekday: 'short' }), time });
 }
 
 // The end of a paged list. It loads the next page by itself when it scrolls
@@ -621,8 +623,9 @@ export function PostsPage() {
             <span className="material-symbols-rounded" aria-hidden="true">
               {filter === 'liked' ? 'favorite' : 'favorite_border'}
             </span>
-            Liked
-            <span className="post-filter-count">{likedCount}</span>
+            {tx('Liked{part}', {
+  part: <span className="post-filter-count">{likedCount}</span>,
+})}
           </button>
         )}
 
@@ -644,7 +647,7 @@ export function PostsPage() {
           <span className="material-symbols-rounded" aria-hidden="true">schedule</span>
           {postingClosed
             ? t('Posting is paused for now. You can still read, like and share.')
-            : `Welcome! New accounts can share their first post after a short wait. You can post from ${whenLabel(data.canPostAt)}. Until then you can read, like and share.`}
+            : t('Welcome! New accounts can share their first post after a short wait. You can post from {whenLabel}. Until then you can read, like and share.', { whenLabel: whenLabel(data.canPostAt) })}
         </p>
       )}
 
@@ -744,7 +747,7 @@ function PostForm({ post, onClose, onSaved }) {
     } catch (err) {
       if (err.status === 401) setError(t('Sign in to save this post.'));
       else if (err.status === 403 && err.body?.error === 'account-too-new') {
-        setError(`New accounts wait a little before posting. You can share your first post ${whenLabel(err.body.allowedAt)}.`);
+        setError(t('New accounts wait a little before posting. You can share your first post {whenLabel}.', { whenLabel: whenLabel(err.body.allowedAt) }));
       }
       else if (err.body?.error === 'posting-closed') setError(t('Posting is paused for now. Please try again later.'));
       else if (err.body?.error === 'posts-daily-limit') setError(t('Today’s posts are full. Please try again tomorrow.'));
@@ -753,8 +756,8 @@ function PostForm({ post, onClose, onSaved }) {
         // Under a minute is said in seconds: "in 1 minute" for a 20-second gap reads as a long wait.
         const seconds = Math.max(1, Math.ceil(Number(err.body.retryAfter) || 0));
         const minutes = Math.ceil(seconds / 60);
-        const wait = seconds < 60 ? `${seconds} second${seconds === 1 ? '' : 's'}` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
-        setError(`You are posting too often. Try again in ${wait}.`);
+        const wait = seconds < 60 ? tn(seconds, '{n} second', '{n} seconds') : tn(minutes, '{n} minute', '{n} minutes');
+        setError(t('You are posting too often. Try again in {wait}.', { wait }));
       }
       else setError(editing ? t('Could not save those changes.') : t('Could not save that post.'));
     } finally {
@@ -1016,7 +1019,7 @@ export function ProfilePage() {
 
   async function removeFriend(target) {
     const ok = await ask({
-      title: `Remove ${target}?`,
+      title: t('Remove {target}?', { target }),
       message: t('You can send a new friend request later.'),
       confirmLabel: t('Remove'),
       danger: true,
@@ -1053,8 +1056,8 @@ export function ProfilePage() {
 
     const ok = await ask({
       title: isFriend
-        ? `Block @${target} and remove them as a friend?`
-        : `Block @${target}?`,
+        ? t('Block @{target} and remove them as a friend?', { target })
+        : t('Block @{target}?', { target }),
       message: isFriend
         ? t('Blocking removes them from your friends and hides their posts and profile from you. They are not told, and unblocking will not restore the friendship.')
         : t('Their posts and profile will be hidden from you. They are not told, and you can unblock them later.'),
@@ -1066,7 +1069,7 @@ export function ProfilePage() {
     setFriendBusy(true);
     try {
       await api.block(owner.id);
-      toast(`Blocked @${target}`, { kind: 'delete' });
+      toast(t('Blocked @{target}', { target }), { kind: 'delete' });
       await reload();
     } catch (err) {
       toast(t('Could not block that account.'), { kind: 'error' });
@@ -1082,7 +1085,7 @@ export function ProfilePage() {
     setFriendBusy(true);
     try {
       await api.unblock(state.data.owner.id);
-      toast(`Unblocked @${target}`);
+      toast(t('Unblocked @{target}', { target }));
       await reload();
     } catch (err) {
       toast(t('Could not unblock that account.'), { kind: 'error' });
@@ -1093,7 +1096,7 @@ export function ProfilePage() {
 
   async function cancelRequest(entry) {
     const ok = await ask({
-      title: `Cancel your request to ${personName(entry)}?`,
+      title: t('Cancel your request to {personName}?', { personName: personName(entry) }),
       message: t('They will no longer see it.'),
       confirmLabel: t('Cancel request'),
       danger: true,
@@ -1234,7 +1237,10 @@ export function ProfilePage() {
       {blocked ? (
         <div className="profile-blocked-panel">
           <span className="material-symbols-rounded" aria-hidden="true">block</span>
-          <h2>You blocked {ownerName}{personHandle(owner) ? ` (${personHandle(owner)})` : ''}</h2>
+          <h2>{tx('You blocked {ownerName}{text}', {
+  ownerName: ownerName,
+  text: personHandle(owner) ? ` (${personHandle(owner)})` : '',
+})}</h2>
           <p>{t('Their posts and friend list are hidden from you. Unblock them to see this profile again.')}</p>
         </div>
       ) : (
@@ -1252,8 +1258,9 @@ export function ProfilePage() {
               onClick={() => setTab('posts')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">post</span>
-              Posts
-              <span className="profile-tab-count">{postCount}</span>
+              {tx('Posts{part}', {
+  part: <span className="profile-tab-count">{postCount}</span>,
+})}
             </button>
             <button
               type="button"
@@ -1265,8 +1272,9 @@ export function ProfilePage() {
               onClick={() => setTab('friends')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">group</span>
-              Friends
-              <span className="profile-tab-count">{friendCount || 0}</span>
+              {tx('Friends{part}', {
+  part: <span className="profile-tab-count">{friendCount || 0}</span>,
+})}
             </button>
           </div>
 
@@ -1331,7 +1339,7 @@ export function ProfilePage() {
                             <Link
                               className="friend-suggestion-avatar"
                               to={`/u/${entry.username}`}
-                              aria-label={`Open ${personName(entry)}’s profile`}
+                              aria-label={t('Open {personName}’s profile', { personName: personName(entry) })}
                             >
                               <Avatar className="avatar-fill" src={entry.avatarUrl} name={personName(entry)} />
                             </Link>
@@ -1343,7 +1351,7 @@ export function ProfilePage() {
                             )}
                             <span className="friend-suggestion-meta">
                               {entry.mutualCount > 0
-                                ? `${entry.mutualCount} mutual friend${entry.mutualCount === 1 ? '' : 's'}`
+                                ? tn(entry.mutualCount, '{n} mutual friend', '{n} mutual friends')
                                 : t('New here')}
                             </span>
                             <button
@@ -1475,7 +1483,7 @@ export function ProfilePage() {
                               type="button"
                               className="friend-remove"
                               title={t('Cancel request')}
-                              aria-label={`Cancel friend request to ${personName(entry)}`}
+                              aria-label={t('Cancel friend request to {personName}', { personName: personName(entry) })}
                               disabled={friendBusy}
                               onClick={() => cancelRequest(entry)}
                             >
@@ -1491,7 +1499,7 @@ export function ProfilePage() {
 
               <section className="profile-friends-block">
                 <h3 className="profile-friends-title">
-                  {isOwner ? t('Your friends') : `${ownerName}'s friends`}
+                  {isOwner ? t('Your friends') : t('{ownerName}\'s friends', { ownerName })}
                 </h3>
                 {friends.length === 0 ? (
                   <p className="friend-empty">
@@ -1507,15 +1515,17 @@ export function ProfilePage() {
                         <div className="friend-identity">
                           <Link className="friend-handle" to={`/u/${friend.username}`}>{personName(friend)}</Link>
                           <span className="friend-since">
-                            {personHandle(friend) && `${personHandle(friend)} · `}
-                            Friends since {new Date(friend.since).toLocaleDateString(locale('en-GB'), { day: '2-digit', month: 'short', year: 'numeric' })}
+                            {tx('{personHandle}Friends since {localeDateString}', {
+                              personHandle: personHandle(friend) && `${personHandle(friend)} · `,
+                              localeDateString: new Date(friend.since).toLocaleDateString(locale('en-GB'), { day: '2-digit', month: 'short', year: 'numeric' }),
+                            })}
                           </span>
                         </div>
                         {isOwner && (
                           <button
                             type="button"
                             className="friend-remove"
-                            aria-label={`Remove ${personName(friend)}`}
+                            aria-label={t('Remove {personName}', { personName: personName(friend) })}
                             title={t('Remove friend')}
                             disabled={friendBusy}
                             onClick={() => removeFriend(friend.username)}

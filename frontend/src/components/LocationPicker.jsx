@@ -22,13 +22,13 @@ async function reverseLabel(latitude, longitude) {
     const response = await fetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
     );
-    if (!response.ok) return 'My location';
+    if (!response.ok) return t('My location');
     const data = await response.json();
     const parts = [data.city || data.locality, data.principalSubdivision, data.countryName]
       .filter(Boolean);
-    return parts.length ? parts.join(', ') : 'My location';
+    return parts.length ? parts.join(', ') : t('My location');
   } catch (err) {
-    return 'My location';
+    return t('My location');
   }
 }
 

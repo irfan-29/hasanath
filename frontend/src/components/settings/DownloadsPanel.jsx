@@ -9,7 +9,7 @@ import {
 import { usage } from '../../services/offline/db';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 
 // Settings > Downloads: what is kept on this phone for reading and listening
 // without a connection. Everything here is the reader's choice except the
@@ -22,8 +22,8 @@ const HADITH_LANG_KEY = 'salah-hadith-lang';
 
 function formatBytes(bytes) {
   if (!bytes) return '';
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+  if (bytes < 1024 * 1024) return t('{max} KB', { max: Math.max(1, Math.round(bytes / 1024)) });
+  return t('{value} MB', { value: (bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0) });
 }
 
 function Progress({ job }) {
@@ -117,7 +117,7 @@ export default function DownloadsPanel({ editions = [] }) {
 
   async function confirmRemove(what, action) {
     const ok = await ask({
-      title: `Remove ${what}?`,
+      title: t('Remove {what}?', { what }),
       message: t('It will no longer open without a connection. You can download it again at any time.'),
       confirmLabel: t('Remove'),
       danger: true,
@@ -129,16 +129,15 @@ export default function DownloadsPanel({ editions = [] }) {
     <>
       <div className="form-section-title">{t('Downloads')}</div>
       <p className="form-section-hint">
-        Keep the Qur’an, hadith and recitations on this phone, so they open instantly and work with no
-        internet. Your salah log, challenges and posts still need a connection.
-        {used ? ` Using about ${formatBytes(used)} on this phone.` : ''}
+        {t('Keep the Qur’an, hadith and recitations on this phone, so they open instantly and work with no internet. Your salah log, challenges and posts still need a connection.')}
+        {used ? ` ${t('Using about {bytes} on this phone.', { bytes: formatBytes(used) })}` : ''}
       </p>
 
       <div className="offline-group">
         <div className="offline-group-title">{t('Qur’an')}</div>
         <Row
           title={t('Arabic text')}
-          detail="All 114 surahs. About 5 MB to download."
+          detail={t('All 114 surahs. About 5 MB to download.')}
           job={jobFor(QURAN_JOB)}
           stored={quranStored}
           onDownload={() => downloadQuranText()}
@@ -153,7 +152,7 @@ export default function DownloadsPanel({ editions = [] }) {
             <Row
               key={value}
               title={edition.author || edition.id}
-              detail={`${edition.language} translation. Downloads when you add it.`}
+              detail={t('{language} translation. Downloads when you add it.', { language: edition.language })}
               job={jobFor(translationJob(edition.id))}
               stored={translationIds.includes(edition.id)}
               onDownload={() => downloadTranslation(value)}
@@ -173,8 +172,10 @@ export default function DownloadsPanel({ editions = [] }) {
           const stored = hadithStored[c.id];
           const langs = hadithLanguage && (c.languages || []).some((l) => l.code === hadithLanguage) ? [hadithLanguage] : [];
           const detail = stored
-            ? `Arabic and ${(stored.languages || []).map((l) => l.label).join(', ')}${stored.bytes ? ` · ${formatBytes(stored.bytes)}` : ''}`
-            : `Arabic and English${langs.length ? ` and ${langs[0] === 'urd' ? 'Urdu' : 'Tamil'}` : ''} · ${LARGE_BOOKS.has(c.id) ? 'large, use Wi-Fi' : 'small'}`;
+            ? t('Arabic and {join}{text}', { join: (stored.languages || []).map((l) => l.label).join(', '), text: stored.bytes ? ` · ${formatBytes(stored.bytes)}` : '' })
+            : `${langs.length
+              ? (langs[0] === 'urd' ? t('Arabic and English and Urdu') : t('Arabic and English and Tamil'))
+              : t('Arabic and English')} · ${LARGE_BOOKS.has(c.id) ? t('large, use Wi-Fi') : t('small')}`;
           return (
             <Row
               key={c.id}
@@ -208,7 +209,7 @@ export default function DownloadsPanel({ editions = [] }) {
 
       <div className="offline-group">
         <div className="offline-group-title">{t('Duas')}</div>
-        <Row title={t('Duas and dhikr')} detail="Kept on this phone automatically after your first visit." stored />
+        <Row title={t('Duas and dhikr')} detail={t('Kept on this phone automatically after your first visit.')} stored />
       </div>
     </>
   );

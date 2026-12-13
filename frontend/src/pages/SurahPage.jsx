@@ -6,7 +6,7 @@ import { useFavourites } from '../hooks/useFavourites';
 import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
-import { t, dirIcon } from '../i18n';
+import { t, dirIcon, tx } from '../i18n';
 
 // The reader has two presentations of the same surah: the long list and one
 // ayah at a time with previous/next. Single ayah is the default and the first
@@ -54,7 +54,7 @@ export default function SurahPage() {
   // "Surah Al-Fatiha (1) · Hasanath" in the tab, in history and in search
   // results, once the surah's name is known.
   useEffect(() => {
-    if (data && data.surahName) setPageTitle(`Surah ${data.surahName} (${data.surahNo})`);
+    if (data && data.surahName) setPageTitle(t('Surah {surahName} ({surahNo})', { surahName: data.surahName, surahNo: data.surahNo }));
   }, [data]);
   const [error, setError] = useState('');
   const [view, setView] = useState(() => viewFromParams(params));
@@ -402,7 +402,7 @@ export default function SurahPage() {
       )));
       done.forEach((entry) => {
         if (entry.result.justCompleted) {
-          toast(`${entry.result.challenge.challenge || entry.result.challenge.name} complete for today`);
+          toast(t('{challenge} complete for today', { challenge: entry.result.challenge.challenge || entry.result.challenge.name }));
         }
       });
     }, 500);
@@ -426,7 +426,7 @@ export default function SurahPage() {
   }
 
   if (error) return <><div className="page-header"><h1>{t('Surah')}</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
-  if (!data) return <Loader variant="page" label={`Loading ${surahNo}`} />;
+  if (!data) return <Loader variant="page" label={t('Loading {surahNo}', { surahNo })} />;
 
   // One renderer for both views so the Arabic text, translations, share and
   // bookmark controls cannot drift apart between the list and the single ayah.
@@ -435,12 +435,12 @@ export default function SurahPage() {
     const on = isFavourite(data.surahNo, ayahNo) || favKeys.has(`${data.surahNo}:${ayahNo}`);
     const shared = shareNotice.ayah === ayahNo ? shareNotice.status : '';
     const shareLabel = shared === 'copied'
-      ? 'Ayah text copied'
+      ? t('Ayah text copied')
       : shared === 'shared'
-        ? 'Ayah shared'
+        ? t('Ayah shared')
         : shared === 'failed'
-          ? 'Could not share ayah'
-          : `Share ${data.surahName} ${data.surahNo}:${ayahNo}`;
+          ? t('Could not share ayah')
+          : t('Share {surahName} {surahNo}:{ayahNo}', { surahName: data.surahName, surahNo: data.surahNo, ayahNo });
     return (
       <article
         key={ayahNo}
@@ -448,7 +448,9 @@ export default function SurahPage() {
         className={`ayah-block${view === 'single' ? ' ayah-block--single' : ''}`}
       >
         <div className="ayah-head">
-          <p className="ayah-number">Ayah {ayahNo}</p>
+          <p className="ayah-number">{tx('Ayah {ayahNo}', {
+  ayahNo: ayahNo,
+})}</p>
           <div className="ayah-actions">
             <button
               type="button"
@@ -521,7 +523,9 @@ export default function SurahPage() {
       <header className="page-header reader-header surah-reader-header" ref={headerRef}>
         <div className="surah-header-top">
           <div className="surah-header-title">
-            <p className="surah-page-kicker">Surah {data.surahNo} of 114</p>
+            <p className="surah-page-kicker">{tx('Surah {surahNo} of 114', {
+  surahNo: data.surahNo,
+})}</p>
             <h1>{data.surahName}</h1>
           </div>
           <p className="surah-arabic-line">
@@ -545,7 +549,9 @@ export default function SurahPage() {
             </span>
             <span className="surah-meta-pill">
               <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
-              {data.totalAyah} Ayahs
+              {tx('{totalAyah} Ayahs', {
+                totalAyah: data.totalAyah,
+              })}
             </span>
           </div>
 
@@ -584,8 +590,9 @@ export default function SurahPage() {
       <div className="ayah-jump">
         <div className="ayah-jump-head">
           <label htmlFor="ayahRange" className="ayah-jump-label">
-            Go to ayah
-            <span className="ayah-jump-value">{view === 'single' ? jumpAyah : selectedAyah}</span>
+            {tx('Go to ayah{part}', {
+  part: <span className="ayah-jump-value">{view === 'single' ? jumpAyah : selectedAyah}</span>,
+})}
           </label>
           <button
             type="button"
@@ -635,7 +642,7 @@ export default function SurahPage() {
                       aria-valuemin={0}
                       aria-valuemax={target}
                       aria-valuenow={count}
-                      aria-label={`${name}: ${count} of ${target} ayahs today`}
+                      aria-label={t('{name}: {count} of {target} ayahs today', { name, count, target })}
                     >
                       <span style={{ width: `${percent}%` }} />
                     </span>
@@ -685,7 +692,7 @@ export default function SurahPage() {
           <Link
             className="surah-pager-link"
             to={`/surah/${data.previousSurah.surahNo}`}
-            aria-label={`Previous surah: ${data.previousSurah.surahNo}. ${data.previousSurah.surahName}`}
+            aria-label={t('Previous surah: {surahNo}. {surahName}', { surahNo: data.previousSurah.surahNo, surahName: data.previousSurah.surahName })}
           >
             <span className="surah-pager-direction">
               <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
@@ -712,7 +719,7 @@ export default function SurahPage() {
           <Link
             className="surah-pager-link is-next"
             to={`/surah/${data.nextSurah.surahNo}`}
-            aria-label={`Next surah: ${data.nextSurah.surahNo}. ${data.nextSurah.surahName}`}
+            aria-label={t('Next surah: {surahNo}. {surahName}', { surahNo: data.nextSurah.surahNo, surahName: data.nextSurah.surahName })}
           >
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next surah')}</span>

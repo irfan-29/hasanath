@@ -12,6 +12,7 @@
 
 import * as db from './db';
 import { splitHadithEdition, mergeSections } from './hadith';
+import { t } from '../../i18n';
 
 const QURAN_API = 'https://quranapi.pages.dev/api';
 const EDITIONS_CDN = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions';
@@ -90,10 +91,10 @@ async function track(id, label, work) {
 
 function messageFor(err) {
   const text = String((err && err.message) || '');
-  if (/QuotaExceeded|storage-full|quota/i.test(text)) return 'Not enough space on this phone.';
-  if (text === 'storage-unavailable') return 'This browser cannot save downloads.';
-  if (text === 'audio-not-saveable') return 'This recitation cannot be saved for offline listening.';
-  return 'Could not download. Check the connection and try again.';
+  if (/QuotaExceeded|storage-full|quota/i.test(text)) return t('Not enough space on this phone.');
+  if (text === 'storage-unavailable') return t('This browser cannot save downloads.');
+  if (text === 'audio-not-saveable') return t('This recitation cannot be saved for offline listening.');
+  return t('Could not download. Check the connection and try again.');
 }
 
 // ---- Fetching ---------------------------------------------------------------
@@ -161,7 +162,7 @@ function slimSurah(no, raw) {
   }
   return {
     surahNo: no,
-    surahName: raw.surahName || `Surah ${no}`,
+    surahName: raw.surahName || t('Surah {no}', { no }),
     surahNameArabic: raw.surahNameArabic || '',
     surahNameTranslation: raw.surahNameTranslation || '',
     revelationPlace: raw.revelationPlace || '',

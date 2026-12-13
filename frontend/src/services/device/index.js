@@ -478,8 +478,8 @@ export function syncNow(keep) {
     })
     .catch((err) => {
       lastError = err && err.status === 401
-        ? 'Sign in again to sync.'
-        : 'Could not reach your account. Your changes are safe on this phone and will sync later.';
+        ? t('Sign in again to sync.')
+        : t('Could not reach your account. Your changes are safe on this phone and will sync later.');
       // Try again later without being asked.
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => { syncNow().catch(() => {}); }, RETRY_MS);

@@ -70,8 +70,8 @@ function showClock(minutes, twelveHour) {
 function showSpan(minutes) {
   const m = Math.max(0, Math.round(minutes));
   const h = Math.floor(m / 60);
-  if (!h) return `${m} min`;
-  return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+  if (!h) return t('{m} min', { m });
+  return m % 60 ? t('{h}h {m}m', { h, m: m % 60 }) : t('{h}h', { h });
 }
 
 // ---- Sky colour --------------------------------------------------------------
@@ -199,20 +199,20 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
 
   // The day's events in minutes, and how the cards wrote their times.
   const model = useMemo(() => {
-    const t = {};
+    const minutesOf = {};
     const text = {};
     let twelveHour = false;
     for (const row of prayerTimes || []) {
       const key = row.timeType === 'Jummah' ? 'dhuhr' : String(row.timeType || '').toLowerCase();
       const minutes = clockMinutes(row.time);
       if (minutes === null) continue;
-      t[key] = minutes;
-      text[key] = { name: LABELS[row.timeType] || row.timeType, time: String(row.time).replace(/\s*\(.*\)$/, '') };
+      minutesOf[key] = minutes;
+      text[key] = { name: t(LABELS[row.timeType] || row.timeType), time: String(row.time).replace(/\s*\(.*\)$/, '') };
       if (/[ap]m/i.test(row.time)) twelveHour = true;
     }
-    const complete = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].every((k) => Number.isFinite(t[k]))
-      && t.fajr < t.sunrise && t.sunrise < t.dhuhr && t.dhuhr < t.asr && t.asr < t.maghrib && t.maghrib < t.isha;
-    return complete ? { t, text, twelveHour } : null;
+    const complete = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].every((k) => Number.isFinite(minutesOf[k]))
+      && minutesOf.fajr < minutesOf.sunrise && minutesOf.sunrise < minutesOf.dhuhr && minutesOf.dhuhr < minutesOf.asr && minutesOf.asr < minutesOf.maghrib && minutesOf.maghrib < minutesOf.isha;
+    return complete ? { t: minutesOf, text, twelveHour } : null;
   }, [prayerTimes]);
 
   const isToday = Boolean(model) && clock.dateKey === dateKey;
@@ -313,13 +313,13 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
   let kicker;
   let headline;
   if (drag !== null) {
-    kicker = current ? `${current} time` : 'After sunrise';
+    kicker = current ? t('{current} time', { current: t(current) }) : t('After sunrise');
     headline = showClock(viewMinute, model.twelveHour);
   } else if (isToday) {
-    kicker = current ? `Now · ${current}` : 'Now · after sunrise';
-    headline = `${model.text[nextKey].name} in ${showSpan(untilNext)}`;
+    kicker = current ? t('Now · {current}', { current: t(current) }) : t('Now · after sunrise');
+    headline = t('{name} in {span}', { name: model.text[nextKey].name, span: showSpan(untilNext) });
   } else {
-    kicker = 'Daylight';
+    kicker = t('Daylight');
     headline = showSpan(dayLength);
   }
 

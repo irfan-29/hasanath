@@ -26,7 +26,7 @@ export default function DownloadTray() {
                   ? t('Available offline')
                   : failed
                     ? job.error
-                    : pct === null ? t('Downloading…') : `Downloading · ${pct}%`}
+                    : pct === null ? t('Downloading…') : t('Downloading · {pct}%', { pct })}
               </span>
               {!done && !failed && (
                 <span className="download-bar" aria-hidden="true">

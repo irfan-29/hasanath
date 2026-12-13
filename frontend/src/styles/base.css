@@ -19845,3 +19845,76 @@ html[dir="rtl"] .salah-ring-label span {
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+/* Text that is content, not interface: a Qur'an translation, a hadith, a
+   dua's meaning, a post, a notification, a name someone typed. It may well be
+   in English or Tamil while the menus are in Urdu, so each paragraph takes its
+   direction from its own first letters instead of from the page. Without
+   this, an English sentence in an Urdu screen gets its full stop on the
+   wrong side. */
+html[dir="rtl"] .ayah-translation-text,
+html[dir="rtl"] .ayah-translation-label,
+html[dir="rtl"] .featured-ayah-translation,
+html[dir="rtl"] .featured-ayah-edition,
+html[dir="rtl"] .favourite-translation,
+html[dir="rtl"] .surah-translation,
+html[dir="rtl"] .post-content,
+html[dir="rtl"] .post-reference,
+html[dir="rtl"] .post-author-name,
+html[dir="rtl"] .notif-title,
+html[dir="rtl"] .notif-text,
+html[dir="rtl"] .dhikr-meaning,
+html[dir="rtl"] .dhikr-transliteration,
+html[dir="rtl"] .dhikr-dua-transliteration,
+html[dir="rtl"] .dhikr-dua-source,
+html[dir="rtl"] .sticky-banner-text,
+html[dir="rtl"] .challenge-title-block,
+html[dir="rtl"] .friend-challenge-name,
+html[dir="rtl"] .stats-challenge-name,
+html[dir="rtl"] .podium-name-text,
+html[dir="rtl"] .ayah-reading-name {
+  unicode-bidi: plaintext;
+}
+
+/* An address, a username, an email and a code are written left to right in
+   every language. */
+html[dir="rtl"] input[type="email"],
+html[dir="rtl"] input[type="url"],
+html[dir="rtl"] input[type="password"],
+html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="tel"],
+html[dir="rtl"] input[inputmode="numeric"],
+html[dir="rtl"] code {
+  direction: ltr;
+  text-align: right;
+}
+
+/* The sky is a picture of the day, not a sentence: the sun still travels from
+   left to right. Keep the drawing and the labels pinned to it the way they
+   are; only the caption underneath is written in the reader's direction. */
+html[dir="rtl"] .sky-card {
+  direction: ltr;
+}
+
+html[dir="rtl"] .sky-caption {
+  direction: rtl;
+}
+
+/* A clock time ("5:12 AM") and a date written out by the server
+   ("10 Dec 2026", "1 Rajab 1448") keep their own order instead of being
+   reshuffled around the Urdu text beside them. A picked value (a location, a
+   dhikr, a reciter) takes its direction from its own letters. */
+html[dir="rtl"] .prayer-time,
+html[dir="rtl"] .sky-mark-time,
+html[dir="rtl"] .salah-status-start {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+html[dir="rtl"] .hijri,
+html[dir="rtl"] .hijri-title,
+html[dir="rtl"] .app-field-value,
+html[dir="rtl"] .option-item-custom,
+html[dir="rtl"] .custom-selector > span:first-child {
+  unicode-bidi: plaintext;
+}

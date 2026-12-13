@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 // The Kaaba's coordinates - every Qibla bearing is the initial great-circle
 // bearing from the reader's spot to this point.
@@ -76,7 +76,7 @@ export default function QiblaPage() {
       return apply(pos.coords.latitude, pos.coords.longitude, 'gps');
     } catch {
       if (fresh) {
-        setNote("Couldn't get your current location. Allow location access for Hasanath and try again.");
+        setNote(t('Couldn\'t get your current location. Allow location access for Hasanath and try again.'));
       }
     }
     try {
@@ -124,7 +124,7 @@ export default function QiblaPage() {
       if (window.DeviceOrientationEvent?.requestPermission) {
         const res = await window.DeviceOrientationEvent.requestPermission();
         if (res !== 'granted') {
-          setNote('Compass permission was declined. Allow motion access for this site in your browser settings - until then the dial keeps north up.');
+          setNote(t('Compass permission was declined. Allow motion access for this site in your browser settings - until then the dial keeps north up.'));
           return;
         }
       }
@@ -133,7 +133,7 @@ export default function QiblaPage() {
       setLive(true);
       setNote('');
     } catch {
-      setNote('This device has no compass - the dial keeps north up.');
+      setNote(t('This device has no compass - the dial keeps north up.'));
     }
   }
 
@@ -142,8 +142,8 @@ export default function QiblaPage() {
   // turn until the Kaaba mark glows, and that edge is the Qibla.
   const aligned = ready && live && Math.abs(normalize(state.bearing - heading + 180) - 180) < 4;
   const sourceNote = state.source === 'gps'
-    ? 'Using your current location'
-    : `Using your saved location${state.place ? `: ${state.place}` : ''}`;
+    ? t('Using your current location')
+    : t('Using your saved location{text}', { text: state.place ? `: ${state.place}` : '' });
   const onPhone = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
   return (
@@ -203,7 +203,9 @@ export default function QiblaPage() {
               <span className="qibla-degree">&deg;</span>
             </div>
             <div className="qibla-meta">
-              from true north &middot; {Math.round(state.distanceKm).toLocaleString()} km to the Kaaba
+              {tx('from true north · {distanceKm} km to the Kaaba', {
+  distanceKm: Math.round(state.distanceKm).toLocaleString(),
+})}
             </div>
             <div className="qibla-source">{sourceNote}</div>
             {/* Travelled since? One tap takes a new position. */}

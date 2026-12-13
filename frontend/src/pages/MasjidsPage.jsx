@@ -4,7 +4,7 @@ import { api } from '../services/api';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import { useToast } from '../components/ToastProvider';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 // The map and its library load only when this page is opened. The download is
 // started as soon as the page mounts (see the effect below), alongside the
@@ -31,16 +31,16 @@ const MasjidsMap = lazy(loadMap);
 // the roads, the traffic and how the reader likes to travel.
 
 const RADII = [
-  { metres: 2000, label: t('2 km') },
-  { metres: 5000, label: t('5 km') },
-  { metres: 10000, label: t('10 km') },
+  { metres: 2000, label: '2 km' },
+  { metres: 5000, label: '5 km' },
+  { metres: 10000, label: '10 km' },
 ];
 const DEFAULT_RADIUS = 2000;
 
 // "350 m" up close, "2.4 km" beyond; nobody needs metres at five kilometres.
 function distanceLabel(metres) {
   if (metres < 950) return `${Math.max(10, Math.round(metres / 10) * 10)} m`;
-  return `${(metres / 1000).toFixed(metres < 9950 ? 1 : 0)} km`;
+  return t('{value} km', { value: (metres / 1000).toFixed(metres < 9950 ? 1 : 0) });
 }
 
 // Google Maps' own link formats: no key, and on a phone they open the Maps app.
@@ -154,8 +154,9 @@ export default function MasjidsPage() {
             <LocationPicker value="" open={pickerOpen} onOpenChange={setPickerOpen} onSelect={choosePlace} />
           </div>
           <p className="masjid-hint">
-            The place you choose is saved as your location, and is also used for{' '}
-            <Link to="/salah-timings">{t('prayer times')}</Link>.
+            {tx('The place you choose is saved as your location, and is also used for {link}.', {
+  link: <Link to="/salah-timings">{t('prayer times')}</Link>,
+})}
           </p>
         </div>
       ) : (
@@ -209,11 +210,15 @@ export default function MasjidsPage() {
 
       {!busy && state.status === 'ready' && state.masjids.length === 0 && (
         <div className="masjid-status">
-          <p className="post-empty">No masjids were found within {radiusText} of here.</p>
+          <p className="post-empty">{tx('No masjids were found within {radiusText} of here.', {
+  radiusText: radiusText,
+})}</p>
           {radius < widest && (
             <button type="button" className="btn btn-primary" onClick={() => chooseRadius(widest)}>
               <span className="material-symbols-rounded" aria-hidden="true">search</span>
-              Search {RADII[RADII.length - 1].label}
+              {tx('Search {label}', {
+  label: RADII[RADII.length - 1].label,
+})}
             </button>
           )}
         </div>
@@ -222,7 +227,11 @@ export default function MasjidsPage() {
       {!busy && state.status === 'ready' && state.masjids.length > 0 && (
         <>
           <p className="masjid-count" role="status">
-            {state.masjids.length} {state.masjids.length === 1 ? 'masjid' : 'masjids'} within {radiusText}, nearest first
+            {tx('{count} {value} within {radiusText}, nearest first', {
+              count: state.masjids.length,
+              value: state.masjids.length === 1 ? 'masjid' : 'masjids',
+              radiusText: radiusText,
+            })}
           </p>
           <div className="masjid-map-wrap" ref={mapWrapRef}>
             <Suspense fallback={<div className="masjid-map masjid-map-loading"><Loader variant="inline" label={t('Loading the map')} /></div>}>
@@ -248,7 +257,9 @@ export default function MasjidsPage() {
                     <span className="masjid-distance">{distanceLabel(place.distance)}</span>
                     {place.address ? ` · ${place.address}` : (!place.name ? t(' · Name not on the map yet') : '')}
                   </p>
-                  {place.jumuah && <p className="masjid-meta">Jumu’ah: {place.jumuah}</p>}
+                  {place.jumuah && <p className="masjid-meta">{tx('Jumu’ah: {jumuah}', {
+  jumuah: place.jumuah,
+})}</p>}
                   <div className="masjid-actions">
                     <a className="btn btn-primary btn-sm" href={directionsUrl(place)} target="_blank" rel="noopener noreferrer">
                       <span className="material-symbols-rounded" aria-hidden="true">directions</span>
@@ -278,17 +289,17 @@ export default function MasjidsPage() {
 
       {hasPlace && (
         <p className="masjid-note">
-          Places come from{' '}
-          <a href="https://masjidnear.me" target="_blank" rel="noopener noreferrer">masjidnear.me</a> and{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{t('OpenStreetMap')}</a>,
-          and the map is drawn by OpenStreetMap. If a masjid is missing or its name is wrong, you can{' '}
-          <a
+          {tx('Places come from {link} and {link2}, and the map is drawn by OpenStreetMap. If a masjid is missing or its name is wrong, you can {link3}, and it will appear here for everyone.', {
+  link: <a href="https://masjidnear.me" target="_blank" rel="noopener noreferrer">masjidnear.me</a>,
+  link2: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>,
+  link3: <a
             href={state.center ? `https://www.openstreetmap.org/edit#map=17/${state.center.latitude}/${state.center.longitude}` : 'https://www.openstreetmap.org/'}
             target="_blank"
             rel="noopener noreferrer"
           >
             {t('add or correct it on OpenStreetMap')}
-          </a>, and it will appear here for everyone.
+          </a>,
+})}
         </p>
       )}
     </>

@@ -5,7 +5,7 @@ import { useSession } from '../hooks/useSession.jsx';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
-import { t, locale } from '../i18n';
+import { t, locale, tx, tn } from '../i18n';
 
 // One centre for everything someone else did TO you: friend requests, shared
 // challenge invitations, and the acceptance notices that follow. The phone
@@ -30,13 +30,13 @@ function timeAgo(value) {
   const then = new Date(value).getTime();
   if (!Number.isFinite(then)) return '';
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (seconds < 60) return 'Just now';
+  if (seconds < 60) return t('Just now');
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return t('{minutes} min ago', { minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
+  if (hours < 24) return t('{hours} hr ago', { hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  if (days < 7) return tn(days, '{n} day ago', '{n} days ago');
   return new Date(value).toLocaleDateString(locale('en-GB'), {
     day: '2-digit', month: 'short', year: 'numeric',
   });
@@ -95,19 +95,19 @@ export default function NotificationsPage() {
   const acceptFriend = (friendshipId) => run(
     `accept-${friendshipId}`,
     () => friendsApi.accept(friendshipId),
-    'Friend request accepted'
+    t('Friend request accepted')
   );
 
   const declineFriend = (friendshipId) => run(
     `decline-${friendshipId}`,
     () => friendsApi.decline(friendshipId),
-    'Friend request declined'
+    t('Friend request declined')
   );
 
   const respondChallenge = (challengeId, action) => run(
     `${action}-${challengeId}`,
     () => friendChallenges.respond(challengeId, action),
-    action === 'accept' ? 'Challenge joined' : 'Invitation declined'
+    action === 'accept' ? t('Challenge joined') : t('Invitation declined')
   );
 
   const markAllRead = () => run('read-all', () => notificationsApi.readAll());
@@ -194,7 +194,9 @@ export default function NotificationsPage() {
         </div>
         <div className="notif-toolbar">
           {feed.unread > 0 && (
-            <span className="notif-count-pill">{feed.unread} unread</span>
+            <span className="notif-count-pill">{tx('{unread} unread', {
+  unread: feed.unread,
+})}</span>
           )}
           <button
             type="button"
@@ -220,10 +222,11 @@ export default function NotificationsPage() {
           <span className="notif-empty-icon material-symbols-rounded" aria-hidden="true">notifications</span>
           <strong>{t('Nothing here yet.')}</strong>
           <p>
-            Requests and challenge invitations will show up here.{' '}
-            <Link className="notif-link" to={username ? `/u/${username}` : '/account'}>
+            {tx('Requests and challenge invitations will show up here. {link}.', {
+  link: <Link className="notif-link" to={username ? `/u/${username}` : '/account'}>
               {t('Find friends on your profile')}
-            </Link>.
+            </Link>,
+})}
           </p>
         </div>
       ) : (

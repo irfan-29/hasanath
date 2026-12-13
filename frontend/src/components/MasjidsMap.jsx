@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 import 'leaflet/dist/leaflet.css';
 
 // The map on the Masjids Nearby page: the reader's position and a pin for each
@@ -124,8 +124,7 @@ export default function MasjidsMap({ center, masjids, selectedId, onSelect, dist
       <div className="masjid-map" ref={nodeRef} role="region" aria-label={t('Map of nearby masjids')} />
       {!tilesReady && (
         <div className="masjid-map-wait" role="status">
-          <span className="masjid-map-spinner" aria-hidden="true" />
-          Loading the map…
+          <span className="masjid-map-spinner" aria-hidden="true" />{t('Loading the map…')}
         </div>
       )}
     </div>

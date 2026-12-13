@@ -6,7 +6,7 @@ import { useToast } from '../ToastProvider';
 import FormSelect from '../FormSelect';
 import { copyText } from '../../utils/clipboard';
 import { localDateKey } from '../../utils/date';
-import { t, dirIcon } from '../../i18n';
+import { t, dirIcon, tx } from '../../i18n';
 
 // A reading challenge's window uses the same presets as the Challenges page,
 // plus the open-ended option the server already supports.
@@ -63,7 +63,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
     let cancelled = false;
     challenges.list()
       .then((payload) => { if (!cancelled) setChallengeList(payload.challenges || []); })
-      .catch(() => { if (!cancelled) setChallengeError('Could not load your reading challenge.'); })
+      .catch(() => { if (!cancelled) setChallengeError(t('Could not load your reading challenge.')); })
       .finally(() => { if (!cancelled) setChallengeLoading(false); });
     return () => { cancelled = true; };
   }, []);
@@ -120,7 +120,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
   async function startReadingChallenge() {
     const dailyTarget = Number(target);
     if (!Number.isInteger(dailyTarget) || dailyTarget < 1 || dailyTarget > 50) {
-      setChallengeError('Choose between 1 and 50 ayahs a day.');
+      setChallengeError(t('Choose between 1 and 50 ayahs a day.'));
       return;
     }
     setCreatingChallenge(true);
@@ -139,7 +139,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       setChallengeList(payload.challenges || []);
       toast(t('Daily ayah challenge started'));
     } catch (err) {
-      setChallengeError('Could not start that challenge.');
+      setChallengeError(t('Could not start that challenge.'));
     } finally {
       setCreatingChallenge(false);
     }
@@ -215,7 +215,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 className="fav-btn"
                 to={`/surah/${shown.surahNo}?ayah=${shown.ayahNo}&view=single`}
                 title={t('Open in the reader')}
-                aria-label={`Open ${shown.surahName} ayah ${shown.ayahNo} in the reader`}
+                aria-label={t('Open {surahName} ayah {ayahNo} in the reader', { surahName: shown.surahName, ayahNo: shown.ayahNo })}
               >
                 <span className="material-symbols-rounded">open_in_new</span>
               </Link>
@@ -268,7 +268,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           <div className="card-header"><h3>{t('Continue Reading')}</h3></div>
           <div className="scrollable-container">
             {lastReadHistory.map((entry) => {
-              const name = surahs[entry.surahNo - 1]?.surahName || `Surah ${entry.surahNo}`;
+              const name = surahs[entry.surahNo - 1]?.surahName || t('Surah {surahNo}', { surahNo: entry.surahNo });
               const to = entry.ayahNo
                 ? `/surah/${entry.surahNo}?ayah=${entry.ayahNo}&view=single`
                 : `/surah/${entry.surahNo}`;
@@ -277,7 +277,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                   key={entry.surahNo}
                   to={to}
                   className="surah-pill"
-                  aria-label={`Continue ${name} at ayah ${entry.ayahNo}`}
+                  aria-label={t('Continue {name} at ayah {ayahNo}', { name, ayahNo: entry.ayahNo })}
                 >
                   {name} {entry.surahNo}:{entry.ayahNo}
                 </Link>
@@ -308,7 +308,9 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           <h3>{t('Daily Ayah challenge')}</h3>
           {activeReading.length > 0 ? (
             <span className="badge badge-primary">
-              {activeReading.length} active
+              {tx('{count} active', {
+                count: activeReading.length,
+              })}
             </span>
           ) : (
             /* With no challenge running, the form stays folded away behind
@@ -340,7 +342,10 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               <div className="quran-challenge-item-head">
                 <strong>{challenge.challenge}</strong>
                 <span className="quran-challenge-count">
-                  {count} / {dailyTarget} today
+                  {tx('{count} / {dailyTarget} today', {
+                    count: count,
+                    dailyTarget: dailyTarget,
+                  })}
                 </span>
               </div>
               <div
@@ -349,14 +354,16 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 aria-valuemin={0}
                 aria-valuemax={dailyTarget}
                 aria-valuenow={count}
-                aria-label={`${challenge.challenge}: ${count} of ${dailyTarget} ayahs today`}
+                aria-label={t('{challenge}: {count} of {dailyTarget} ayahs today', { challenge: challenge.challenge, count, dailyTarget })}
               >
                 <span style={{ width: `${percent}%` }} />
               </div>
               <div className="quran-challenge-item-foot">
                 <span className="quran-challenge-streak">
                   <span className="material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-                  {challenge.currentStreak || 0} day streak
+                  {tx('{currentStreak} day streak', {
+                    currentStreak: challenge.currentStreak || 0,
+                  })}
                 </span>
                 <Link className="btn btn-primary btn-sm" to={readingLink(challenge, lastRead)}>
                   <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
@@ -373,7 +380,9 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
             <p className="quran-challenge-gate">
               <span className="material-symbols-rounded" aria-hidden="true">lock</span>
               <span>
-                <Link to="/login">{t('Sign in')}</Link> to start a daily ayah challenge and keep your streak.
+                {tx('{link} to start a daily ayah challenge and keep your streak.', {
+                  link: <Link to="/login">{t('Sign in')}</Link>,
+                })}
               </span>
             </p>
           ) : challengeLoading ? (
@@ -456,7 +465,11 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 <div className="surah-card-content">
                   <p className="surah-name">{surah.surahName}</p>
                   <p className="surah-meta">
-                    {surah.surahNameTranslation} · {surah.revelationPlace} · {surah.totalAyah} Ayahs
+                    {tx('{surahNameTranslation} · {revelationPlace} · {totalAyah} Ayahs', {
+                      surahNameTranslation: surah.surahNameTranslation,
+                      revelationPlace: surah.revelationPlace,
+                      totalAyah: surah.totalAyah,
+                    })}
                   </p>
                 </div>
                 {/* The Arabic name wears the reader's chosen Qur'an face,
@@ -473,7 +486,9 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
             );
           })}
         </div>
-        {filtered.length === 0 && <p className="post-empty">No surah matches “{term}”.</p>}
+        {filtered.length === 0 && <p className="post-empty">{tx('No surah matches “{term}”.', {
+  term: term,
+})}</p>}
       </div>
     </div>
   );

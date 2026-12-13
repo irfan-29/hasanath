@@ -15,7 +15,7 @@ import {
   preferredDuaLanguage,
   rememberDuaLanguage,
 } from '../services/duaData';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 // An offline-first dhikr counter plus a lazily loaded dua collection. Counts
 // live in localStorage, keyed by the local day, so the counter needs no account
@@ -440,7 +440,7 @@ export default function DhikrDuaPage() {
               type="button"
               className={`fav-btn ayah-share-btn${shared ? ` is-${shared}` : ''}`}
               title={shared === 'copied' ? t('Copied') : t('Share dua')}
-              aria-label={`Share ${dua.title || 'dua'}`}
+              aria-label={t('Share {title}', { title: dua.title || t('dua') })}
               onClick={() => shareDua(dua)}
             >
               <span className="material-symbols-rounded">{shareIcon}</span>
@@ -478,10 +478,11 @@ export default function DhikrDuaPage() {
 
         {dua.reference && (
           <p className="dhikr-dua-source">
-            Source:{' '}
-            <span className="dhikr-script" dir={activeCollection.dir} lang={duaLang}>
+            {tx('Source: {part}', {
+  part: <span className="dhikr-script" dir={activeCollection.dir} lang={duaLang}>
               <DuaText text={dua.reference} />
-            </span>
+            </span>,
+})}
           </p>
         )}
       </article>
@@ -518,7 +519,9 @@ export default function DhikrDuaPage() {
         <div className="container1 dhikr-panel">
           <div className="card-header">
             <h3>{t('Daily dhikr')}</h3>
-            <span className="badge badge-primary">{todayTotal} today</span>
+            <span className="badge badge-primary">{tx('{todayTotal} today', {
+  todayTotal: todayTotal,
+})}</span>
           </div>
 
           <FormSelect
@@ -545,14 +548,14 @@ export default function DhikrDuaPage() {
               type="button"
               className="dhikr-tap"
               onClick={increment}
-              aria-label={`Count ${preset.label}. Currently ${count}.`}
+              aria-label={t('Count {label}. Currently {count}.', { label: preset.label, count })}
             >
               <span className="dhikr-tap-count">{count}</span>
               <span className="dhikr-tap-label">{t('Tap to count')}</span>
             </button>
 
             <p className="dhikr-progress" aria-live="polite">
-              {preset.target > 0 ? `${Math.min(count, preset.target)} of ${preset.target}` : t('Free count')}
+              {preset.target > 0 ? t('{min} of {target}', { min: Math.min(count, preset.target), target: preset.target }) : t('Free count')}
               {reached && (
                 <span className="dhikr-reached">
                   <span className="material-symbols-rounded" aria-hidden="true">check_circle</span>
@@ -568,7 +571,7 @@ export default function DhikrDuaPage() {
                 aria-valuemin="0"
                 aria-valuemax={preset.target}
                 aria-valuenow={Math.min(count, preset.target)}
-                aria-label={`${preset.label} progress`}
+                aria-label={t('{label} progress', { label: preset.label })}
               >
                 <span style={{ width: `${progress}%` }} />
               </div>
@@ -579,7 +582,9 @@ export default function DhikrDuaPage() {
                 <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
                 {t('Reset count')}
               </button>
-              {total > 0 && <span className="dhikr-total">{total} counted today</span>}
+              {total > 0 && <span className="dhikr-total">{tx('{total} counted today', {
+  total: total,
+})}</span>}
             </div>
 
             <div className="dhikr-feel">
@@ -614,7 +619,7 @@ export default function DhikrDuaPage() {
               className="dhikr-focus"
               role="dialog"
               aria-modal="true"
-              aria-label={`Counting ${preset.label}`}
+              aria-label={t('Counting {label}', { label: preset.label })}
               style={{ top: chrome.top, bottom: chrome.bottom, left: chrome.left }}
             >
               <button
@@ -622,15 +627,17 @@ export default function DhikrDuaPage() {
                 className="dhikr-focus-surface"
                 onPointerDown={(event) => { event.preventDefault(); increment(); }}
                 onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); increment(); } }}
-                aria-label={`Count ${preset.label}. Currently ${count}.`}
+                aria-label={t('Count {label}. Currently {count}.', { label: preset.label, count })}
                 autoFocus
               >
                 <span className="dhikr-focus-name">{preset.label}</span>
                 <span className="dhikr-focus-count">{count}</span>
                 <span className="dhikr-focus-target">
-                  {preset.target > 0 ? (reached ? t('Target reached') : `of ${preset.target}`) : t('Free count')}
+                  {preset.target > 0 ? (reached ? t('Target reached') : t('of {target}', { target: preset.target })) : t('Free count')}
                 </span>
-                <span className="dhikr-focus-hint">Tap anywhere{typeof window !== 'undefined' && window.HasanathAndroid && typeof window.HasanathAndroid.dhikrKeys === 'function' ? t(', or press a volume key') : ''}</span>
+                <span className="dhikr-focus-hint">{tx('Tap anywhere{t}', {
+  t: typeof window !== 'undefined' && window.HasanathAndroid && typeof window.HasanathAndroid.dhikrKeys === 'function' ? t(', or press a volume key') : '',
+})}</span>
               </button>
               <button type="button" className="dhikr-focus-close" onClick={closeFocus}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
@@ -715,8 +722,8 @@ export default function DhikrDuaPage() {
 
               <p className="dhikr-count">
                 {filteredDuas.length === duas.length
-                  ? `${duas.length} duas`
-                  : `${filteredDuas.length} of ${duas.length} duas`}
+                  ? t('{count} duas', { count: duas.length })
+                  : t('{count} of {count2} duas', { count: filteredDuas.length, count2: duas.length })}
               </p>
 
               {filteredDuas.length === 0 ? (
@@ -735,7 +742,9 @@ export default function DhikrDuaPage() {
                         onClick={() => setDuaLimit((value) => value + DUA_PAGE_SIZE)}
                       >
                         <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
-                        Show more ({filteredDuas.length - duaLimit} left)
+                        {tx('Show more ({count} left)', {
+  count: filteredDuas.length - duaLimit,
+})}
                       </button>
                     </div>
                   )}
@@ -752,8 +761,10 @@ export default function DhikrDuaPage() {
               <div className="gate-body">
                 <h2 className="gate-title">{t('Sign in to save duas')}</h2>
                 <p className="gate-text">
-                  Bookmarks are tied to your account, so they follow you across devices.{' '}
-                  <a href="/login">{t('Sign in')}</a> or <a href="/register">{t('create an account')}</a> to start saving.
+                  {tx('Bookmarks are tied to your account, so they follow you across devices. {link} or {link2} to start saving.', {
+  link: <a href="/login">{t('Sign in')}</a>,
+  link2: <a href="/register">{t('create an account')}</a>,
+})}
                 </p>
               </div>
             </div>

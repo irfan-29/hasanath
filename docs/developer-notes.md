@@ -317,15 +317,17 @@ Full steps are in `docs/android-releases.md`. The essentials:
 ### App languages
 
 English is the default and is written in the code, where it has always
-been. Tamil and Urdu are being added (`public/i18n/ta.js`, `ur.js`); Urdu is
-also laid out right to left.
+been. Tamil and Urdu are complete for the app's screens (`public/i18n/ta.js`,
+`ur.js`); Urdu is also laid out right to left. The translations were drafted
+without a native reader's review, so treat wording fixes as expected.
 
 - **Every piece of text a reader sees goes through `t()`**
   (`frontend/src/i18n/index.js`):
   `t('Sign in')`, `t('Synced {time}.', { time })`,
   `tn(count, '{n} day', '{n} days')`, and
   `tx('Read the {link} first.', { link: <a …>privacy policy</a> })` for a
-  sentence with an element inside it. **Pass whole sentences**, never pieces
+  sentence with an element inside it, and `txn()` for one that also depends
+  on a count. **Pass whole sentences**, never pieces
   joined with `+` or split around a `{value}`: another language puts the
   words in a different order.
 - **The English text is the key.** `public/i18n/ta.js` maps it to Tamil.
@@ -340,6 +342,11 @@ also laid out right to left.
   translations no longer used. The build prints the one-line summary and
   fails only if a language file is broken or a translation dropped a
   `{placeholder}`.
+- **Never name a local variable `t`** (or `tn`, `tx`) in a file that imports
+  them. Inside such a function `t('Save')` calls the variable, and the screen
+  crashes with "t is not a function" when that line runs. This took down
+  Salah Timings and the surah reader once. The build now refuses it
+  (`frontend/scripts/check-i18n-names.cjs`).
 - **How the language is loaded.** The choice is kept on the device
   (`localStorage['hasanath-lang']`). A small script in `index.html` reads it
   and loads `/i18n/<code>.js` before the app, so `t()` has its answer even
@@ -360,20 +367,21 @@ also laid out right to left.
   rules under `html[dir="rtl"]` in the "Right to left" section at the end of
   `styles.css`, which cannot affect a left-to-right reader. **Arrows and
   chevrons** that mean a direction of travel are written
-  `{dirIcon('arrow_back')}`, which returns the mirrored icon in Urdu. Still
-  to do for Urdu: screens checked one by one, and `dir="auto"` on text that
-  is content rather than interface (a Qur'an translation, a post, a name),
-  so English content inside an Urdu screen keeps its own direction.
+  `{dirIcon('arrow_back')}`, which returns the mirrored icon in Urdu. Text
+  that is content rather than interface (a Qur'an translation, a post, a
+  name) takes its direction from its own letters (`unicode-bidi: plaintext`
+  in that section), clock times and the sky keep left-to-right order.
 - **Not translated on purpose:** the name "Hasanath" and its tagline
   "Pray · Track · Grow" (the brand), the landing page, the legal pages, the
   admin screens, and the descriptions meant for search engines.
-- **Settings > Language** exists at `/settings/language` but is not listed in
-  Settings until the translations are complete: `LANGUAGE_LISTED` in
-  `frontend/src/services/settingsSections.js`. The landing page says "Tamil
-  and Urdu coming soon" until then.
+- **Settings > Language** is listed for everyone (`LANGUAGE_LISTED` in
+  `frontend/src/services/settingsSections.js`), and the landing page says the
+  app is in English, Tamil and Urdu.
 - Still in English whatever the language: text the **server** writes
-  (Telegram and in-app notification messages, some error messages) and the
-  Android app's own notifications.
+  (Telegram and in-app notification messages, some error messages), the
+  Android app's own notifications, names that are data (surah names,
+  calculation methods, places), and content in its own language (a Qur'an
+  translation, duas, posts).
 
 ### Data kept on the phone (Settings > Storage and sync)
 

@@ -4,7 +4,7 @@ import { api } from '../services/api';
 import GoogleSignIn, { GoogleMark } from '../components/GoogleSignIn';
 import { appCanSignInWithGoogle, startAppGoogleSignIn } from '../services/appSignIn';
 import Loader from '../components/Loader';
-import { t } from '../i18n';
+import { t, tx, tn } from '../i18n';
 
 // One component for login / register / verify, because they are three steps of
 // one flow and splitting them meant duplicating the form markup and the error
@@ -14,27 +14,27 @@ import { t } from '../i18n';
 // .auth-card, .auth-alert, .form-floating) so the shared stylesheet applies.
 
 const MESSAGES = {
-  'invalid-email': 'Enter a valid email address.',
-  'weak-password': 'Password must be at least 8 characters.',
-  'mismatch': 'Passwords do not match.',
-  duplicate: 'That email is already registered.',
-  'invalid-credentials': 'Invalid email, username or password.',
-  'invalid-code': 'That code is not correct.',
-  expired: 'That code has expired. Please start again.',
-  'no-pending': 'That request has expired. Please start again.',
-  'too-many-attempts': 'Too many incorrect attempts. Please request a new code.',
-  'email-not-sent': 'We could not send the email. Please try again shortly.',
+  'invalid-email': t('Enter a valid email address.'),
+  'weak-password': t('Password must be at least 8 characters.'),
+  'mismatch': t('Passwords do not match.'),
+  duplicate: t('That email is already registered.'),
+  'invalid-credentials': t('Invalid email, username or password.'),
+  'invalid-code': t('That code is not correct.'),
+  expired: t('That code has expired. Please start again.'),
+  'no-pending': t('That request has expired. Please start again.'),
+  'too-many-attempts': t('Too many incorrect attempts. Please request a new code.'),
+  'email-not-sent': t('We could not send the email. Please try again shortly.'),
   'account-suspended': 'This account has been suspended. If you think this is a mistake, write to support@hasanath.app.',
-  'google-unavailable': 'Google sign-in is not available right now. Please use your email and password.',
-  'google-invalid': 'That Google sign-in could not be verified. Please try again.',
-  'google-account-conflict': 'This email is already linked to a different Google account. Sign in with your email and password instead.',
+  'google-unavailable': t('Google sign-in is not available right now. Please use your email and password.'),
+  'google-invalid': t('That Google sign-in could not be verified. Please try again.'),
+  'google-account-conflict': t('This email is already linked to a different Google account. Sign in with your email and password instead.'),
   // Early access wording (temporary, until the public launch): a refused
   // signup is told why, and how to ask to be let in.
   'signups-closed': 'Hasanath is in early access and is not open for new signups yet. To ask for early access, write to support@hasanath.app.',
   'signup-daily-limit': 'Hasanath is in early access and has reached its signup limit for today. To ask for early access, write to support@hasanath.app.',
   'signup-weekly-limit': 'Hasanath is in early access and has reached its signup limit for this week. To ask for early access, write to support@hasanath.app.',
-  'terms-required': 'Please tick the box to confirm that you agree to the Terms of Use and the Privacy Policy.',
-  'same-password': 'Choose a password different from the current one.'
+  'terms-required': t('Please tick the box to confirm that you agree to the Terms of Use and the Privacy Policy.'),
+  'same-password': t('Choose a password different from the current one.')
 };
 
 // A code-email request that trips the server-side address or IP limit answers
@@ -43,7 +43,7 @@ function rateLimitedMessage(err) {
   if (err?.body?.error !== 'rate-limited') return '';
   const seconds = Number(err.body.retryAfter) || 0;
   const minutes = Math.max(1, Math.ceil(seconds / 60));
-  return `Too many emails requested. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+  return tn(minutes, 'Too many emails requested. Try again in {n} minute.', 'Too many emails requested. Try again in {n} minutes.');
 }
 
 // A same-site path, or null. Rejects full addresses ("https://..."), addresses
@@ -82,7 +82,7 @@ function AppGoogleButton({ disabled, onError }) {
     try {
       await startAppGoogleSignIn();
     } catch {
-      onError('Could not open Google sign-in. Please use your email and password.');
+      onError(t('Could not open Google sign-in. Please use your email and password.'));
     } finally {
       // The browser is on top now; re-enable for when the person comes back.
       setTimeout(() => setOpening(false), 1500);
@@ -176,7 +176,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       if (err.body?.error === 'rate-limited') {
         const seconds = Number(err.body.retryAfter) || 0;
         const minutes = Math.max(1, Math.ceil(seconds / 60));
-        setError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+        setError(tn(minutes, 'Too many sign-in attempts. Try again in {n} minute.', 'Too many sign-in attempts. Try again in {n} minutes.'));
       } else {
         setError(MESSAGES[err.body?.error] || t('Could not sign you in.'));
       }
@@ -194,7 +194,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       if (err.body?.error === 'rate-limited') {
         const seconds = Number(err.body.retryAfter) || 0;
         const minutes = Math.max(1, Math.ceil(seconds / 60));
-        setError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+        setError(tn(minutes, 'Too many sign-in attempts. Try again in {n} minute.', 'Too many sign-in attempts. Try again in {n} minutes.'));
       } else {
         setError(MESSAGES[err.body?.error] || t('Could not sign you in with Google.'));
       }
@@ -226,8 +226,8 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       done();
     } catch (err) {
       const left = err.body?.attemptsLeft;
-      setError(MESSAGES[err.body?.error] || 'Could not verify that code.' +
-        (left ? ` ${left} attempt${left === 1 ? '' : 's'} left.` : ''));
+      setError(MESSAGES[err.body?.error] || t('Could not verify that code.') +
+        (left ? ' ' + tn(left, '{n} attempt left.', '{n} attempts left.') : ''));
     } finally {
       setBusy(false);
     }
@@ -282,8 +282,8 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       done();
     } catch (err) {
       const left = err.body?.attemptsLeft;
-      setError((MESSAGES[err.body?.error] || 'Could not set that password.') +
-        (left ? ` ${left} attempt${left === 1 ? '' : 's'} left.` : ''));
+      setError((MESSAGES[err.body?.error] || t('Could not set that password.')) +
+        (left ? ' ' + tn(left, '{n} attempt left.', '{n} attempts left.') : ''));
     } finally {
       setBusy(false);
     }
@@ -304,9 +304,13 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
               : mode === 'register' ? t('Create your account')
               : mode === 'forgot' ? t('Enter your email and we will send a 6-digit code.')
               : mode === 'reset' ? (verifyEmail
-                  ? <>If <strong>{verifyEmail}</strong> has an account, a code is on its way.</>
+                  ? <>{tx('If {strong} has an account, a code is on its way.', {
+  strong: <strong>{verifyEmail}</strong>,
+})}</>
                   : t('Enter the code we emailed you, then choose a new password.'))
-              : <>We sent a 6-digit code to <strong>{verifyEmail}</strong></>}
+              : <>{tx('We sent a 6-digit code to {strong}', {
+  strong: <strong>{verifyEmail}</strong>,
+})}</>}
           </p>
         </div>
 
@@ -353,8 +357,9 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             <div className="auth-early" role="note">
               <span className="material-symbols-rounded" aria-hidden="true">info</span>
               <p>
-                <strong>{t('Early access.')}</strong> Hasanath is not officially released yet.
-                New accounts may be limited while we finish it.
+                {tx('{strong} Hasanath is not officially released yet. New accounts may be limited while we finish it.', {
+                  strong: <strong>{t('Early access.')}</strong>,
+                })}
               </p>
             </div>
             <div className="form-floating">
@@ -384,9 +389,10 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
                 required
               />
               <span>
-                I agree to the{' '}
-                <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
-                <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
+                {tx('I agree to the {link} and the {link2}.', {
+  link: <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link>,
+  link2: <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>,
+})}
               </span>
             </label>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || !agree}>
@@ -463,7 +469,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             {verifyEmail && (
               <button type="button" className="auth-switch" style={{ background: 'none', border: 'none', cursor: cooldown ? 'not-allowed' : 'pointer' }}
                       onClick={resend} disabled={busy || cooldown > 0}>
-                {cooldown > 0 ? `Send another code in ${cooldown}s` : t('Didn\'t get it? Send another code')}
+                {cooldown > 0 ? t('Send another code in {cooldown}s', { cooldown }) : t('Didn\'t get it? Send another code')}
               </button>
             )}
             <p className="auth-switch">
@@ -476,7 +482,9 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
 
         {mode === 'forgot' && (
           <p className="auth-switch">
-            Remembered it? <a href="/login" onClick={(e) => { e.preventDefault(); setError(''); go('/login', 'login'); }}>{t('Back to sign in')}</a>
+            {tx('Remembered it? {link}', {
+  link: <a href="/login" onClick={(e) => { e.preventDefault(); setError(''); go('/login', 'login'); }}>{t('Back to sign in')}</a>,
+})}
           </p>
         )}
 
@@ -484,7 +492,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
           <>
             <button type="button" className="auth-switch" style={{ background: 'none', border: 'none', cursor: cooldown ? 'not-allowed' : 'pointer' }}
                     onClick={resend} disabled={busy || cooldown > 0}>
-              {cooldown > 0 ? `Send another code in ${cooldown}s` : t('Didn\'t get it? Send another code')}
+              {cooldown > 0 ? t('Send another code in {cooldown}s', { cooldown }) : t('Didn\'t get it? Send another code')}
             </button>
             <p className="auth-switch">
               <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>{t('Use a different account')}</a>
@@ -494,7 +502,9 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
 
         {mode === 'login' && (
           <>
-            <p className="auth-switch">New here? <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>{t('Create an account')}</a></p>
+            <p className="auth-switch">{tx('New here? {link}', {
+  link: <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>{t('Create an account')}</a>,
+})}</p>
             <div className="auth-divider"><span>{t('or')}</span></div>
             {googleClientId && (
               <>
@@ -502,9 +512,10 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
                   ? <AppGoogleButton disabled={busy} onError={setError} />
                   : <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />}
                 <p className="auth-note auth-google-consent">
-                  By continuing with Google, you agree to the{' '}
-                  <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
-                  <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
+                  {tx('By continuing with Google, you agree to the {link} and the {link2}.', {
+  link: <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link>,
+  link2: <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>,
+})}
                 </p>
               </>
             )}
@@ -522,13 +533,16 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
                   ? <AppGoogleButton disabled={busy} onError={setError} />
                   : <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />}
                 <p className="auth-note auth-google-consent">
-                  By continuing with Google, you agree to the{' '}
-                  <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
-                  <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
+                  {tx('By continuing with Google, you agree to the {link} and the {link2}.', {
+  link: <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link>,
+  link2: <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>,
+})}
                 </p>
               </>
             )}
-            <p className="auth-switch">Already have an account? <a href="/login" onClick={(e) => { e.preventDefault(); go('/login', 'login'); }}>{t('Sign in')}</a></p>
+            <p className="auth-switch">{tx('Already have an account? {link}', {
+  link: <a href="/login" onClick={(e) => { e.preventDefault(); go('/login', 'login'); }}>{t('Sign in')}</a>,
+})}</p>
           </>
         )}
       </div>

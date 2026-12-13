@@ -8,25 +8,25 @@ import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import AvatarUploader from '../components/AvatarUploader';
 import FormSelect from '../components/FormSelect';
-import { t } from '../i18n';
+import { t, tx } from '../i18n';
 
 // Map the username route's error codes to plain sentences - the raw codes
 // ("taken", "invalid-username") are for programs, not for people.
 const USERNAME_ERRORS = {
-  taken: 'That username is already in use. Try another.',
-  'invalid-username': 'Usernames are 3-30 letters, numbers, dots or underscores.',
-  reserved: 'That username is reserved. Try another.',
-  'wrong-password': 'That password is not correct.'
+  taken: t('That username is already in use. Try another.'),
+  'invalid-username': t('Usernames are 3-30 letters, numbers, dots or underscores.'),
+  reserved: t('That username is reserved. Try another.'),
+  'wrong-password': t('That password is not correct.')
 };
 
 // The password route answers with the same short codes the signup form uses,
 // so the sentences stay consistent with the rest of the auth screens.
 const PASSWORD_ERRORS = {
-  'password-required': 'Enter your current password.',
-  'wrong-password': 'That current password is not correct.',
-  'weak-password': 'Your new password must be at least 8 characters.',
-  mismatch: 'The new passwords do not match.',
-  'same-password': 'Choose a password different from your current one.'
+  'password-required': t('Enter your current password.'),
+  'wrong-password': t('That current password is not correct.'),
+  'weak-password': t('Your new password must be at least 8 characters.'),
+  mismatch: t('The new passwords do not match.'),
+  'same-password': t('Choose a password different from your current one.')
 };
 
 // Markup mirrors views/account.ejs (.account-card, .account-avatar,
@@ -119,7 +119,7 @@ export default function AccountPage() {
     try {
       await postsApi.unblock(person.id);
       setBlocked((current) => current.filter((entry) => entry.id !== person.id));
-      toast(`Unblocked ${person.displayName || (person.username ? '@' + person.username : person.name || 'that account')}`);
+      toast(t('Unblocked {name}', { name: person.displayName || (person.username ? '@' + person.username : person.name || t('that account')) }));
     } catch (err) {
       toast(t('Could not unblock that account.'), { kind: 'error' });
     } finally {
@@ -132,11 +132,11 @@ export default function AccountPage() {
     if (contactBusy) return;
     const message = contactMessage.trim();
     if (message.length < 5) {
-      setContactError('Write at least a few words so the admin can help.');
+      setContactError(t('Write at least a few words so the admin can help.'));
       return;
     }
     if (contactMethod === 'email') {
-      const subject = (contactSubject.trim() || 'Hasanath feedback').slice(0, 120);
+      const subject = (contactSubject.trim() || t('Hasanath feedback')).slice(0, 120);
       const body = [
         message,
         '',
@@ -162,8 +162,8 @@ export default function AccountPage() {
       toast(t('Message sent to the admin. You will get a reply in your notifications.'));
     } catch (err) {
       setContactError((err.body && err.body.error) === 'too-short'
-        ? 'Write at least a few words so the admin can help.'
-        : 'Could not send that message. Try again.');
+        ? t('Write at least a few words so the admin can help.')
+        : t('Could not send that message. Try again.'));
     } finally {
       setContactBusy(false);
     }
@@ -265,8 +265,8 @@ export default function AccountPage() {
       toast(t('Display name updated'));
     } catch (err) {
       setNameError(err instanceof ApiError && err.body?.error === 'invalid-name'
-        ? 'Choose a name with at least one visible character.'
-        : 'Could not update your display name.');
+        ? t('Choose a name with at least one visible character.')
+        : t('Could not update your display name.'));
     } finally {
       setNameSaving(false);
     }
@@ -291,11 +291,11 @@ export default function AccountPage() {
       navigate('/');
     } catch (err) {
       if (err instanceof ApiError && err.body?.error === 'wrong-password') {
-        setDeleteError('That password is not correct.');
+        setDeleteError(t('That password is not correct.'));
       } else if (err instanceof ApiError && err.body?.error === 'password-required') {
-        setDeleteError('Enter your password to continue.');
+        setDeleteError(t('Enter your password to continue.'));
       } else {
-        setDeleteError('Could not delete the account. Try again.');
+        setDeleteError(t('Could not delete the account. Try again.'));
       }
       setDeleting(false);
     }
@@ -324,7 +324,7 @@ export default function AccountPage() {
       toast(t('Password updated. Other devices have been signed out.'));
     } catch (err) {
       const code = err instanceof ApiError && err.body?.error;
-      setPwError(PASSWORD_ERRORS[code] || 'Could not change your password.');
+      setPwError(PASSWORD_ERRORS[code] || t('Could not change your password.'));
     } finally {
       setPwSaving(false);
     }
@@ -487,9 +487,10 @@ export default function AccountPage() {
         <div className="account-field">
           <label className="account-label" htmlFor="inputUsername">{t('Username')}</label>
           <p className="account-hint">
-            {t('This is your unique public handle. It appears on your posts and is how people find you at')}{' '}<code>/u/&lt;username&gt;</code>. Changing it breaks
-            links people have already shared. Your display name above is the part
-            that does not need to be unique.
+            {tx('{t} {code}. Changing it breaks links people have already shared. Your display name above is the part that does not need to be unique.', {
+              t: t('This is your unique public handle. It appears on your posts and is how people find you at'),
+              code: <code>/u/&lt;username&gt;</code>,
+            })}
           </p>
           <div className={`username-input${editing ? ' username-input-editing' : ''}`}>
             <input className="form-control" type="text" name="username" id="inputUsername"
@@ -615,7 +616,7 @@ export default function AccountPage() {
               value={contactMethod}
               options={[
                 { value: 'message', label: t('In-app message') },
-                { value: 'email', label: `Email (${SUPPORT_EMAIL})` },
+                { value: 'email', label: t('Email ({sUPPORT_EMAIL})', { sUPPORT_EMAIL: SUPPORT_EMAIL }) },
               ]}
               onChange={(value) => { setContactMethod(value); setContactError(''); }}
             />
@@ -708,9 +709,10 @@ export default function AccountPage() {
                 onSubmit={save} onClick={(e) => e.stopPropagation()}>
             <h3 className="confirm-title">{t('Change your username?')}</h3>
             <p className="confirm-message">
-              <strong>{d.username || t('your current handle')}</strong> becomes{' '}
-              <strong>{username.trim()}</strong>. Links shared under the old name stop
-              working. Confirm your password to continue.
+              {tx('{strong} becomes {strong2}. Links shared under the old name stop working. Confirm your password to continue.', {
+                strong: <strong>{d.username || t('your current handle')}</strong>,
+                strong2: <strong>{username.trim()}</strong>,
+              })}
             </p>
             <input
               className="form-control"

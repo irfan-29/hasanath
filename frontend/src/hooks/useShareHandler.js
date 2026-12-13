@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { t } from '../i18n';
 
 // Share buttons delegate to this.
 //
@@ -12,7 +13,7 @@ import { useEffect } from 'react';
 function flashCopied(button) {
   const label = button.querySelector('.post-share-label');
   button.dataset.copied = 'true';
-  if (label) label.textContent = 'Link copied';
+  if (label) label.textContent = t('Link copied');
   setTimeout(() => {
     delete button.dataset.copied;
     if (label) label.textContent = 'Share';

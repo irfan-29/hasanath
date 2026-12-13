@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 
 // This list intentionally uses the same ayah typography and bookmark treatment
 // as the reader. It used to have its own smaller Arabic face, outlined heart
@@ -15,8 +15,10 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
           <div className="gate-body">
             <h2 className="gate-title">{t('Sign in to save ayahs')}</h2>
             <p className="gate-text">
-              Bookmarks are tied to your account, so they follow you across devices.{' '}
-              <a href="/login">{t('Sign in')}</a> or <a href="/register">{t('create an account')}</a> to start saving.
+              {tx('Bookmarks are tied to your account, so they follow you across devices. {link} or {link2} to start saving.', {
+  link: <a href="/login">{t('Sign in')}</a>,
+  link2: <a href="/register">{t('create an account')}</a>,
+})}
             </p>
           </div>
         </div>
@@ -54,7 +56,9 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
                     </>
                   )}
                 </Link>
-                <span className="favourite-num">Ayah {entry.ayahNo}</span>
+                <span className="favourite-num">{tx('Ayah {ayahNo}', {
+  ayahNo: entry.ayahNo,
+})}</span>
               </div>
               <div className="ayah-actions">
                 {/* Same "open" affordance as the Ayah of the Day card: the
@@ -64,7 +68,7 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
                   className="fav-btn"
                   to={`/surah/${entry.surahNo}?ayah=${entry.ayahNo}`}
                   title={t('Open ayah in the reader')}
-                  aria-label={`Open ${entry.surahName} ayah ${entry.ayahNo} in the reader`}
+                  aria-label={t('Open {surahName} ayah {ayahNo} in the reader', { surahName: entry.surahName, ayahNo: entry.ayahNo })}
                 >
                   <span className="material-symbols-rounded">open_in_new</span>
                 </Link>
@@ -76,7 +80,7 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
                   className="fav-btn bookmark-btn is-active"
                   onClick={() => onToggle(entry.surahNo, entry.ayahNo)}
                   title={t('Remove bookmark')}
-                  aria-label={`Remove ${entry.surahName} ayah ${entry.ayahNo} from bookmarks`}
+                  aria-label={t('Remove {surahName} ayah {ayahNo} from bookmarks', { surahName: entry.surahName, ayahNo: entry.ayahNo })}
                 >
                   <span className="material-symbols-rounded">bookmark</span>
                 </button>

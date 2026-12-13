@@ -2,6 +2,7 @@
 // from what has been downloaded, in the same shapes the server answers with.
 
 import * as db from './db';
+import { t } from '../../i18n';
 
 // What the reader's account says about how to show a surah, remembered from
 // the server's last answer so a surah can be laid out the same way offline.
@@ -26,7 +27,7 @@ function neighbour(index, n) {
   const meta = Array.isArray(index) ? index[n - 1] : null;
   return {
     surahNo: n,
-    surahName: (meta && meta.surahName) || `Surah ${n}`,
+    surahName: (meta && meta.surahName) || t('Surah {n}', { n }),
     surahNameArabic: (meta && meta.surahNameArabic) || '',
   };
 }
@@ -110,7 +111,7 @@ export async function localAudio(surahNo, reciterId) {
     reciter: entry.reciter,
     reciterId: String(entry.reciterId),
     surahNo: Number(surahNo),
-    surahName: entry.surahName || (surah && surah.surahName) || `Surah ${surahNo}`,
+    surahName: entry.surahName || (surah && surah.surahName) || t('Surah {surahNo}', { surahNo }),
     totalAyah: surah ? surah.totalAyah : undefined,
     offline: true,
   };

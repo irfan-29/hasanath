@@ -21,7 +21,7 @@ function editionSections(edition) {
     .filter((id) => id !== '0')
     .map((id) => ({
       id,
-      title: String(titles[id] || '').trim() || `Section ${id}`,
+      title: String(titles[id] || '').trim() || t('Section {id}', { id }),
       first: details[id].hadithnumber_first,
       last: details[id].hadithnumber_last,
     }))

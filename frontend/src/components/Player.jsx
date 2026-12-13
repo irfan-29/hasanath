@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAudio, PLAYBACK_RATES, SLEEP_OPTIONS } from './AudioProvider';
 import { quran } from '../services/api';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 
 function formatTime(seconds) {
   if (!isFinite(seconds) || seconds < 0) return '0:00';
@@ -135,10 +135,10 @@ export default function Player() {
   if (!restored || !hasTrack) return null;
 
   const sleepLabel = sleepMode === 'surah'
-    ? 'Sleep timer: stops at the end of this surah'
+    ? t('Sleep timer: stops at the end of this surah')
     : sleepRemaining > 0
-      ? `Sleep timer: about ${Math.ceil(sleepRemaining / 60000)} minutes remaining`
-      : 'Sleep timer';
+      ? t('Sleep timer: about {sleepRemaining} minutes remaining', { sleepRemaining: Math.ceil(sleepRemaining / 60000) })
+      : t('Sleep timer');
 
   const pct = duration > 0
     ? (scrubPct !== null ? scrubPct : Math.min(100, Math.max(0, (position / duration) * 100)))
@@ -226,7 +226,7 @@ export default function Player() {
                 ref={reciterBtnRef}
                 type="button"
                 className="reciter-name"
-                aria-label={`Reciter: ${track.reciterName || 'Qur’an recitation'}. Change reciter`}
+                aria-label={t('Reciter: {name}. Change reciter', { name: track.reciterName || t('Qur’an recitation') })}
                 aria-haspopup="menu"
                 aria-expanded={menu === 'reciter'}
                 title={t('Change reciter')}
@@ -266,8 +266,8 @@ export default function Player() {
               type="button"
               className={`audio-btn audio-loop-btn${loop ? ' is-on' : ''}`}
               onClick={cycleLoop}
-              aria-label={loop ? `Repeat surah: ${loop} time${loop === 1 ? '' : 's'}` : t('Repeat surah: off')}
-              title={loop ? `Repeats remaining: ${loopsLeft}` : t('Repeat surah (1-3 times)')}
+              aria-label={loop ? tn(loop, 'Repeat surah: {n} time', 'Repeat surah: {n} times') : t('Repeat surah: off')}
+              title={loop ? t('Repeats remaining: {loopsLeft}', { loopsLeft }) : t('Repeat surah (1-3 times)')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">repeat</span>
               {loop > 0 && <span className="audio-loop-badge">{loopsLeft}</span>}
@@ -277,10 +277,10 @@ export default function Player() {
               ref={speedBtnRef}
               type="button"
               className={`audio-btn audio-speed-btn${rate !== 1 ? ' is-on' : ''}`}
-              aria-label={`Playback speed ${rate}×`}
+              aria-label={t('Playback speed {rate}×', { rate })}
               aria-haspopup="menu"
               aria-expanded={menu === 'speed'}
-              title={`Playback speed: ${rate}×`}
+              title={t('Playback speed: {rate}×', { rate })}
               onClick={() => toggleMenu('speed')}
             >
               <span className="audio-speed-label">{rate}×</span>

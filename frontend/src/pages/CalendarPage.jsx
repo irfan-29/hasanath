@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
-import { t, dirIcon } from '../i18n';
+import { t, dirIcon, tx } from '../i18n';
 
 // Markup mirrors views/calendar.ejs.
 export default function CalendarPage() {
@@ -41,11 +41,14 @@ export default function CalendarPage() {
           <div className="container1 calendar-wrapper is-flat">
             <div className="calendar-header">
               <div className="gregorian-title">{d.gregorianMonth} {d.gregorianYear}</div>
-              <div className="hijri-title">{d.hijriMonth} {d.hijriYear} AH</div>
+              <div className="hijri-title">{tx('{hijriMonth} {hijriYear} AH', {
+  hijriMonth: d.hijriMonth,
+  hijriYear: d.hijriYear,
+})}</div>
             </div>
 
             <div className="calendar-controls">
-              <button type="button" className="btn-ghost btn-icon" aria-label="Previous month"
+              <button type="button" className="btn-ghost btn-icon" aria-label={t('Previous month')}
                       onClick={() => load(Number(month) === 1 ? 12 : Number(month) - 1, Number(month) === 1 ? Number(year) - 1 : year)}>
                 <span className="material-symbols-rounded">{dirIcon('chevron_left')}</span>
               </button>
@@ -64,7 +67,7 @@ export default function CalendarPage() {
                 <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
                 {t('Go')}
               </button>
-              <button type="button" className="btn-ghost btn-icon" aria-label="Next month"
+              <button type="button" className="btn-ghost btn-icon" aria-label={t('Next month')}
                       onClick={() => load(Number(month) === 12 ? 1 : Number(month) + 1, Number(month) === 12 ? Number(year) + 1 : year)}>
                 <span className="material-symbols-rounded">{dirIcon('chevron_right')}</span>
               </button>

@@ -5,7 +5,7 @@ import { prefs } from '../../services/offline/quran';
 import { audioJob, downloadAudio, removeAudio, storedAudio } from '../../services/offline/downloads';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 
 // Class names mirror views/quran-audio.ejs.
 //
@@ -41,7 +41,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
     const key = `${voice}:${no}`;
     if (saved.has(key)) {
       const ok = await ask({
-        title: `Remove ${name} from this phone?`,
+        title: t('Remove {name} from this phone?', { name }),
         message: t('The recitation will need a connection again. You can download it again at any time.'),
         confirmLabel: t('Remove'),
         danger: true,
@@ -56,7 +56,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
       if (track.offline) return;
       await downloadAudio({ url: track.url, surahNo: no, surahName: track.surahName || name, reciter: track.reciter, reciterId: String(track.reciterId || voice) });
     } catch {
-      setStatus('Connect to the internet to download this recitation.');
+      setStatus(t('Connect to the internet to download this recitation.'));
     }
   }
 
@@ -82,7 +82,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
     try {
       await onPlaySurah(no);
     } catch (err) {
-      setStatus('Could not load that audio. Please try again.');
+      setStatus(t('Could not load that audio. Please try again.'));
     } finally {
       setLoading(null);
     }
@@ -130,7 +130,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
                   className={`audio-offline-btn${isSaved ? ' is-saved' : ''}${downloading ? ' is-downloading' : ''}`}
                   onClick={() => toggleOffline(no, surah.surahName)}
                   disabled={downloading}
-                  aria-label={isSaved ? `${surah.surahName} is available offline. Remove it` : `Make ${surah.surahName} available offline`}
+                  aria-label={isSaved ? t('{surahName} is available offline. Remove it', { surahName: surah.surahName }) : t('Make {surahName} available offline', { surahName: surah.surahName })}
                   title={isSaved ? t('Available offline') : t('Make available offline')}
                 >
                   {downloading ? (
@@ -143,7 +143,9 @@ export default function AudioTab({ surahs, onPlaySurah }) {
             );
           })}
         </div>
-        {filtered.length === 0 && <p className="post-empty">No surah matches “{term}”.</p>}
+        {filtered.length === 0 && <p className="post-empty">{tx('No surah matches “{term}”.', {
+  term: term,
+})}</p>}
         {status && <p className="tg-hint">{status}</p>}
       </div>
     </div>

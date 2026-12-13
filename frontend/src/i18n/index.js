@@ -164,6 +164,12 @@ export function dirIcon(name) {
   return direction() === 'rtl' && OPPOSITE[name] ? OPPOSITE[name] : name;
 }
 
+// tx() for text that depends on a count. {n} is the count, unless a part named
+// `n` is given (a count drawn in bold, say).
+export function txn(count, one, many, parts) {
+  return tx(Number(count) === 1 ? one : many, { n: count, ...(parts || {}) });
+}
+
 // Marks text for the checker without translating it here: for a label that is
 // stored in a list and translated where it is shown, or text that arrives from
 // the server and is passed to t() as a variable.

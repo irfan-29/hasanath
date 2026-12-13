@@ -18,6 +18,7 @@ import * as offlineQuran from './offline/quran';
 import * as offlineHadith from './offline/hadith';
 import { storedTranslationIds, storedHadith } from './offline/downloads';
 import * as device from './device';
+import { t } from '../i18n';
 
 const BASE = '/api';
 
@@ -37,8 +38,8 @@ function failure(status, payload) {
   // just repeat the status code, which told the reader nothing.
   const raw = payload && (payload.message || payload.error);
   const fallback = status >= 500
-    ? 'Something went wrong on our side. Please try again.'
-    : `Request failed (${status})`;
+    ? t('Something went wrong on our side. Please try again.')
+    : t('Request failed ({status})', { status });
   const message = (typeof raw === 'string' && raw && raw !== 'failed') ? raw : fallback;
   return new ApiError(message, status, payload);
 }

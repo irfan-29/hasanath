@@ -11,11 +11,11 @@ const OUTPUT_SIZE = 512;
 const JPEG_QUALITY = 0.9;
 
 const UPLOAD_ERRORS = {
-  'storage-not-configured': 'Photo storage is not set up on this deployment yet.',
-  'too-large': 'That image is too large. Try a smaller one.',
-  'invalid-type': 'Choose a JPEG, PNG or WebP image.',
-  'no-file': 'Choose an image first.',
-  'invalid-upload': 'That upload could not be read. Try another image.'
+  'storage-not-configured': t('Photo storage is not set up on this deployment yet.'),
+  'too-large': t('That image is too large. Try a smaller one.'),
+  'invalid-type': t('Choose a JPEG, PNG or WebP image.'),
+  'no-file': t('Choose an image first.'),
+  'invalid-upload': t('That upload could not be read. Try another image.')
 };
 
 function loadImage(src) {

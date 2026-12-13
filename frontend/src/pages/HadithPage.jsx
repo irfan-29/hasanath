@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
-import { t, dirIcon } from '../i18n';
+import { t, dirIcon, tx } from '../i18n';
 
 // The Hadith module's front door: a Collections tab with every book on one
 // grid, plus a Bookmarks tab listing what was saved while reading. Class names
@@ -61,7 +61,9 @@ export default function HadithPage() {
         <div className="container1 is-flat">
           <div className="card-header">
             <h3>{t('Collections')}</h3>
-            <span className="badge badge-primary">{collections.length} Books</span>
+            <span className="badge badge-primary">{tx('{count} Books', {
+  count: collections.length,
+})}</span>
           </div>
           <div className="surah-grid">
             {collections.map((c, i) => (
@@ -87,8 +89,10 @@ export default function HadithPage() {
               <div className="gate-body">
                 <h2 className="gate-title">{t('Sign in to save hadiths')}</h2>
                 <p className="gate-text">
-                  Bookmarks are tied to your account, so they follow you across devices.{' '}
-                  <a href="/login">{t('Sign in')}</a> or <a href="/register">{t('create an account')}</a> to start saving.
+                  {tx('Bookmarks are tied to your account, so they follow you across devices. {link} or {link2} to start saving.', {
+  link: <a href="/login">{t('Sign in')}</a>,
+  link2: <a href="/register">{t('create an account')}</a>,
+})}
                 </p>
               </div>
             </div>
@@ -113,7 +117,9 @@ export default function HadithPage() {
                           {entry.collectionName}
                           {entry.sectionTitle ? ` · ${entry.sectionTitle}` : ''}
                         </Link>
-                        <span className="favourite-num">Hadith № {entry.number}</span>
+                        <span className="favourite-num">{tx('Hadith № {number}', {
+  number: entry.number,
+})}</span>
                       </div>
                       <div className="ayah-actions">
                         {/* ?no= is the collection reader's existing deep link:
@@ -123,7 +129,7 @@ export default function HadithPage() {
                           className="fav-btn"
                           to={`/hadith/${entry.collection}?no=${entry.number}`}
                           title={t('Open hadith in the reader')}
-                          aria-label={`Open hadith ${entry.number} of ${entry.collectionName} in the reader`}
+                          aria-label={t('Open hadith {number} of {collectionName} in the reader', { number: entry.number, collectionName: entry.collectionName })}
                         >
                           <span className="material-symbols-rounded">open_in_new</span>
                         </Link>
@@ -134,7 +140,7 @@ export default function HadithPage() {
                           className="fav-btn bookmark-btn is-active"
                           onClick={() => toggleBookmark(entry.collection, entry.number)}
                           title={t('Remove bookmark')}
-                          aria-label={`Remove hadith ${entry.number} of ${entry.collectionName} from bookmarks`}
+                          aria-label={t('Remove hadith {number} of {collectionName} from bookmarks', { number: entry.number, collectionName: entry.collectionName })}
                         >
                           <span className="material-symbols-rounded">bookmark</span>
                         </button>

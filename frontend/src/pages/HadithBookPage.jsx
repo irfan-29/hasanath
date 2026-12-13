@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
-import { t, dirIcon } from '../i18n';
+import { t, dirIcon, tx } from '../i18n';
 
 // navigator.clipboard needs a secure context. The fallback matters on a plain
 // http:// dev host, where the share button would otherwise do nothing.
@@ -140,7 +140,7 @@ export default function HadithBookPage() {
       setParams({ section: hit.sectionId, page: String(hit.page) });
     } catch {
       setTarget(null);
-      setJumpNotice(`Hadith № ${wanted} is not in ${manifest.name}.`);
+      setJumpNotice(t('Hadith № {wanted} is not in {name}.', { wanted, name: manifest.name }));
     }
   }
 
@@ -186,7 +186,7 @@ export default function HadithBookPage() {
       className={`surah-pager-link${targetPage ? '' : ' is-disabled'}`}
       to={targetPage ? `?section=${sectionId}&page=${targetPage}` : '#'}
       onClick={(e) => { if (!targetPage) e.preventDefault(); }}
-      aria-label={`Page ${targetPage || 'none'}`}
+      aria-label={t('Page {page}', { page: targetPage || t('none') })}
       aria-disabled={targetPage ? undefined : true}
     >
       <span className="surah-pager-direction">
@@ -195,7 +195,9 @@ export default function HadithBookPage() {
       </span>
       <strong className="surah-pager-name">
         <span className="surah-pager-no">{targetPage ? String(targetPage) : '—'}</span>
-        <span className="surah-pager-title">of {section ? section.pages : 1}</span>
+        <span className="surah-pager-title">{tx('of {pages}', {
+  pages: section ? section.pages : 1,
+})}</span>
       </strong>
     </Link>
   );
@@ -205,7 +207,7 @@ export default function HadithBookPage() {
       className={`surah-pager-link is-next${targetPage ? '' : ' is-disabled'}`}
       to={targetPage ? `?section=${sectionId}&page=${targetPage}` : '#'}
       onClick={(e) => { if (!targetPage) e.preventDefault(); }}
-      aria-label={`Page ${targetPage || 'none'}`}
+      aria-label={t('Page {page}', { page: targetPage || t('none') })}
       aria-disabled={targetPage ? undefined : true}
     >
       <span className="surah-pager-direction">
@@ -214,7 +216,9 @@ export default function HadithBookPage() {
       </span>
       <strong className="surah-pager-name">
         <span className="surah-pager-no">{targetPage ? String(targetPage) : '—'}</span>
-        <span className="surah-pager-title">of {section ? section.pages : 1}</span>
+        <span className="surah-pager-title">{tx('of {pages}', {
+  pages: section ? section.pages : 1,
+})}</span>
       </strong>
     </Link>
   );
@@ -229,7 +233,10 @@ export default function HadithBookPage() {
       <header className="page-header reader-header">
         <p className="surah-page-kicker">{t('Hadith collection')}</p>
         <h1>{manifest.name}</h1>
-        <p>{manifest.translator} · {manifest.total} hadiths</p>
+        <p>{tx('{translator} · {total} hadiths', {
+  translator: manifest.translator,
+  total: manifest.total,
+})}</p>
       </header>
 
       <form className="hadith-jump" onSubmit={jumpToNumber}>
@@ -300,12 +307,12 @@ export default function HadithBookPage() {
             const on = isBookmarked(id, h.number);
             const shared = shareNotice.number === h.number ? shareNotice.status : '';
             const shareLabel = shared === 'copied'
-              ? 'Hadith text copied'
+              ? t('Hadith text copied')
               : shared === 'shared'
-                ? 'Hadith shared'
+                ? t('Hadith shared')
                 : shared === 'failed'
-                  ? 'Could not share hadith'
-                  : `Share ${manifest.name} hadith ${h.number}`;
+                  ? t('Could not share hadith')
+                  : t('Share {name} hadith {number}', { name: manifest.name, number: h.number });
             return (
               <article
                 key={h.number}
@@ -313,7 +320,9 @@ export default function HadithBookPage() {
                 className={`ayah-block${target != null && String(target) === String(h.number) ? ' hadith-target' : ''}`}
               >
                 <div className="ayah-head">
-                  <p className="ayah-number">Hadith № {h.number}</p>
+                  <p className="ayah-number">{tx('Hadith № {number}', {
+  number: h.number,
+})}</p>
                   <div className="ayah-actions">
                     <button
                       type="button"

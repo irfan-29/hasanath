@@ -37,9 +37,13 @@ function unquote(literal) {
 }
 
 const STRING = "'(?:[^'\\\\\\n]|\\\\.)*'|\"(?:[^\"\\\\\\n]|\\\\.)*\"|`(?:[^`\\\\$]|\\\\.)*`";
-// t('..'), tx('..'), mark('..'): the first argument. tn(count, '..', '..'): the second and third.
+// t('..'), tx('..'), mark('..'): the first argument. tn(count, '..', '..') and
+// txn(count, '..', '..'): the second and third.
 const CALL = new RegExp("(?<![\\w.$])(t|tx|mark)\\(\\s*(" + STRING + ")", "g");
-const COUNTED = new RegExp("(?<![\\w.$])tn\\(\\s*[^,]+,\\s*(" + STRING + ")\\s*,\\s*(" + STRING + ")", "g");
+const COUNTED = new RegExp("(?<![\\w.$])(tn|txn)\\(\\s*(?:[^,()]|\\([^()]*(?:\\([^()]*\\)[^()]*)*\\))+,\\s*(" + STRING + ")\\s*,\\s*(" + STRING + ")", "g");
+// Only names a file really imports from the i18n module count: a file may have
+// a function of its own called `mark` or `t`.
+const IMPORT = /import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/i18n(?:\/index)?['"]/;
 
 function used() {
     const found = new Map();
@@ -51,11 +55,14 @@ function used() {
             const key = unquote(literal);
             if (!found.has(key)) found.set(key, path.relative(root, file));
         };
+        const imported = IMPORT.exec(text);
+        if (!imported) continue;
+        const names = new Set(imported[1].split(",").map((n) => n.trim().split(/\s+as\s+/).pop()));
         let m;
         CALL.lastIndex = 0;
-        while ((m = CALL.exec(text))) note(m[2]);
+        while ((m = CALL.exec(text))) if (names.has(m[1])) note(m[2]);
         COUNTED.lastIndex = 0;
-        while ((m = COUNTED.exec(text))) { note(m[1]); note(m[2]); }
+        while ((m = COUNTED.exec(text))) if (names.has(m[1])) { note(m[2]); note(m[3]); }
     }
     return found;
 }

@@ -108,7 +108,7 @@ export default function SalahTimingsPage() {
       locationLat: place.latitude,
       locationLng: place.longitude,
       locationTimezone: place.timezone,
-    }, 'Location updated');
+    }, t('Location updated'));
   }
 
   // Payload only: the day is never written to settings. The next visit opens
@@ -159,7 +159,7 @@ export default function SalahTimingsPage() {
                 className="timings-date-picker"
                 triggerIcon={null}
                 value={dateKey}
-                valueLabel={view.loading && !details ? 'Loading…' : (details ? details.date : 'Choose a date')}
+                valueLabel={view.loading && !details ? 'Loading…' : (details ? details.date : t('Choose a date'))}
                 onChange={changeDate}
               />
               <button
@@ -172,7 +172,7 @@ export default function SalahTimingsPage() {
                 <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
               </button>
             </div>
-            {details && <p>{details.hijriDate}</p>}
+            {details && <p dir="auto">{details.hijriDate}</p>}
           </div>
         )}
 
@@ -195,7 +195,7 @@ export default function SalahTimingsPage() {
               <FormSelect
                 id="timings-method"
                 className="timings-option-select"
-                ariaLabel="Calculation method"
+                ariaLabel={t('Calculation method')}
                 placeholder={busy ? t('Loading…') : t('Choose…')}
                 value={String(method)}
                 disabled={busy}
@@ -212,7 +212,7 @@ export default function SalahTimingsPage() {
               <FormSelect
                 id="timings-asr"
                 className="timings-option-select"
-                ariaLabel="Asr calculation"
+                ariaLabel={t('Asr calculation')}
                 placeholder={busy ? t('Loading…') : t('Choose…')}
                 value={String(school)}
                 disabled={busy}
@@ -249,7 +249,7 @@ export default function SalahTimingsPage() {
                 className={`prayer-card${isNow ? ' is-now' : ''}`}
                 key={`${prayer.timeType}-${i}`}
               >
-                <div className="prayer-name">{prayer.timeType}</div>
+                <div className="prayer-name">{t(prayer.timeType)}</div>
                 <div className="prayer-time">{prayer.time}</div>
               </div>
             );
