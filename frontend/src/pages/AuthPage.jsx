@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import GoogleSignIn, { GoogleMark } from '../components/GoogleSignIn';
 import { appCanSignInWithGoogle, startAppGoogleSignIn } from '../services/appSignIn';
 import Loader from '../components/Loader';
+import { t } from '../i18n';
 
 // One component for login / register / verify, because they are three steps of
 // one flow and splitting them meant duplicating the form markup and the error
@@ -92,7 +93,7 @@ function AppGoogleButton({ disabled, onError }) {
       <div className="google-signin-control">
         <button type="button" className="btn btn-outline auth-google-button" disabled={disabled || opening} onClick={start}>
           <GoogleMark />
-          <span>Continue with Google</span>
+          <span>{t('Continue with Google')}</span>
         </button>
       </div>
     </div>
@@ -177,7 +178,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
         const minutes = Math.max(1, Math.ceil(seconds / 60));
         setError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
       } else {
-        setError(MESSAGES[err.body?.error] || 'Could not sign you in.');
+        setError(MESSAGES[err.body?.error] || t('Could not sign you in.'));
       }
     } finally {
       setBusy(false);
@@ -195,7 +196,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
         const minutes = Math.max(1, Math.ceil(seconds / 60));
         setError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
       } else {
-        setError(MESSAGES[err.body?.error] || 'Could not sign you in with Google.');
+        setError(MESSAGES[err.body?.error] || t('Could not sign you in with Google.'));
       }
     } finally {
       setBusy(false);
@@ -211,7 +212,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       setCode('');
       go('/verify-email', 'verify');
     } catch (err) {
-      setError(rateLimitedMessage(err) || MESSAGES[err.body?.error] || 'Could not create the account.');
+      setError(rateLimitedMessage(err) || MESSAGES[err.body?.error] || t('Could not create the account.'));
     } finally {
       setBusy(false);
     }
@@ -244,7 +245,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       const limited = rateLimitedMessage(err);
       if (limited) setError(limited);
       else if (err.body?.wait) setCooldown(err.body.wait);
-      else setError(MESSAGES[err.body?.error] || 'Could not send another code.');
+      else setError(MESSAGES[err.body?.error] || t('Could not send another code.'));
     } finally {
       setBusy(false);
     }
@@ -265,7 +266,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
       setCooldown(30);
       go('/reset-password', 'reset');
     } catch (err) {
-      setError(rateLimitedMessage(err) || MESSAGES[err.body?.error] || 'Could not send the reset code.');
+      setError(rateLimitedMessage(err) || MESSAGES[err.body?.error] || t('Could not send the reset code.'));
     } finally {
       setBusy(false);
     }
@@ -296,15 +297,15 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             {mode === 'verify' ? 'mark_email_read' : mode === 'forgot' || mode === 'reset' ? 'lock' : 'mosque'}
           </span>
           <h1 className="auth-title">
-            {mode === 'verify' ? 'Check your email' : mode === 'forgot' || mode === 'reset' ? 'Reset password' : 'Hasanath'}
+            {mode === 'verify' ? t('Check your email') : mode === 'forgot' || mode === 'reset' ? t('Reset password') : 'Hasanath'}
           </h1>
           <p className="auth-sub">
-            {mode === 'login' ? 'Welcome back'
-              : mode === 'register' ? 'Create your account'
-              : mode === 'forgot' ? 'Enter your email and we will send a 6-digit code.'
+            {mode === 'login' ? t('Welcome back')
+              : mode === 'register' ? t('Create your account')
+              : mode === 'forgot' ? t('Enter your email and we will send a 6-digit code.')
               : mode === 'reset' ? (verifyEmail
                   ? <>If <strong>{verifyEmail}</strong> has an account, a code is on its way.</>
-                  : 'Enter the code we emailed you, then choose a new password.')
+                  : t('Enter the code we emailed you, then choose a new password.'))
               : <>We sent a 6-digit code to <strong>{verifyEmail}</strong></>}
           </p>
         </div>
@@ -320,27 +321,27 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
           <form onSubmit={submitLogin} className="auth-form">
             <div className="form-floating">
               <input className="form-control" type="text" id="identifier" name="identifier" required
-                     autoComplete="username" placeholder="you@example.com or username"
+                     autoComplete="username" placeholder={t('you@example.com or username')}
                      value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
-              <label htmlFor="identifier">Email or username</label>
+              <label htmlFor="identifier">{t('Email or username')}</label>
             </div>
 
             <div className="form-floating">
               <input className="form-control" type="password" id="password" name="password" required
                      autoComplete="current-password" placeholder="••••••••"
                      value={password} onChange={(e) => setPassword(e.target.value)} />
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{t('Password')}</label>
             </div>
 
             <p className="auth-hint auth-forgot">
               <a href="/forgot-password" onClick={(e) => { e.preventDefault(); setError(''); go('/forgot-password', 'forgot'); }}>
-                Forgot password?
+                {t('Forgot password?')}
               </a>
             </p>
 
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
               <span className="material-symbols-rounded" aria-hidden="true">login</span>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? t('Signing in…') : t('Sign in')}
             </button>
           </form>
         )}
@@ -352,7 +353,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             <div className="auth-early" role="note">
               <span className="material-symbols-rounded" aria-hidden="true">info</span>
               <p>
-                <strong>Early access.</strong> Hasanath is not officially released yet.
+                <strong>{t('Early access.')}</strong> Hasanath is not officially released yet.
                 New accounts may be limited while we finish it.
               </p>
             </div>
@@ -360,21 +361,21 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
               <input className="form-control" type="email" id="email" name="email" required
                      autoComplete="email" placeholder="you@example.com"
                      value={email} onChange={(e) => setEmail(e.target.value)} />
-              <label htmlFor="email">Email address</label>
+              <label htmlFor="email">{t('Email address')}</label>
             </div>
             <div className="form-floating">
               <input className="form-control" type="password" id="password" name="password" required minLength={8}
                      autoComplete="new-password" placeholder="••••••••"
                      value={password} onChange={(e) => setPassword(e.target.value)} />
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{t('Password')}</label>
             </div>
             <div className="form-floating">
               <input className="form-control" type="password" id="cpassword" name="cpassword" required minLength={8}
                      autoComplete="new-password" placeholder="••••••••"
                      value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-              <label htmlFor="cpassword">Confirm password</label>
+              <label htmlFor="cpassword">{t('Confirm password')}</label>
             </div>
-            <p className="auth-hint">At least 8 characters.</p>
+            <p className="auth-hint">{t('At least 8 characters.')}</p>
             <label className="auth-agree">
               <input
                 type="checkbox"
@@ -384,13 +385,13 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
               />
               <span>
                 I agree to the{' '}
-                <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
-                <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+                <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
+                <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
               </span>
             </label>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || !agree}>
               <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-              {busy ? 'Creating…' : 'Create account'}
+              {busy ? t('Creating…') : t('Create account')}
             </button>
           </form>
         )}
@@ -402,12 +403,12 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
                      inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoFocus
                      autoComplete="one-time-code" placeholder="000000"
                      value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-              <label htmlFor="code">Verification code</label>
+              <label htmlFor="code">{t('Verification code')}</label>
             </div>
-            <p className="auth-hint">The code expires in 10 minutes.</p>
+            <p className="auth-hint">{t('The code expires in 10 minutes.')}</p>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || code.length !== 6}>
               <span className="material-symbols-rounded" aria-hidden="true">verified</span>
-              {busy ? 'Verifying…' : 'Verify and continue'}
+              {busy ? t('Verifying…') : t('Verify and continue')}
             </button>
           </form>
         )}
@@ -418,12 +419,12 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
               <input className="form-control" type="email" id="forgot-email" name="email" required
                      autoComplete="email" placeholder="you@example.com" autoFocus
                      value={email} onChange={(e) => setEmail(e.target.value)} />
-              <label htmlFor="forgot-email">Email address</label>
+              <label htmlFor="forgot-email">{t('Email address')}</label>
             </div>
-            <p className="auth-hint">We will email a 6-digit code so you can choose a new password.</p>
+            <p className="auth-hint">{t('We will email a 6-digit code so you can choose a new password.')}</p>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
               <span className="material-symbols-rounded" aria-hidden="true">mail</span>
-              {busy ? 'Sending…' : 'Send reset code'}
+              {busy ? t('Sending…') : t('Send reset code')}
             </button>
           </form>
         )}
@@ -435,24 +436,24 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
                      inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoFocus
                      autoComplete="one-time-code" placeholder="000000"
                      value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-              <label htmlFor="reset-code">Reset code</label>
+              <label htmlFor="reset-code">{t('Reset code')}</label>
             </div>
             <div className="form-floating">
               <input className="form-control" type="password" id="new-password" name="password" required minLength={8}
                      autoComplete="new-password" placeholder="••••••••"
                      value={password} onChange={(e) => setPassword(e.target.value)} />
-              <label htmlFor="new-password">New password</label>
+              <label htmlFor="new-password">{t('New password')}</label>
             </div>
             <div className="form-floating">
               <input className="form-control" type="password" id="confirm-password" name="cpassword" required minLength={8}
                      autoComplete="new-password" placeholder="••••••••"
                      value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-              <label htmlFor="confirm-password">Confirm new password</label>
+              <label htmlFor="confirm-password">{t('Confirm new password')}</label>
             </div>
-            <p className="auth-hint">At least 8 characters. The code expires in 10 minutes.</p>
+            <p className="auth-hint">{t('At least 8 characters. The code expires in 10 minutes.')}</p>
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy || code.length !== 6}>
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              {busy ? 'Saving…' : 'Set new password'}
+              {busy ? t('Saving…') : t('Set new password')}
             </button>
           </form>
         )}
@@ -462,12 +463,12 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
             {verifyEmail && (
               <button type="button" className="auth-switch" style={{ background: 'none', border: 'none', cursor: cooldown ? 'not-allowed' : 'pointer' }}
                       onClick={resend} disabled={busy || cooldown > 0}>
-                {cooldown > 0 ? `Send another code in ${cooldown}s` : "Didn't get it? Send another code"}
+                {cooldown > 0 ? `Send another code in ${cooldown}s` : t('Didn\'t get it? Send another code')}
               </button>
             )}
             <p className="auth-switch">
               <a href="/forgot-password" onClick={(e) => { e.preventDefault(); setError(''); go('/forgot-password', 'forgot'); }}>
-                Use a different email
+                {t('Use a different email')}
               </a>
             </p>
           </>
@@ -475,7 +476,7 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
 
         {mode === 'forgot' && (
           <p className="auth-switch">
-            Remembered it? <a href="/login" onClick={(e) => { e.preventDefault(); setError(''); go('/login', 'login'); }}>Back to sign in</a>
+            Remembered it? <a href="/login" onClick={(e) => { e.preventDefault(); setError(''); go('/login', 'login'); }}>{t('Back to sign in')}</a>
           </p>
         )}
 
@@ -483,18 +484,18 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
           <>
             <button type="button" className="auth-switch" style={{ background: 'none', border: 'none', cursor: cooldown ? 'not-allowed' : 'pointer' }}
                     onClick={resend} disabled={busy || cooldown > 0}>
-              {cooldown > 0 ? `Send another code in ${cooldown}s` : "Didn't get it? Send another code"}
+              {cooldown > 0 ? `Send another code in ${cooldown}s` : t('Didn\'t get it? Send another code')}
             </button>
             <p className="auth-switch">
-              <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>Use a different account</a>
+              <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>{t('Use a different account')}</a>
             </p>
           </>
         )}
 
         {mode === 'login' && (
           <>
-            <p className="auth-switch">New here? <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>Create an account</a></p>
-            <div className="auth-divider"><span>or</span></div>
+            <p className="auth-switch">New here? <a href="/register" onClick={(e) => { e.preventDefault(); go('/register', 'register'); }}>{t('Create an account')}</a></p>
+            <div className="auth-divider"><span>{t('or')}</span></div>
             {googleClientId && (
               <>
                 {inApp
@@ -502,13 +503,13 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
                   : <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />}
                 <p className="auth-note auth-google-consent">
                   By continuing with Google, you agree to the{' '}
-                  <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
-                  <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+                  <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
                 </p>
               </>
             )}
-            <Link className="auth-guest" to="/quran">Continue without an account</Link>
-            <p className="auth-note">Your progress is kept in this browser and carried over the moment you sign in.</p>
+            <Link className="auth-guest" to="/quran">{t('Continue without an account')}</Link>
+            <p className="auth-note">{t('Your progress is kept in this browser and carried over the moment you sign in.')}</p>
           </>
         )}
 
@@ -516,18 +517,18 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
           <>
             {googleClientId && (
               <>
-                <div className="auth-divider"><span>or</span></div>
+                <div className="auth-divider"><span>{t('or')}</span></div>
                 {inApp
                   ? <AppGoogleButton disabled={busy} onError={setError} />
                   : <GoogleSignIn clientId={googleClientId} onCredential={submitGoogle} disabled={busy} />}
                 <p className="auth-note auth-google-consent">
                   By continuing with Google, you agree to the{' '}
-                  <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
-                  <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+                  <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
                 </p>
               </>
             )}
-            <p className="auth-switch">Already have an account? <a href="/login" onClick={(e) => { e.preventDefault(); go('/login', 'login'); }}>Sign in</a></p>
+            <p className="auth-switch">Already have an account? <a href="/login" onClick={(e) => { e.preventDefault(); go('/login', 'login'); }}>{t('Sign in')}</a></p>
           </>
         )}
       </div>

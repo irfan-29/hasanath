@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { quran } from '../services/api';
+import { t } from '../i18n';
 
 // The persistent player.
 //
@@ -19,12 +20,12 @@ export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 // while 'surah' is a rule the ended handler applies - it stops the recitation
 // instead of rolling into the next surah.
 export const SLEEP_OPTIONS = [
-  { id: 'off', label: 'Timer off', ms: 0 },
-  { id: '15m', label: '15 minutes', ms: 15 * 60 * 1000 },
-  { id: '30m', label: '30 minutes', ms: 30 * 60 * 1000 },
-  { id: '45m', label: '45 minutes', ms: 45 * 60 * 1000 },
-  { id: '1h', label: '1 hour', ms: 60 * 60 * 1000 },
-  { id: 'surah', label: 'End of surah', ms: 0 },
+  { id: 'off', label: t('Timer off'), ms: 0 },
+  { id: '15m', label: t('15 minutes'), ms: 15 * 60 * 1000 },
+  { id: '30m', label: t('30 minutes'), ms: 30 * 60 * 1000 },
+  { id: '45m', label: t('45 minutes'), ms: 45 * 60 * 1000 },
+  { id: '1h', label: t('1 hour'), ms: 60 * 60 * 1000 },
+  { id: 'surah', label: t('End of surah'), ms: 0 },
 ];
 
 export function AudioProvider({ children }) {
@@ -463,7 +464,7 @@ export function AudioProvider({ children }) {
 
     if (typeof window.MediaMetadata === 'function') {
       ms.metadata = new window.MediaMetadata({
-        title: track.surahName ? `${track.surahNo}. ${track.surahName}` : "Qur'an recitation",
+        title: track.surahName ? `${track.surahNo}. ${track.surahName}` : t('Qur\'an recitation'),
         artist: track.reciterName || '',
         album: 'Hasanath',
         artwork: [
@@ -510,7 +511,7 @@ export function AudioProvider({ children }) {
         try {
           bridge.media(JSON.stringify(!track ? { state: 'none' } : {
             state: audio.paused ? 'paused' : 'playing',
-            title: track.surahName ? `${track.surahNo}. ${track.surahName}` : "Qur'an recitation",
+            title: track.surahName ? `${track.surahNo}. ${track.surahName}` : t('Qur\'an recitation'),
             artist: track.reciterName || '',
             positionMs: Math.round(audio.currentTime * 1000),
             durationMs: Math.round(dur * 1000),

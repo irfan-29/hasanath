@@ -314,6 +314,53 @@ Full steps are in `docs/android-releases.md`. The essentials:
   key's. Without it, hasanath.app links open in the browser instead of the app.
   Play Console > Test and release > App integrity > App signing shows it.
 
+### App languages
+
+English is the default and is written in the code, where it has always
+been. Tamil is being added; Urdu is planned after it (it needs a
+right-to-left layout as well as words).
+
+- **Every piece of text a reader sees goes through `t()`**
+  (`frontend/src/i18n/index.js`):
+  `t('Sign in')`, `t('Synced {time}.', { time })`,
+  `tn(count, '{n} day', '{n} days')`, and
+  `tx('Read the {link} first.', { link: <a …>privacy policy</a> })` for a
+  sentence with an element inside it. **Pass whole sentences**, never pieces
+  joined with `+` or split around a `{value}`: another language puts the
+  words in a different order.
+- **The English text is the key.** `public/i18n/ta.js` maps it to Tamil.
+  Text with no entry shows in English, so a new string never leaves a gap,
+  and a word the reader typed themselves (a custom salah, a charity's name)
+  passes through unchanged. Rewording the English orphans its translation
+  until `ta.js` is updated.
+- **Words that arrive as data** (the prayer names and salah values the
+  server sends) are shown with `t(name)` and listed in
+  `frontend/src/i18n/terms.js` so the checker knows them.
+- **`npm run i18n`** (in `frontend/`) lists what is not translated yet and
+  translations no longer used. The build prints the one-line summary and
+  fails only if a language file is broken or a translation dropped a
+  `{placeholder}`.
+- **How the language is loaded.** The choice is kept on the device
+  (`localStorage['hasanath-lang']`). A small script in `index.html` reads it
+  and loads `/i18n/<code>.js` before the app, so `t()` has its answer even
+  for label lists at the top of a file. Changing the language reloads the
+  app. If the file cannot be fetched the app opens in English. The service
+  worker keeps `/i18n/` for offline starts.
+- **Dates** use `locale('en-GB')` and the like: in English the caller's own
+  form, otherwise the language's (`ta-IN`). `dayLabel(key, english)` does the
+  same for a day the server has already written out in English.
+- **Fonts.** None of the app fonts has Tamil letters. `html[lang="ta"]` adds
+  Mukta Malar after the reader's chosen font (end of `public/css/styles.css`).
+- **Not translated on purpose:** the name "Hasanath" and its tagline
+  "Pray · Track · Grow" (the brand), the landing page, the legal pages, the
+  admin screens, and the descriptions meant for search engines.
+- **Settings > Language** exists at `/settings/language` but is not listed in
+  Settings until Tamil is complete: `LANGUAGE_LISTED` in
+  `frontend/src/services/settingsSections.js`.
+- Still in English whatever the language: text the **server** writes
+  (Telegram and in-app notification messages, some error messages) and the
+  Android app's own notifications.
+
 ### Data kept on the phone (Settings > Storage and sync)
 
 From app 1.10 a signed-in reader can keep the **private modules** on the

@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import GoogleSignIn from '../components/GoogleSignIn';
 import Loader from '../components/Loader';
 import { appReturnUrl, clearPendingSignIn, pendingVerifier } from '../services/appSignIn';
+import { t } from '../i18n';
 
 // The two halves of Google sign-in for the Android app. services/appSignIn.js
 // explains the whole round trip.
@@ -82,34 +83,34 @@ export function AppLoginPage() {
 
   if (!valid) {
     return (
-      <Card title="Sign in from the app" sub='Open Hasanath on your phone and tap "Continue with Google" on the sign-in screen.'>
-        <Link className="btn btn-primary auth-submit" to="/login">Sign in on the website instead</Link>
+      <Card title={t('Sign in from the app')} sub={t('Open Hasanath on your phone and tap "Continue with Google" on the sign-in screen.')}>
+        <Link className="btn btn-primary auth-submit" to="/login">{t('Sign in on the website instead')}</Link>
       </Card>
     );
   }
 
   if (returnUrl) {
     return (
-      <Card icon="check_circle" title="Signed in" sub="Return to the Hasanath app to finish.">
-        <a className="btn btn-primary auth-submit" href={returnUrl.intent}>Open Hasanath</a>
-        <p className="auth-note">You can close this browser tab afterwards.</p>
+      <Card icon="check_circle" title={t('Signed in')} sub={t('Return to the Hasanath app to finish.')}>
+        <a className="btn btn-primary auth-submit" href={returnUrl.intent}>{t('Open Hasanath')}</a>
+        <p className="auth-note">{t('You can close this browser tab afterwards.')}</p>
       </Card>
     );
   }
 
   return (
-    <Card title="Hasanath" sub="Continue with Google, and you will be taken back to the app." error={error}>
-      {clientId === undefined && <Loader label="Loading" />}
+    <Card title="Hasanath" sub={t('Continue with Google, and you will be taken back to the app.')} error={error}>
+      {clientId === undefined && <Loader label={t('Loading')} />}
       {clientId === null && !error && (
-        <p className="auth-note">Google sign-in is not available right now. Please use your email and password in the app.</p>
+        <p className="auth-note">{t('Google sign-in is not available right now. Please use your email and password in the app.')}</p>
       )}
       {clientId && (
         <>
           <GoogleSignIn clientId={clientId} onCredential={submit} disabled={busy} />
           <p className="auth-note auth-google-consent">
             By continuing with Google, you agree to the{' '}
-            <Link to="/terms" target="_blank" rel="noopener">Terms of Use</Link> and the{' '}
-            <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+            <Link to="/terms" target="_blank" rel="noopener">{t('Terms of Use')}</Link> and the{' '}
+            <Link to="/privacy" target="_blank" rel="noopener">{t('Privacy Policy')}</Link>.
           </p>
         </>
       )}
@@ -132,7 +133,7 @@ export function AppLoginDonePage() {
     if (!code || !verifier) {
       setError(typeof window !== 'undefined' && window.HasanathAndroid
         ? MESSAGES['app-sign-in-invalid']
-        : 'Open this link in the Hasanath app to finish signing in.');
+        : t('Open this link in the Hasanath app to finish signing in.'));
       return;
     }
     api.post('/auth/app-code', { code, verifier })
@@ -147,10 +148,10 @@ export function AppLoginDonePage() {
       });
   }, [code]);
 
-  if (!error) return <Loader variant="page" label="Signing you in" />;
+  if (!error) return <Loader variant="page" label={t('Signing you in')} />;
   return (
-    <Card title="Sign-in not finished" error={error}>
-      <Link className="btn btn-primary auth-submit" to="/login">Back to sign in</Link>
+    <Card title={t('Sign-in not finished')} error={error}>
+      <Link className="btn btn-primary auth-submit" to="/login">{t('Back to sign in')}</Link>
     </Card>
   );
 }

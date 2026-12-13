@@ -6,6 +6,7 @@ import { useFavourites } from '../hooks/useFavourites';
 import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
+import { t } from '../i18n';
 
 // The reader has two presentations of the same surah: the long list and one
 // ayah at a time with previous/next. Single ayah is the default and the first
@@ -154,7 +155,7 @@ export default function SurahPage() {
     setError('');
     quran.surah(surahNo)
       .then((payload) => { if (!cancelled) setData(payload); })
-      .catch((err) => { if (!cancelled) setError(err.message || 'Could not load this surah.'); });
+      .catch((err) => { if (!cancelled) setError(err.message || t('Could not load this surah.')); });
     return () => { cancelled = true; };
   }, [surahNo]);
 
@@ -424,7 +425,7 @@ export default function SurahPage() {
     replaceQuery(search);
   }
 
-  if (error) return <><div className="page-header"><h1>Surah</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
+  if (error) return <><div className="page-header"><h1>{t('Surah')}</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
   if (!data) return <Loader variant="page" label={`Loading ${surahNo}`} />;
 
   // One renderer for both views so the Arabic text, translations, share and
@@ -453,7 +454,7 @@ export default function SurahPage() {
               type="button"
               className={`fav-btn ayah-share-btn${shared ? ` is-${shared}` : ''}`}
               aria-label={shareLabel}
-              title={shared === 'copied' ? 'Copied' : 'Share ayah'}
+              title={shared === 'copied' ? t('Copied') : t('Share ayah')}
               onClick={() => shareAyah(ayahNo)}
             >
               <span className="material-symbols-rounded">
@@ -464,7 +465,7 @@ export default function SurahPage() {
               type="button"
               className={`fav-btn bookmark-btn${on ? ' is-active' : ''}`}
               aria-pressed={on}
-              aria-label={on ? 'Remove bookmark' : 'Bookmark this ayah'}
+              aria-label={on ? t('Remove bookmark') : t('Bookmark this ayah')}
               onClick={() => toggleFavourite(data.surahNo, ayahNo)}
             >
               <span className="material-symbols-rounded">{on ? 'bookmark' : 'bookmark_border'}</span>
@@ -483,7 +484,7 @@ export default function SurahPage() {
           return (
             <div className="ayah-translation" key={t.id}>
               <p className="ayah-translation-label">
-                {t.label}{isPrimary ? ' · Primary' : ''}
+                {t.label}{isPrimary ? t(' · Primary') : ''}
               </p>
               <p className="ayah-translation-text">{translated}</p>
             </div>
@@ -497,13 +498,13 @@ export default function SurahPage() {
     <>
       <Link to="/quran" className="reader-back">
         <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-        Quran
+        {t('Quran')}
       </Link>
 
       {barStuck && (
         <div className="surah-sticky-bar">
           <div className="surah-sticky-inner">
-            <Link to="/quran" className="surah-sticky-back" aria-label="Back to the surah list">
+            <Link to="/quran" className="surah-sticky-back" aria-label={t('Back to the surah list')}>
               <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </Link>
             <p className="surah-sticky-title">
@@ -551,13 +552,13 @@ export default function SurahPage() {
               and is the default: it is what reading challenges count and gives
               each verse room. Icon-only, with the name kept for screen readers
               and as a tooltip. */}
-          <div className="reader-view-toggle" role="group" aria-label="Reading view">
+          <div className="reader-view-toggle" role="group" aria-label={t('Reading view')}>
             <button
               type="button"
               className={`reader-view-btn${view === 'single' ? ' is-active' : ''}`}
               aria-pressed={view === 'single'}
-              aria-label="Single ayah"
-              title="Single ayah"
+              aria-label={t('Single ayah')}
+              title={t('Single ayah')}
               onClick={() => changeView('single')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
@@ -566,8 +567,8 @@ export default function SurahPage() {
               type="button"
               className={`reader-view-btn${view === 'list' ? ' is-active' : ''}`}
               aria-pressed={view === 'list'}
-              aria-label="Full surah list"
-              title="Full surah list"
+              aria-label={t('Full surah list')}
+              title={t('Full surah list')}
               onClick={() => changeView('list')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">list</span>
@@ -591,7 +592,7 @@ export default function SurahPage() {
             onClick={() => goToAyah(view === 'single' ? jumpAyah : selectedAyah, { scroll: view === 'list' })}
           >
             <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-            Go
+            {t('Go')}
           </button>
         </div>
         <input
@@ -609,7 +610,7 @@ export default function SurahPage() {
       {view === 'single' ? (
         <>
           {(readingChallenges.length > 0 || sharedReadingChallenges.length > 0) && (
-            <div className="ayah-reading-strip" aria-label="Reading challenge progress">
+            <div className="ayah-reading-strip" aria-label={t('Reading challenge progress')}>
               {[
                 ...readingChallenges.map((challenge) => ({ challenge, shared: false })),
                 ...sharedReadingChallenges.map((challenge) => ({ challenge, shared: true })),
@@ -645,28 +646,28 @@ export default function SurahPage() {
 
           {renderAyah(selectedAyah)}
 
-          <nav className="ayah-nav" aria-label="Ayah navigation">
+          <nav className="ayah-nav" aria-label={t('Ayah navigation')}>
             <button
               type="button"
               className="ayah-nav-btn"
-              aria-label="Previous ayah"
-              title="Previous ayah"
+              aria-label={t('Previous ayah')}
+              title={t('Previous ayah')}
               disabled={selectedAyah <= 1}
               onClick={() => stepAyah(-1)}
             >
               <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </button>
 
-            <Link to="/quran" className="ayah-nav-done" title="Back to the Qur’an page">
+            <Link to="/quran" className="ayah-nav-done" title={t('Back to the Qur’an page')}>
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              <span>I’m done</span>
+              <span>{t('I’m done')}</span>
             </Link>
 
             <button
               type="button"
               className="ayah-nav-btn"
-              aria-label="Next ayah"
-              title="Next ayah"
+              aria-label={t('Next ayah')}
+              title={t('Next ayah')}
               disabled={selectedAyah >= totalAyahs}
               onClick={() => stepAyah(1)}
             >
@@ -678,7 +679,7 @@ export default function SurahPage() {
         data.arabic.map((_, index) => renderAyah(index + 1))
       )}
 
-      <nav className="surah-pager" aria-label="Surah navigation">
+      <nav className="surah-pager" aria-label={t('Surah navigation')}>
         {data.previousSurah ? (
           <Link
             className="surah-pager-link"
@@ -687,7 +688,7 @@ export default function SurahPage() {
           >
             <span className="surah-pager-direction">
               <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-              <span className="surah-pager-label">Previous surah</span>
+              <span className="surah-pager-label">{t('Previous surah')}</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-no">{data.previousSurah.surahNo}</span>
@@ -698,10 +699,10 @@ export default function SurahPage() {
           <span className="surah-pager-link is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
               <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-              <span className="surah-pager-label">Previous surah</span>
+              <span className="surah-pager-label">{t('Previous surah')}</span>
             </span>
             <strong className="surah-pager-name">
-              <span className="surah-pager-title">Start of the Qur’an</span>
+              <span className="surah-pager-title">{t('Start of the Qur’an')}</span>
             </strong>
           </span>
         )}
@@ -713,7 +714,7 @@ export default function SurahPage() {
             aria-label={`Next surah: ${data.nextSurah.surahNo}. ${data.nextSurah.surahName}`}
           >
             <span className="surah-pager-direction">
-              <span className="surah-pager-label">Next surah</span>
+              <span className="surah-pager-label">{t('Next surah')}</span>
               <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
             </span>
             <strong className="surah-pager-name">
@@ -724,11 +725,11 @@ export default function SurahPage() {
         ) : (
           <span className="surah-pager-link is-next is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
-              <span className="surah-pager-label">Next surah</span>
+              <span className="surah-pager-label">{t('Next surah')}</span>
               <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
             </span>
             <strong className="surah-pager-name">
-              <span className="surah-pager-title">End of the Qur’an</span>
+              <span className="surah-pager-title">{t('End of the Qur’an')}</span>
             </strong>
           </span>
         )}

@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import { useToast } from '../components/ToastProvider';
+import { t } from '../i18n';
 
 // The map and its library load only when this page is opened. The download is
 // started as soon as the page mounts (see the effect below), alongside the
@@ -30,9 +31,9 @@ const MasjidsMap = lazy(loadMap);
 // the roads, the traffic and how the reader likes to travel.
 
 const RADII = [
-  { metres: 2000, label: '2 km' },
-  { metres: 5000, label: '5 km' },
-  { metres: 10000, label: '10 km' },
+  { metres: 2000, label: t('2 km') },
+  { metres: 5000, label: t('5 km') },
+  { metres: 10000, label: t('10 km') },
 ];
 const DEFAULT_RADIUS = 2000;
 
@@ -120,13 +121,13 @@ export default function MasjidsPage() {
         locationLng: place.longitude,
         locationTimezone: place.timezone,
       });
-      toast('Location updated');
+      toast(t('Location updated'));
       // A new place starts from the closest masjids again.
       setRadius(DEFAULT_RADIUS);
       await load(DEFAULT_RADIUS);
     } catch (err) {
       setBusy(false);
-      toast('Could not save that location.', { kind: 'error' });
+      toast(t('Could not save that location.'), { kind: 'error' });
     }
   };
 
@@ -143,24 +144,24 @@ export default function MasjidsPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Masjids Nearby</h1>
+        <h1>{t('Masjids Nearby')}</h1>
       </div>
 
       {state.status === 'needs-location' ? (
         <div className="masjid-status">
-          <p className="post-empty">Choose a place to see the masjids around it.</p>
+          <p className="post-empty">{t('Choose a place to see the masjids around it.')}</p>
           <div className="masjid-location">
             <LocationPicker value="" open={pickerOpen} onOpenChange={setPickerOpen} onSelect={choosePlace} />
           </div>
           <p className="masjid-hint">
             The place you choose is saved as your location, and is also used for{' '}
-            <Link to="/salah-timings">prayer times</Link>.
+            <Link to="/salah-timings">{t('prayer times')}</Link>.
           </p>
         </div>
       ) : (
         <div className="masjid-toolbar">
           <div className="masjid-location">
-            <span className="masjid-kicker">Location</span>
+            <span className="masjid-kicker">{t('Location')}</span>
             <LocationPicker
               value={state.label}
               disabled={busy}
@@ -169,7 +170,7 @@ export default function MasjidsPage() {
               onSelect={choosePlace}
             />
           </div>
-          <div className="masjid-radii" role="group" aria-label="Distance">
+          <div className="masjid-radii" role="group" aria-label={t('Distance')}>
             {RADII.map((option) => (
               <button
                 key={option.metres}
@@ -188,7 +189,7 @@ export default function MasjidsPage() {
 
       {busy && state.status !== 'needs-location' && (
         <div className="masjid-status">
-          <Loader variant="inline" label={radius > 2000 ? 'Looking for masjids across a wider area' : 'Looking for masjids'} />
+          <Loader variant="inline" label={radius > 2000 ? t('Looking for masjids across a wider area') : t('Looking for masjids')} />
         </div>
       )}
 
@@ -196,12 +197,12 @@ export default function MasjidsPage() {
         <div className="masjid-status">
           <p className="post-empty">
             {state.tooMany
-              ? 'That was a lot of searches in a short time. Please try again in a few minutes.'
-              : 'The masjid search is not answering right now. Please try again in a moment.'}
+              ? t('That was a lot of searches in a short time. Please try again in a few minutes.')
+              : t('The masjid search is not answering right now. Please try again in a moment.')}
           </p>
           <button type="button" className="btn btn-primary" onClick={() => load(radius)}>
             <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
-            Try again
+            {t('Try again')}
           </button>
         </div>
       )}
@@ -224,7 +225,7 @@ export default function MasjidsPage() {
             {state.masjids.length} {state.masjids.length === 1 ? 'masjid' : 'masjids'} within {radiusText}, nearest first
           </p>
           <div className="masjid-map-wrap" ref={mapWrapRef}>
-            <Suspense fallback={<div className="masjid-map masjid-map-loading"><Loader variant="inline" label="Loading the map" /></div>}>
+            <Suspense fallback={<div className="masjid-map masjid-map-loading"><Loader variant="inline" label={t('Loading the map')} /></div>}>
               <MasjidsMap
                 center={state.center}
                 masjids={state.masjids}
@@ -242,29 +243,29 @@ export default function MasjidsPage() {
                   <span className="material-symbols-rounded">mosque</span>
                 </span>
                 <div className="masjid-body">
-                  <h2 className="masjid-name">{place.name || 'Masjid'}</h2>
+                  <h2 className="masjid-name">{place.name || t('Masjid')}</h2>
                   <p className="masjid-meta">
                     <span className="masjid-distance">{distanceLabel(place.distance)}</span>
-                    {place.address ? ` · ${place.address}` : (!place.name ? ' · Name not on the map yet' : '')}
+                    {place.address ? ` · ${place.address}` : (!place.name ? t(' · Name not on the map yet') : '')}
                   </p>
                   {place.jumuah && <p className="masjid-meta">Jumu’ah: {place.jumuah}</p>}
                   <div className="masjid-actions">
                     <a className="btn btn-primary btn-sm" href={directionsUrl(place)} target="_blank" rel="noopener noreferrer">
                       <span className="material-symbols-rounded" aria-hidden="true">directions</span>
-                      Directions
+                      {t('Directions')}
                     </a>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => showOnMap(place.id)}>
                       <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
-                      Show on map
+                      {t('Show on map')}
                     </button>
                     <a className="btn btn-outline btn-sm" href={placeUrl(place)} target="_blank" rel="noopener noreferrer">
                       <span className="material-symbols-rounded" aria-hidden="true">open_in_new</span>
-                      Open in Google Maps
+                      {t('Open in Google Maps')}
                     </a>
                     {place.phone && (
                       <a className="btn btn-outline btn-sm" href={`tel:${place.phone.replace(/[^\d+]/g, '')}`}>
                         <span className="material-symbols-rounded" aria-hidden="true">call</span>
-                        Call
+                        {t('Call')}
                       </a>
                     )}
                   </div>
@@ -279,14 +280,14 @@ export default function MasjidsPage() {
         <p className="masjid-note">
           Places come from{' '}
           <a href="https://masjidnear.me" target="_blank" rel="noopener noreferrer">masjidnear.me</a> and{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>,
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{t('OpenStreetMap')}</a>,
           and the map is drawn by OpenStreetMap. If a masjid is missing or its name is wrong, you can{' '}
           <a
             href={state.center ? `https://www.openstreetmap.org/edit#map=17/${state.center.latitude}/${state.center.longitude}` : 'https://www.openstreetmap.org/'}
             target="_blank"
             rel="noopener noreferrer"
           >
-            add or correct it on OpenStreetMap
+            {t('add or correct it on OpenStreetMap')}
           </a>, and it will appear here for everyone.
         </p>
       )}

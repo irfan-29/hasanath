@@ -15,6 +15,7 @@ import {
   preferredDuaLanguage,
   rememberDuaLanguage,
 } from '../services/duaData';
+import { t } from '../i18n';
 
 // An offline-first dhikr counter plus a lazily loaded dua collection. Counts
 // live in localStorage, keyed by the local day, so the counter needs no account
@@ -24,9 +25,9 @@ const STORAGE_KEY = 'hasanath-dhikr';
 const DUA_PAGE_SIZE = 30;
 
 const TABS = [
-  { id: 'dhikr', label: 'Dhikr', icon: 'repeat' },
-  { id: 'duas', label: 'Duas', icon: 'menu_book' },
-  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark' },
+  { id: 'dhikr', label: t('Dhikr'), icon: 'repeat' },
+  { id: 'duas', label: t('Duas'), icon: 'menu_book' },
+  { id: 'bookmarks', label: t('Bookmarks'), icon: 'bookmark' },
 ];
 
 // The source translations write the honourific as U+FDFA (ﷺ). That glyph only
@@ -43,8 +44,8 @@ function DuaText({ text }) {
             <span
               className="dua-honorific"
               role="img"
-              aria-label="peace be upon him"
-              title="peace be upon him"
+              aria-label={t('peace be upon him')}
+              title={t('peace be upon him')}
               key={index}
             >
               ﷺ
@@ -381,7 +382,7 @@ export default function DhikrDuaPage() {
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: dua.title || 'Dua', text });
+        await navigator.share({ title: dua.title || t('Dua'), text });
         note('shared');
         return;
       } catch (err) {
@@ -400,7 +401,7 @@ export default function DhikrDuaPage() {
 
   function handleBookmark(dua) {
     if (duasSignedOut) {
-      toast('Sign in to save duas', { kind: 'error' });
+      toast(t('Sign in to save duas'), { kind: 'error' });
       return;
     }
     toggleBookmark(dua.id);
@@ -438,7 +439,7 @@ export default function DhikrDuaPage() {
             <button
               type="button"
               className={`fav-btn ayah-share-btn${shared ? ` is-${shared}` : ''}`}
-              title={shared === 'copied' ? 'Copied' : 'Share dua'}
+              title={shared === 'copied' ? t('Copied') : t('Share dua')}
               aria-label={`Share ${dua.title || 'dua'}`}
               onClick={() => shareDua(dua)}
             >
@@ -448,8 +449,8 @@ export default function DhikrDuaPage() {
               type="button"
               className={`fav-btn bookmark-btn${bookmarked ? ' is-active' : ''}`}
               aria-pressed={bookmarked}
-              title={bookmarked ? 'Remove bookmark' : 'Bookmark this dua'}
-              aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this dua'}
+              title={bookmarked ? t('Remove bookmark') : t('Bookmark this dua')}
+              aria-label={bookmarked ? t('Remove bookmark') : t('Bookmark this dua')}
               onClick={() => handleBookmark(dua)}
             >
               <span className="material-symbols-rounded">{bookmarked ? 'bookmark' : 'bookmark_border'}</span>
@@ -465,7 +466,7 @@ export default function DhikrDuaPage() {
         )}
 
         <div className="ayah-translation">
-          <p className="ayah-translation-label">Translation</p>
+          <p className="ayah-translation-label">{t('Translation')}</p>
           <p
             className="ayah-translation-text dhikr-script"
             dir={activeCollection.dir}
@@ -490,11 +491,11 @@ export default function DhikrDuaPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Dhikr &amp; Dua</h1>
-        <p>Remember Allah and keep a gentle daily rhythm</p>
+        <h1>{t('Dhikr & Dua')}</h1>
+        <p>{t('Remember Allah and keep a gentle daily rhythm')}</p>
       </div>
 
-      <div className="quran-tabs" role="tablist" aria-label="Dhikr and Dua">
+      <div className="quran-tabs" role="tablist" aria-label={t('Dhikr and Dua')}>
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -516,13 +517,13 @@ export default function DhikrDuaPage() {
       {tab === 'dhikr' ? (
         <div className="container1 dhikr-panel">
           <div className="card-header">
-            <h3>Daily dhikr</h3>
+            <h3>{t('Daily dhikr')}</h3>
             <span className="badge badge-primary">{todayTotal} today</span>
           </div>
 
           <FormSelect
             id="dhikr-preset"
-            label="Dhikr"
+            label={t('Dhikr')}
             value={presetId}
             options={DHIKR_PRESETS.map((item) => ({
               value: item.id,
@@ -547,15 +548,15 @@ export default function DhikrDuaPage() {
               aria-label={`Count ${preset.label}. Currently ${count}.`}
             >
               <span className="dhikr-tap-count">{count}</span>
-              <span className="dhikr-tap-label">Tap to count</span>
+              <span className="dhikr-tap-label">{t('Tap to count')}</span>
             </button>
 
             <p className="dhikr-progress" aria-live="polite">
-              {preset.target > 0 ? `${Math.min(count, preset.target)} of ${preset.target}` : 'Free count'}
+              {preset.target > 0 ? `${Math.min(count, preset.target)} of ${preset.target}` : t('Free count')}
               {reached && (
                 <span className="dhikr-reached">
                   <span className="material-symbols-rounded" aria-hidden="true">check_circle</span>
-                  Target reached
+                  {t('Target reached')}
                 </span>
               )}
             </p>
@@ -576,7 +577,7 @@ export default function DhikrDuaPage() {
             <div className="dhikr-actions">
               <button type="button" className="btn btn-outline btn-sm" onClick={reset} disabled={count === 0}>
                 <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
-                Reset count
+                {t('Reset count')}
               </button>
               {total > 0 && <span className="dhikr-total">{total} counted today</span>}
             </div>
@@ -584,25 +585,25 @@ export default function DhikrDuaPage() {
             <div className="dhikr-feel">
               <button type="button" className="btn btn-primary dhikr-focus-open" onClick={() => { setChrome(measureChrome()); setFocus(true); }}>
                 <span className="material-symbols-rounded" aria-hidden="true">nightlight</span>
-                Eyes-closed mode
+                {t('Eyes-closed mode')}
               </button>
               <p className="dhikr-feel-hint">
-                Tap anywhere to count. You will feel each count, and a long vibration when you reach the target.
+                {t('Tap anywhere to count. You will feel each count, and a long vibration when you reach the target.')}
               </p>
-              <div className="dhikr-opts" role="group" aria-label="Counter feedback">
+              <div className="dhikr-opts" role="group" aria-label={t('Counter feedback')}>
                 {canVibrate() && (
                   <button type="button" className="dhikr-opt" aria-pressed={prefs.vibrate} onClick={() => togglePref('vibrate')}>
                     <span className="material-symbols-rounded" aria-hidden="true">vibration</span>
-                    Vibration
+                    {t('Vibration')}
                   </button>
                 )}
                 <button type="button" className="dhikr-opt" aria-pressed={prefs.sound} onClick={() => togglePref('sound')}>
                   <span className="material-symbols-rounded" aria-hidden="true">volume_up</span>
-                  Sound
+                  {t('Sound')}
                 </button>
                 <button type="button" className="dhikr-opt" aria-pressed={prefs.autoNext} onClick={() => togglePref('autoNext')}>
                   <span className="material-symbols-rounded" aria-hidden="true">skip_next</span>
-                  Auto next (33 · 33 · 34)
+                  {t('Auto next (33 · 33 · 34)')}
                 </button>
               </div>
             </div>
@@ -627,13 +628,13 @@ export default function DhikrDuaPage() {
                 <span className="dhikr-focus-name">{preset.label}</span>
                 <span className="dhikr-focus-count">{count}</span>
                 <span className="dhikr-focus-target">
-                  {preset.target > 0 ? (reached ? 'Target reached' : `of ${preset.target}`) : 'Free count'}
+                  {preset.target > 0 ? (reached ? t('Target reached') : `of ${preset.target}`) : t('Free count')}
                 </span>
-                <span className="dhikr-focus-hint">Tap anywhere{typeof window !== 'undefined' && window.HasanathAndroid && typeof window.HasanathAndroid.dhikrKeys === 'function' ? ', or press a volume key' : ''}</span>
+                <span className="dhikr-focus-hint">Tap anywhere{typeof window !== 'undefined' && window.HasanathAndroid && typeof window.HasanathAndroid.dhikrKeys === 'function' ? t(', or press a volume key') : ''}</span>
               </button>
               <button type="button" className="dhikr-focus-close" onClick={closeFocus}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                Done
+                {t('Done')}
               </button>
             </div>,
             document.body
@@ -644,8 +645,8 @@ export default function DhikrDuaPage() {
           {/* Both rails mirror the hadith reader: a small pinned label and a
               horizontally scrolling chip row, so the collection filters read
               exactly like the other reading screens. */}
-          <div className="hadith-langs" role="group" aria-label="Dua translation language">
-            <span className="hadith-langs-label">Translation</span>
+          <div className="hadith-langs" role="group" aria-label={t('Dua translation language')}>
+            <span className="hadith-langs-label">{t('Translation')}</span>
             <div className="hadith-sections-chips">
               {DUA_LANGUAGES.map((item) => (
                 <button
@@ -664,9 +665,9 @@ export default function DhikrDuaPage() {
 
           {activeCollection && (
             <div className="hadith-langs">
-              <span className="hadith-langs-label">Category</span>
+              <span className="hadith-langs-label">{t('Category')}</span>
               <div className="hadith-sections-chips">
-                {[{ id: 'All', label: 'All' }, ...categories].map((item) => (
+                {[{ id: 'All', label: t('All') }, ...categories].map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -685,8 +686,7 @@ export default function DhikrDuaPage() {
           {duaStatus === 'error' ? (
             <div className="dhikr-status">
               <p className="post-empty">
-                Could not load the duas. Connect once and try again; the collection is saved for
-                offline reading afterwards.
+                {t('Could not load the duas. Connect once and try again; the collection is saved for offline reading afterwards.')}
               </p>
               <button
                 type="button"
@@ -694,19 +694,19 @@ export default function DhikrDuaPage() {
                 onClick={() => setDuaReload((value) => value + 1)}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
-                Try again
+                {t('Try again')}
               </button>
             </div>
           ) : !activeCollection ? (
-            <p className="post-empty">Loading duas…</p>
+            <p className="post-empty">{t('Loading duas…')}</p>
           ) : (
             <>
               <form className="friend-search dhikr-search" role="search" onSubmit={(event) => event.preventDefault()}>
                 <input
                   className="form-control"
                   type="search"
-                  placeholder="Search duas"
-                  aria-label="Search duas"
+                  placeholder={t('Search duas')}
+                  aria-label={t('Search duas')}
                   value={query}
                   autoComplete="off"
                   onChange={(event) => setQuery(event.target.value)}
@@ -720,7 +720,7 @@ export default function DhikrDuaPage() {
               </p>
 
               {filteredDuas.length === 0 ? (
-                <p className="post-empty">No duas match.</p>
+                <p className="post-empty">{t('No duas match.')}</p>
               ) : (
                 <>
                   <div className="dhikr-duas">
@@ -750,25 +750,24 @@ export default function DhikrDuaPage() {
             <div className="gate-notice">
               <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
               <div className="gate-body">
-                <h2 className="gate-title">Sign in to save duas</h2>
+                <h2 className="gate-title">{t('Sign in to save duas')}</h2>
                 <p className="gate-text">
                   Bookmarks are tied to your account, so they follow you across devices.{' '}
-                  <a href="/login">Sign in</a> or <a href="/register">create an account</a> to start saving.
+                  <a href="/login">{t('Sign in')}</a> or <a href="/register">{t('create an account')}</a> to start saving.
                 </p>
               </div>
             </div>
           ) : (
             <>
               <div className="card-header bookmarks-head">
-                <h3>Bookmarked Duas</h3>
+                <h3>{t('Bookmarked Duas')}</h3>
                 <span className="badge badge-primary">{bookmarkedDuas.length}</span>
               </div>
 
               {duaStatus === 'error' ? (
                 <div className="dhikr-status">
                   <p className="post-empty">
-                    Could not load the duas. Connect once and try again; the collection is saved for
-                    offline reading afterwards.
+                    {t('Could not load the duas. Connect once and try again; the collection is saved for offline reading afterwards.')}
                   </p>
                   <button
                     type="button"
@@ -776,13 +775,13 @@ export default function DhikrDuaPage() {
                     onClick={() => setDuaReload((value) => value + 1)}
                   >
                     <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
-                    Try again
+                    {t('Try again')}
                   </button>
                 </div>
               ) : !activeCollection ? (
-                <p className="post-empty">Loading duas…</p>
+                <p className="post-empty">{t('Loading duas…')}</p>
               ) : bookmarkedDuas.length === 0 ? (
-                <p className="post-empty">No bookmarks yet. Tap the bookmark beside any dua while reading.</p>
+                <p className="post-empty">{t('No bookmarks yet. Tap the bookmark beside any dua while reading.')}</p>
               ) : (
                 <div className="dhikr-duas">{bookmarkedDuas.map(renderDua)}</div>
               )}

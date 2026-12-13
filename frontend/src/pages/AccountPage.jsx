@@ -8,6 +8,7 @@ import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import AvatarUploader from '../components/AvatarUploader';
 import FormSelect from '../components/FormSelect';
+import { t } from '../i18n';
 
 // Map the username route's error codes to plain sentences - the raw codes
 // ("taken", "invalid-username") are for programs, not for people.
@@ -120,7 +121,7 @@ export default function AccountPage() {
       setBlocked((current) => current.filter((entry) => entry.id !== person.id));
       toast(`Unblocked ${person.displayName || (person.username ? '@' + person.username : person.name || 'that account')}`);
     } catch (err) {
-      toast('Could not unblock that account.', { kind: 'error' });
+      toast(t('Could not unblock that account.'), { kind: 'error' });
     } finally {
       setBlockedBusy('');
     }
@@ -146,7 +147,7 @@ export default function AccountPage() {
       window.location.href = mailto;
       setContactSubject('');
       setContactMessage('');
-      toast('Opening your mail app…');
+      toast(t('Opening your mail app…'));
       return;
     }
     setContactBusy(true);
@@ -158,7 +159,7 @@ export default function AccountPage() {
       setContactMessagesOpen(true);
       setContactSubject('');
       setContactMessage('');
-      toast('Message sent to the admin. You will get a reply in your notifications.');
+      toast(t('Message sent to the admin. You will get a reply in your notifications.'));
     } catch (err) {
       setContactError((err.body && err.body.error) === 'too-short'
         ? 'Write at least a few words so the admin can help.'
@@ -214,14 +215,14 @@ export default function AccountPage() {
       setPasswordOpen(false);
       setEditing(false);
       setPassword('');
-      toast('Username updated');
+      toast(t('Username updated'));
     } catch (err) {
       const code = err instanceof ApiError && err.body?.error;
       if (code === 'wrong-password') {
         // Keep the modal open; the sentence replaces the generic one.
         setDeleteError(USERNAME_ERRORS[code]);
       } else {
-        setError(USERNAME_ERRORS[code] || 'Could not update your username.');
+        setError(USERNAME_ERRORS[code] || t('Could not update your username.'));
         setPasswordOpen(false);
       }
     } finally {
@@ -261,7 +262,7 @@ export default function AccountPage() {
       setNameEditing(false);
       // The navbar reads the session copy, so refresh it immediately.
       await refresh();
-      toast('Display name updated');
+      toast(t('Display name updated'));
     } catch (err) {
       setNameError(err instanceof ApiError && err.body?.error === 'invalid-name'
         ? 'Choose a name with at least one visible character.'
@@ -320,7 +321,7 @@ export default function AccountPage() {
         cpassword: pwConfirm
       });
       closePassword();
-      toast('Password updated. Other devices have been signed out.');
+      toast(t('Password updated. Other devices have been signed out.'));
     } catch (err) {
       const code = err instanceof ApiError && err.body?.error;
       setPwError(PASSWORD_ERRORS[code] || 'Could not change your password.');
@@ -337,11 +338,11 @@ export default function AccountPage() {
     event.target.value = '';
     if (!file) return;
     if (!file.type || !file.type.startsWith('image/')) {
-      toast('Choose an image file.', { kind: 'error' });
+      toast(t('Choose an image file.'), { kind: 'error' });
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      toast('That image is too large. Pick one under 15MB.', { kind: 'error' });
+      toast(t('That image is too large. Pick one under 15MB.'), { kind: 'error' });
       return;
     }
     setAvatarFile(file);
@@ -355,7 +356,7 @@ export default function AccountPage() {
     // The navbar and every other screen read the session copy, so refresh it
     // rather than waiting for the next full page load.
     await refresh();
-    toast('Profile photo updated');
+    toast(t('Profile photo updated'));
   }
 
   async function removeAvatar() {
@@ -367,18 +368,18 @@ export default function AccountPage() {
         ? { ...current, data: { ...current.data, avatarUrl: null } }
         : current));
       await refresh();
-      toast('Profile photo removed');
+      toast(t('Profile photo removed'));
     } catch (err) {
-      toast('Could not remove your photo. Try again.', { kind: 'error' });
+      toast(t('Could not remove your photo. Try again.'), { kind: 'error' });
     } finally {
       setAvatarBusy(false);
     }
   }
 
-  if (state.loading) return <Loader variant="page" label="Loading account" />;
+  if (state.loading) return <Loader variant="page" label={t('Loading account')} />;
   if (!state.data) {
-    return <><div className="page-header"><h1>Account</h1></div>
-      <div className="container1"><p className="post-empty">Sign in to view your account.</p></div></>;
+    return <><div className="page-header"><h1>{t('Account')}</h1></div>
+      <div className="container1"><p className="post-empty">{t('Sign in to view your account.')}</p></div></>;
   }
 
   const d = state.data;
@@ -392,8 +393,8 @@ export default function AccountPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Account</h1>
-        <p>Your identity in Hasanath</p>
+        <h1>{t('Account')}</h1>
+        <p>{t('Your identity in Hasanath')}</p>
       </div>
 
       {error && (
@@ -411,7 +412,7 @@ export default function AccountPage() {
             {d.username ? (
               <a href={`/u/${d.username}`} target="_blank" rel="noreferrer">@{d.username}</a>
             ) : (
-              'No username yet - set one below to get a shareable profile link.'
+              t('No username yet - set one below to get a shareable profile link.')
             )}
           </div>
           <div className="account-photo-actions">
@@ -422,7 +423,7 @@ export default function AccountPage() {
               disabled={avatarBusy}
             >
               <span className="material-symbols-rounded" aria-hidden="true">photo_camera</span>
-              {d.avatarUrl ? 'Change photo' : 'Add photo'}
+              {d.avatarUrl ? t('Change photo') : t('Add photo')}
             </button>
             {d.avatarUrl && (
               <button
@@ -432,7 +433,7 @@ export default function AccountPage() {
                 disabled={avatarBusy}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-                Remove
+                {t('Remove')}
               </button>
             )}
             <input
@@ -448,15 +449,13 @@ export default function AccountPage() {
 
       <section className="account-card">
         <div className="account-field">
-          <label className="account-label" htmlFor="inputDisplayName">Display name</label>
+          <label className="account-label" htmlFor="inputDisplayName">{t('Display name')}</label>
           <p className="account-hint">
-            The name Hasanath greets you with and shows on your profile. It does
-            not have to be unique, and announcements can address you by it. Leave
-            it empty to use your @username.
+            {t('The name Hasanath greets you with and shows on your profile. It does not have to be unique, and announcements can address you by it. Leave it empty to use your @username.')}
           </p>
           <div className={`username-input${nameEditing ? ' username-input-editing' : ''}`}>
             <input className="form-control display-name-input" type="text" name="displayName" id="inputDisplayName"
-                   value={displayName} placeholder={d.username || 'Your name'}
+                   value={displayName} placeholder={d.username || t('Your name')}
                    maxLength={50} autoComplete="name"
                    readOnly={!nameEditing}
                    onChange={(e) => { setDisplayName(e.target.value); setNameError(''); }} />
@@ -465,14 +464,14 @@ export default function AccountPage() {
                 <button type="button" className="btn btn-primary" onClick={requestNameSave}
                         disabled={nameSaving || nameUnchanged}>
                   <span className="material-symbols-rounded">check</span>
-                  {nameSaving ? 'Saving…' : 'Update'}
+                  {nameSaving ? t('Saving…') : t('Update')}
                 </button>
                 <button type="button" className="btn btn-outline" onClick={cancelNameEdit}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </>
             ) : (
-              <button type="button" className="fav-btn username-edit" aria-label="Edit display name" title="Edit display name"
+              <button type="button" className="fav-btn username-edit" aria-label={t('Edit display name')} title={t('Edit display name')}
                       onClick={() => { setNameEditing(true); setNameError(''); }}>
                 <span className="material-symbols-rounded">edit</span>
               </button>
@@ -486,10 +485,9 @@ export default function AccountPage() {
 
       <section className="account-card">
         <div className="account-field">
-          <label className="account-label" htmlFor="inputUsername">Username</label>
+          <label className="account-label" htmlFor="inputUsername">{t('Username')}</label>
           <p className="account-hint">
-            This is your unique public handle. It appears on your posts and is how
-            people find you at <code>/u/&lt;username&gt;</code>. Changing it breaks
+            {t('This is your unique public handle. It appears on your posts and is how people find you at')}{' '}<code>/u/&lt;username&gt;</code>. Changing it breaks
             links people have already shared. Your display name above is the part
             that does not need to be unique.
           </p>
@@ -505,15 +503,15 @@ export default function AccountPage() {
                 <button type="button" className="btn btn-primary" onClick={requestSave}
                         disabled={saving || !username.trim() || unchanged}>
                   <span className="material-symbols-rounded">check</span>
-                  Update
+                  {t('Update')}
                 </button>
                 <button type="button" className="btn btn-outline"
                         onClick={() => { closeEditor(); setUsername(d.username || ''); }}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </>
             ) : (
-              <button type="button" className="fav-btn username-edit" aria-label="Edit username" title="Edit username"
+              <button type="button" className="fav-btn username-edit" aria-label={t('Edit username')} title={t('Edit username')}
                       onClick={() => { setEditing(true); }}>
                 <span className="material-symbols-rounded">edit</span>
               </button>
@@ -524,53 +522,49 @@ export default function AccountPage() {
 
       <section className="account-card">
         <div className="account-field">
-          <label className="account-label">Email address</label>
+          <label className="account-label">{t('Email address')}</label>
           <p className="account-hint">
             {d.verified ? (
               <span className="account-verified">
-                <span className="material-symbols-rounded">verified</span> Verified
+                <span className="material-symbols-rounded">verified</span>{' '}{t('Verified')}
               </span>
             ) : (
               <span className="account-unverified">
-                <span className="material-symbols-rounded">info</span> Not verified
+                <span className="material-symbols-rounded">info</span>{' '}{t('Not verified')}
               </span>
             )}
-            {d.verified ? '' : ' — this address predates email verification.'}
+            {d.verified ? '' : t(' — this address predates email verification.')}
           </p>
           <div className="account-value">{d.email}</div>
           <p className="account-hint">
-            Your email is only used to sign in and to receive verification codes. It is
-            never shown on your posts or your public profile.
+            {t('Your email is only used to sign in and to receive verification codes. It is never shown on your posts or your public profile.')}
           </p>
         </div>
       </section>
 
       <section className="account-card">
         <div className="account-field">
-          <label className="account-label">Password</label>
+          <label className="account-label">{t('Password')}</label>
           <p className="account-hint">
-            Used to sign in. Changing it keeps you signed in on this device, and you
-            will need the new one next time.
+            {t('Used to sign in. Changing it keeps you signed in on this device, and you will need the new one next time.')}
           </p>
           <button type="button" className="btn btn-outline" onClick={() => {
             setPwCurrent(''); setPwNew(''); setPwConfirm(''); setPwError(''); setPwOpen(true);
           }}>
             <span className="material-symbols-rounded">lock</span>
-            Change password
+            {t('Change password')}
           </button>
         </div>
       </section>
 
       <section className="account-card">
         <div className="account-field">
-          <label className="account-label">Blocked accounts</label>
+          <label className="account-label">{t('Blocked accounts')}</label>
           <p className="account-hint">
-            Blocking hides someone's posts from your feed and profile. They are not
-            told, and blocking someone also ends any friendship with them. You can
-            undo it here at any time.
+            {t('Blocking hides someone\'s posts from your feed and profile. They are not told, and blocking someone also ends any friendship with them. You can undo it here at any time.')}
           </p>
           {blocked.length === 0 ? (
-            <div className="account-value">You have not blocked anyone.</div>
+            <div className="account-value">{t('You have not blocked anyone.')}</div>
           ) : (
             <ul className="blocked-list">
               {blocked.map((person) => (
@@ -581,7 +575,7 @@ export default function AccountPage() {
                     name={person.displayName || person.username || person.name || '?'}
                   />
                   <span className="blocked-name">
-                    {person.displayName || person.username || person.name || 'Account'}
+                    {person.displayName || person.username || person.name || t('Account')}
                     {person.username && (person.displayName || person.name) !== person.username
                       ? ` (@${person.username})`
                       : ''}
@@ -593,7 +587,7 @@ export default function AccountPage() {
                     onClick={() => unblock(person)}
                   >
                     <span className="material-symbols-rounded" aria-hidden="true">lock_open</span>
-                    {blockedBusy === person.id ? 'Unblocking…' : 'Unblock'}
+                    {blockedBusy === person.id ? t('Unblocking…') : t('Unblock')}
                   </button>
                 </li>
               ))}
@@ -604,10 +598,9 @@ export default function AccountPage() {
 
       <section className="account-card" id="contact-admin">
         <div className="account-field">
-          <label className="account-label">Contact admin</label>
+          <label className="account-label">{t('Contact admin')}</label>
           <p className="account-hint">
-            Send a question or suggestion. Choose an in-app message for a reply in
-            your notifications, or email the team directly.
+            {t('Send a question or suggestion. Choose an in-app message for a reply in your notifications, or email the team directly.')}
           </p>
           {contactError && (
             <div className="auth-alert" role="alert">
@@ -618,34 +611,34 @@ export default function AccountPage() {
           <form onSubmit={sendContact} className="admin-form">
             <FormSelect
               id="contact-method"
-              label="How to reach us"
+              label={t('How to reach us')}
               value={contactMethod}
               options={[
-                { value: 'message', label: 'In-app message' },
+                { value: 'message', label: t('In-app message') },
                 { value: 'email', label: `Email (${SUPPORT_EMAIL})` },
               ]}
               onChange={(value) => { setContactMethod(value); setContactError(''); }}
             />
             <label className="admin-field">
-              <span className="account-label">Subject (optional)</span>
+              <span className="account-label">{t('Subject (optional)')}</span>
               <input
                 className="form-control"
                 type="text"
                 maxLength={120}
                 value={contactSubject}
                 onChange={(event) => setContactSubject(event.target.value)}
-                placeholder="Suggestion or question"
+                placeholder={t('Suggestion or question')}
               />
             </label>
             <label className="admin-field">
-              <span className="account-label">Message</span>
+              <span className="account-label">{t('Message')}</span>
               <textarea
                 className="form-control admin-textarea"
                 rows={5}
                 maxLength={2000}
                 value={contactMessage}
                 onChange={(event) => setContactMessage(event.target.value)}
-                placeholder="Tell the admin what you need."
+                placeholder={t('Tell the admin what you need.')}
                 required
               />
             </label>
@@ -653,7 +646,7 @@ export default function AccountPage() {
               <span className="material-symbols-rounded" aria-hidden="true">
                 {contactMethod === 'email' ? 'mail' : 'send'}
               </span>
-              {contactBusy ? 'Sending…' : contactMethod === 'email' ? 'Open mail app' : 'Send message'}
+              {contactBusy ? t('Sending…') : contactMethod === 'email' ? t('Open mail app') : t('Send message')}
             </button>
           </form>
 
@@ -662,10 +655,10 @@ export default function AccountPage() {
               type="button"
               className="challenge-completed-toggle"
               aria-expanded={contactMessagesOpen}
-              aria-label={contactMessagesOpen ? 'Hide your messages' : 'Show your messages'}
+              aria-label={contactMessagesOpen ? t('Hide your messages') : t('Show your messages')}
               onClick={() => toggleContactMessages()}
             >
-              <span>Your messages</span>
+              <span>{t('Your messages')}</span>
               <span className="material-symbols-rounded" aria-hidden="true">
                 {contactMessagesOpen ? 'expand_less' : 'expand_more'}
               </span>
@@ -673,9 +666,9 @@ export default function AccountPage() {
             {contactMessagesOpen && (
               <div style={{ marginTop: '0.75rem' }}>
                 {contactMessagesLoading ? (
-                  <Loader variant="page" label="Loading messages" />
+                  <Loader variant="page" label={t('Loading messages')} />
                 ) : contactMessages.length === 0 ? (
-                  <p className="post-empty">No messages yet.</p>
+                  <p className="post-empty">{t('No messages yet.')}</p>
                 ) : (
                   contactMessages.map((item) => (
                     <article key={item.id} className="moderation-item">
@@ -685,7 +678,7 @@ export default function AccountPage() {
                       <p className="post-content" style={{ whiteSpace: 'pre-wrap' }}>{item.message}</p>
                       {item.adminReply && (
                         <div className="admin-preview">
-                          <strong>Admin reply:</strong> {item.adminReply}
+                          <strong>{t('Admin reply:')}</strong> {item.adminReply}
                           <div className="account-hint">{item.repliedAt ? new Date(item.repliedAt).toLocaleString() : ''}</div>
                         </div>
                       )}
@@ -699,25 +692,23 @@ export default function AccountPage() {
       </section>
 
       <section className="account-danger">
-        <h3><span className="material-symbols-rounded">delete_forever</span> Delete account</h3>
+        <h3><span className="material-symbols-rounded">delete_forever</span>{' '}{t('Delete account')}</h3>
         <p>
-          This erases everything - your salah record, challenges, charity goals and
-          donations, posts, and this very account. It cannot be undone and it cannot
-          be recovered.
+          {t('This erases everything - your salah record, challenges, charity goals and donations, posts, and this very account. It cannot be undone and it cannot be recovered.')}
         </p>
         <button type="button" className="btn btn-danger-outline" onClick={() => setDeleteOpen(true)}>
           <span className="material-symbols-rounded" aria-hidden="true">delete_forever</span>
-          Delete my account
+          {t('Delete my account')}
         </button>
       </section>
 
       {passwordOpen && (
         <div className="confirm-overlay" role="presentation">
-          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label="Confirm username change"
+          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label={t('Confirm username change')}
                 onSubmit={save} onClick={(e) => e.stopPropagation()}>
-            <h3 className="confirm-title">Change your username?</h3>
+            <h3 className="confirm-title">{t('Change your username?')}</h3>
             <p className="confirm-message">
-              <strong>{d.username || 'your current handle'}</strong> becomes{' '}
+              <strong>{d.username || t('your current handle')}</strong> becomes{' '}
               <strong>{username.trim()}</strong>. Links shared under the old name stop
               working. Confirm your password to continue.
             </p>
@@ -727,7 +718,7 @@ export default function AccountPage() {
               name="password"
               value={password}
               autoComplete="current-password"
-              placeholder="Your password"
+              placeholder={t('Your password')}
               autoFocus
               onChange={(e) => { setPassword(e.target.value); setDeleteError(''); }}
               style={{ marginTop: '0.9rem' }}
@@ -739,11 +730,11 @@ export default function AccountPage() {
             )}
             <div className="confirm-actions">
               <button type="button" className="btn btn-outline" onClick={() => { setPasswordOpen(false); setPassword(''); setDeleteError(''); }}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={saving || !password}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                {saving ? 'Saving…' : 'Update'}
+                {saving ? t('Saving…') : t('Update')}
               </button>
             </div>
           </form>
@@ -752,12 +743,11 @@ export default function AccountPage() {
 
       {pwOpen && (
         <div className="confirm-overlay" role="presentation">
-          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label="Change password"
+          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label={t('Change password')}
                 onSubmit={savePassword} onClick={(e) => e.stopPropagation()}>
-            <h3 className="confirm-title">Change your password</h3>
+            <h3 className="confirm-title">{t('Change your password')}</h3>
             <p className="confirm-message">
-              Confirm the password you use now, then choose a new one. At least 8
-              characters.
+              {t('Confirm the password you use now, then choose a new one. At least 8 characters.')}
             </p>
             <input
               className="form-control"
@@ -765,7 +755,7 @@ export default function AccountPage() {
               name="currentPassword"
               value={pwCurrent}
               autoComplete="current-password"
-              placeholder="Current password"
+              placeholder={t('Current password')}
               autoFocus
               onChange={(e) => { setPwCurrent(e.target.value); setPwError(''); }}
               style={{ marginTop: '0.9rem' }}
@@ -776,7 +766,7 @@ export default function AccountPage() {
               name="password"
               value={pwNew}
               autoComplete="new-password"
-              placeholder="New password"
+              placeholder={t('New password')}
               onChange={(e) => { setPwNew(e.target.value); setPwError(''); }}
               style={{ marginTop: '0.6rem' }}
             />
@@ -786,7 +776,7 @@ export default function AccountPage() {
               name="cpassword"
               value={pwConfirm}
               autoComplete="new-password"
-              placeholder="Confirm new password"
+              placeholder={t('Confirm new password')}
               onChange={(e) => { setPwConfirm(e.target.value); setPwError(''); }}
               style={{ marginTop: '0.6rem' }}
             />
@@ -797,11 +787,11 @@ export default function AccountPage() {
             )}
             <div className="confirm-actions">
               <button type="button" className="btn btn-outline" onClick={closePassword}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={pwSaving || !pwCurrent || pwNew.length < 8 || !pwConfirm}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                {pwSaving ? 'Saving…' : 'Update password'}
+                {pwSaving ? t('Saving…') : t('Update password')}
               </button>
             </div>
           </form>
@@ -810,12 +800,11 @@ export default function AccountPage() {
 
       {deleteOpen && (
         <div className="confirm-overlay" role="presentation">
-          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label="Delete account"
+          <form className="confirm-card" role="alertdialog" aria-modal="true" aria-label={t('Delete account')}
                 onSubmit={deleteAccount} onClick={(e) => e.stopPropagation()}>
-            <h3 className="confirm-title">Delete your account?</h3>
+            <h3 className="confirm-title">{t('Delete your account?')}</h3>
             <p className="confirm-message">
-              Everything goes - salah history, challenges, charity, posts. Confirm your
-              password to prove it is you.
+              {t('Everything goes - salah history, challenges, charity, posts. Confirm your password to prove it is you.')}
             </p>
             <input
               className="form-control"
@@ -823,7 +812,7 @@ export default function AccountPage() {
               name="password"
               value={password}
               autoComplete="current-password"
-              placeholder="Your password"
+              placeholder={t('Your password')}
               autoFocus
               onChange={(e) => { setPassword(e.target.value); setDeleteError(''); }}
               style={{ marginTop: '0.9rem' }}
@@ -834,10 +823,10 @@ export default function AccountPage() {
               </p>
             )}
             <div className="confirm-actions">
-              <button type="button" className="btn btn-outline" onClick={closeDelete}>Cancel</button>
+              <button type="button" className="btn btn-outline" onClick={closeDelete}>{t('Cancel')}</button>
               <button type="submit" className="btn btn-danger" disabled={deleting || !password}>
                 <span className="material-symbols-rounded" aria-hidden="true">delete_forever</span>
-                {deleting ? 'Deleting…' : 'Delete forever'}
+                {deleting ? t('Deleting…') : t('Delete forever')}
               </button>
             </div>
           </form>
@@ -855,9 +844,9 @@ export default function AccountPage() {
       {/* Where to read what the app does with your information, its rules,
           and where its content comes from. */}
       <p className="account-legal">
-        <Link to="/privacy">Privacy Policy</Link>
-        <Link to="/terms">Terms of Use</Link>
-        <Link to="/credits">Sources and credits</Link>
+        <Link to="/privacy">{t('Privacy Policy')}</Link>
+        <Link to="/terms">{t('Terms of Use')}</Link>
+        <Link to="/credits">{t('Sources and credits')}</Link>
       </p>
     </>
   );

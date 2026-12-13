@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useSession } from '../hooks/useSession.jsx';
+import { t } from '../i18n';
 
 // The two announcement surfaces the admin portal controls.
 //
@@ -158,7 +159,7 @@ export default function AnnouncementBanner() {
           ref={bannerRef}
           className={`sticky-banner sticky-banner-${sticky.position}${stickyExpanded ? ' is-expanded' : ''}`}
           role="region"
-          aria-label="Announcement"
+          aria-label={t('Announcement')}
         >
           <span className="material-symbols-rounded sticky-banner-icon" aria-hidden="true">campaign</span>
           <div className="sticky-banner-text" ref={textRef}>
@@ -170,7 +171,7 @@ export default function AnnouncementBanner() {
               type="button"
               className="sticky-banner-toggle"
               aria-expanded={stickyExpanded}
-              aria-label={stickyExpanded ? 'Collapse announcement' : 'Show the full announcement'}
+              aria-label={stickyExpanded ? t('Collapse announcement') : t('Show the full announcement')}
               onClick={() => setStickyExpanded((current) => !current)}
             >
               <span className="material-symbols-rounded" aria-hidden="true">
@@ -182,7 +183,7 @@ export default function AnnouncementBanner() {
           <button
             type="button"
             className="sticky-banner-close"
-            aria-label="Dismiss announcement"
+            aria-label={t('Dismiss announcement')}
             onClick={hideSticky}
           >
             <span className="material-symbols-rounded" aria-hidden="true">close</span>
@@ -202,13 +203,13 @@ export default function AnnouncementBanner() {
             <button
               type="button"
               className="otb-close"
-              aria-label="Close announcement"
+              aria-label={t('Close announcement')}
               onClick={() => dismissOtb(otb.id)}
             >
               <span className="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
 
-            <span className="otb-kicker">What&apos;s new</span>
+            <span className="otb-kicker">{t('What\'s new')}</span>
             <h2 className="otb-title" id="otb-title">{otb.title}</h2>
             {otb.body && <p className="otb-body">{otb.body}</p>}
 
@@ -225,7 +226,7 @@ export default function AnnouncementBanner() {
                     className="btn btn-outline"
                     onClick={() => dismissOtb(otb.id)}
                   >
-                    Dismiss
+                    {t('Dismiss')}
                   </button>
                 </>
               ) : (
@@ -235,7 +236,7 @@ export default function AnnouncementBanner() {
                   onClick={() => dismissOtb(otb.id)}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                  Got it
+                  {t('Got it')}
                 </button>
               )}
             </div>

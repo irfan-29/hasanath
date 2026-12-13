@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../i18n';
 
 // The sky over the Salah timings.
 //
@@ -548,7 +549,7 @@ export default function SkyArc({ prayerTimes, dateKey, timezone, hijriDay }) {
           <svg className="sky-hint-icon" viewBox="0 0 24 12" aria-hidden="true">
             <path d="M6 2 2 6l4 4M18 2l4 4-4 4M3 6h18" />
           </svg>
-          Slide across the sky to see another hour
+          {t('Slide across the sky to see another hour')}
         </span>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dropdownBottomBound } from '../utils/dropdownPlacement';
+import { t, locale } from '../i18n';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const pad = (value) => String(value).padStart(2, '0');
@@ -17,18 +18,18 @@ function fromISO(value) {
 
 function displayDate(value) {
   if (!value) return 'Select date';
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(locale('en-GB'), {
     day: '2-digit', month: 'short', year: 'numeric',
   }).format(fromISO(value));
 }
 
 function monthLabel(year, month) {
-  return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
+  return new Intl.DateTimeFormat(locale('en-GB'), { month: 'long', year: 'numeric' })
     .format(new Date(year, month, 1));
 }
 
 function fullDateLabel(date) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(locale('en-GB'), {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(date);
 }
@@ -258,7 +259,7 @@ export default function DateField({
             className={`app-date-menu is-portal${menuPos?.mobile ? ' is-sheet' : ''}`}
             role="dialog"
             aria-modal={menuPos?.mobile ? 'true' : undefined}
-            aria-label={label ? `${label} calendar` : 'Calendar'}
+            aria-label={label ? `${label} calendar` : t('Calendar')}
             style={menuPos?.mobile ? {
               top: 'auto',
               left: '12px',
@@ -276,12 +277,12 @@ export default function DateField({
             }}
           >
             <div className="app-date-head">
-              <button type="button" className="app-date-nav" aria-label="Previous month"
+              <button type="button" className="app-date-nav" aria-label={t('Previous month')}
                       onClick={() => moveMonth(-1)}>
                 <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
               </button>
               <strong>{monthLabel(view.year, view.month)}</strong>
-              <button type="button" className="app-date-nav" aria-label="Next month"
+              <button type="button" className="app-date-nav" aria-label={t('Next month')}
                       onClick={() => moveMonth(1)}>
                 <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
               </button>
@@ -320,7 +321,7 @@ export default function DateField({
             <div className="app-date-foot">
               <button type="button" className="app-date-today" onClick={() => choose(fromISO(todayISO))}>
                 <span className="material-symbols-rounded" aria-hidden="true">today</span>
-                Today
+                {t('Today')}
               </button>
             </div>
           </div>

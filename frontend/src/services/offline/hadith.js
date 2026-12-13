@@ -6,9 +6,10 @@
 // online one. If that file changes how sections are built, change this too.
 
 import * as db from './db';
+import { t } from '../../i18n';
 
 const LANGUAGE_INFO = {
-  eng: { label: 'English', dir: 'ltr' },
+  eng: { label: t('English'), dir: 'ltr' },
   urd: { label: 'اردو', dir: 'rtl' },
   tam: { label: 'தமிழ்', dir: 'ltr' },
 };

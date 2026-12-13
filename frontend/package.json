@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/build-device-core.cjs && vite",
-    "build": "node ../scripts/sync-frontend-css.js && node ../scripts/check-react-imports.js && node ../scripts/check-classnames.js && node scripts/build-device-core.cjs && vite build",
+    "build": "node ../scripts/sync-frontend-css.js && node ../scripts/check-react-imports.js && node ../scripts/check-classnames.js && node ../scripts/check-i18n.js && node scripts/build-device-core.cjs && vite build",
     "preview": "vite preview",
-    "device-core": "node scripts/build-device-core.cjs && node device-core/selftest.cjs"
+    "device-core": "node scripts/build-device-core.cjs && node device-core/selftest.cjs",
+    "i18n": "node ../scripts/check-i18n.js --list"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

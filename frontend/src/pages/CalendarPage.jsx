@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
+import { t } from '../i18n';
 
 // Markup mirrors views/calendar.ejs.
 export default function CalendarPage() {
@@ -31,11 +32,11 @@ export default function CalendarPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Islamic Calendar</h1>
-        <p>Hijri &amp; Gregorian dates with special Islamic days</p>
+        <h1>{t('Islamic Calendar')}</h1>
+        <p>{t('Hijri & Gregorian dates with special Islamic days')}</p>
       </div>
 
-      {state.loading && !d ? <Loader variant="inline" label="Loading calendar" /> : d ? (
+      {state.loading && !d ? <Loader variant="inline" label={t('Loading calendar')} /> : d ? (
         <>
           <div className="container1 calendar-wrapper is-flat">
             <div className="calendar-header">
@@ -61,7 +62,7 @@ export default function CalendarPage() {
               <input type="number" value={year} onChange={(e) => setYear(e.target.value)} />
               <button type="button" className="btn btn-primary btn-sm" onClick={() => load(Number(month), Number(year))}>
                 <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-                Go
+                {t('Go')}
               </button>
               <button type="button" className="btn-ghost btn-icon" aria-label="Next month"
                       onClick={() => load(Number(month) === 12 ? 1 : Number(month) + 1, Number(month) === 12 ? Number(year) + 1 : year)}>
@@ -100,7 +101,7 @@ export default function CalendarPage() {
           <div className="container1 is-flat calendar-events">
             <table className="table table-striped">
               <thead>
-                <tr><th>Date</th><th>Event</th><th>Hijri Date</th></tr>
+                <tr><th>{t('Date')}</th><th>{t('Event')}</th><th>{t('Hijri Date')}</th></tr>
               </thead>
               <tbody>
                 {d.specialDays.map((day, i) => (
@@ -115,7 +116,7 @@ export default function CalendarPage() {
           </div>
         </>
       ) : (
-        <div className="container1"><p className="post-empty">Could not load the calendar.</p></div>
+        <div className="container1"><p className="post-empty">{t('Could not load the calendar.')}</p></div>
       )}
     </>
   );

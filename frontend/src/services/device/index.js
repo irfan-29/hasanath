@@ -23,6 +23,7 @@
 // uploaded yet (the journal).
 
 import { localDateKey } from '../../utils/date';
+import { t } from '../../i18n';
 
 const FILE_VERSION = 1;
 // "Within minutes": two minutes after the last change, and never more than
@@ -240,7 +241,7 @@ export async function request(method, path, body) {
       state.doc = previous;
       state.journal.length = Math.min(state.journal.length, journaled);
       openUser();
-      return { status: 507, body: { message: 'Could not save on this phone. Free some storage and try again.' } };
+      return { status: 507, body: { message: t('Could not save on this phone. Free some storage and try again.') } };
     }
 
     if (state.sync) schedule();

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { account, ApiError } from '../services/api';
+import { t } from '../i18n';
 
 // The server only ever sees a square JPEG at this size. Doing the crop in the
 // browser keeps the upload far under Vercel's 4.5MB body limit and means the
@@ -73,7 +74,7 @@ export default function AvatarUploader({ file, onCancel, onUploaded }) {
     let cancelled = false;
     loadImage(url)
       .then((image) => { if (!cancelled) imageRef.current = image; })
-      .catch(() => { if (!cancelled) setError('That image could not be opened. Try another.'); });
+      .catch(() => { if (!cancelled) setError(t('That image could not be opened. Try another.')); });
 
     return () => {
       cancelled = true;
@@ -101,7 +102,7 @@ export default function AvatarUploader({ file, onCancel, onUploaded }) {
       onUploaded(data.avatarUrl);
     } catch (err) {
       const code = err instanceof ApiError ? err.body?.error : null;
-      setError(UPLOAD_ERRORS[code] || 'Could not upload the photo. Please try again.');
+      setError(UPLOAD_ERRORS[code] || t('Could not upload the photo. Please try again.'));
       setSaving(false);
     }
   }
@@ -112,11 +113,10 @@ export default function AvatarUploader({ file, onCancel, onUploaded }) {
       role="presentation"
       onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onCancel(); }}
     >
-      <div className="confirm-card avatar-crop-card" role="dialog" aria-modal="true" aria-label="Crop profile photo">
-        <h3 className="confirm-title">Crop your photo</h3>
+      <div className="confirm-card avatar-crop-card" role="dialog" aria-modal="true" aria-label={t('Crop profile photo')}>
+        <h3 className="confirm-title">{t('Crop your photo')}</h3>
         <p className="confirm-message">
-          Drag to move the photo, and use the slider to zoom. The circle is how it
-          will appear across the app.
+          {t('Drag to move the photo, and use the slider to zoom. The circle is how it will appear across the app.')}
         </p>
 
         <div className="avatar-crop-stage">
@@ -143,7 +143,7 @@ export default function AvatarUploader({ file, onCancel, onUploaded }) {
             max={3}
             step={0.01}
             value={zoom}
-            aria-label="Zoom"
+            aria-label={t('Zoom')}
             onChange={(event) => setZoom(Number(event.target.value))}
           />
           <span className="material-symbols-rounded" aria-hidden="true">zoom_in</span>
@@ -157,11 +157,11 @@ export default function AvatarUploader({ file, onCancel, onUploaded }) {
 
         <div className="confirm-actions">
           <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="button" className="btn btn-primary" onClick={save} disabled={saving || !area || !imageUrl}>
             <span className="material-symbols-rounded" aria-hidden="true">check</span>
-            {saving ? 'Uploading…' : 'Save photo'}
+            {saving ? t('Uploading…') : t('Save photo')}
           </button>
         </div>
       </div>

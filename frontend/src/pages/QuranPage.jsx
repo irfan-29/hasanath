@@ -6,11 +6,12 @@ import Loader from '../components/Loader';
 import ReadTab from '../components/quran/ReadTab';
 import AudioTab from '../components/quran/AudioTab';
 import FavouritesTab from '../components/quran/FavouritesTab';
+import { t } from '../i18n';
 
 const TABS = [
-  { id: 'audio', label: 'Audio', icon: 'headphones' },
-  { id: 'read', label: 'Read', icon: 'menu_book' },
-  { id: 'favourites', label: 'Bookmarks', icon: 'bookmark' },
+  { id: 'audio', label: t('Audio'), icon: 'headphones' },
+  { id: 'read', label: t('Read'), icon: 'menu_book' },
+  { id: 'favourites', label: t('Bookmarks'), icon: 'bookmark' },
 ];
 
 export default function QuranPage() {
@@ -30,7 +31,7 @@ export default function QuranPage() {
         if (cancelled) return;
         setData(payload);
       })
-      .catch((err) => { if (!cancelled) setError(err.message || 'Could not load the Quran index.'); });
+      .catch((err) => { if (!cancelled) setError(err.message || t('Could not load the Quran index.')); });
     return () => { cancelled = true; };
   }, []);
 
@@ -39,14 +40,14 @@ export default function QuranPage() {
   if (error) {
     return (
       <>
-        <div className="page-header"><h1>Quran</h1></div>
+        <div className="page-header"><h1>{t('Quran')}</h1></div>
         <div className="container1"><p className="post-empty">{error}</p></div>
       </>
     );
   }
 
   if (!data) {
-    return <Loader variant="page" label="Loading Quran" />;
+    return <Loader variant="page" label={t('Loading Quran')} />;
   }
 
   async function handlePlaySurah(surahNo) {
@@ -73,11 +74,11 @@ export default function QuranPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Quran</h1>
-        <p>Read, listen, and reflect on the Holy Quran</p>
+        <h1>{t('Quran')}</h1>
+        <p>{t('Read, listen, and reflect on the Holy Quran')}</p>
       </div>
 
-      <div className="quran-tabs" role="tablist" aria-label="Quran sections">
+      <div className="quran-tabs" role="tablist" aria-label={t('Quran sections')}>
         {TABS.map((t) => (
           <button
             key={t.id}

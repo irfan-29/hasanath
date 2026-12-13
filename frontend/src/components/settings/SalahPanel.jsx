@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { useToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
+import { t } from '../../i18n';
 
 // Settings > Salah: the prayers a person tracks and the values they log.
 //
@@ -100,7 +101,7 @@ function OptionsMenu({ label, open, onToggle, disabled, children }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Options for ${label}`}
-        title="More options"
+        title={t('More options')}
         disabled={disabled}
         onClick={() => onToggle(!open)}
       >
@@ -166,7 +167,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     return (
       <div className="tg-locked-note">
         <span className="material-symbols-rounded">lock</span>
-        <a href="/login">Sign in</a> to choose the prayers you track and the values you log.
+        <a href="/login">{t('Sign in')}</a> to choose the prayers you track and the values you log.
       </div>
     );
   }
@@ -199,7 +200,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
         limits: result.limits || limits,
       });
       if (after) after();
-      toast('Salah settings updated');
+      toast(t('Salah settings updated'));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -236,8 +237,8 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     const prayer = customPrayers[index];
     ask({
       title: `Remove ${prayer ? prayer.name : 'this salah'}?`,
-      message: 'Every day that has it logged loses that entry. Your five fard prayers and their history are not touched.',
-      confirmLabel: 'Remove',
+      message: t('Every day that has it logged loses that entry. Your five fard prayers and their history are not touched.'),
+      confirmLabel: t('Remove'),
       danger: true,
     }).then((ok) => {
       if (ok) send('/salah/prayers', { action: 'remove', index });
@@ -276,8 +277,8 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     const option = customValues[index];
     ask({
       title: `Remove ${option ? option.label : 'this value'}?`,
-      message: 'The prayers logged with it stay logged, but they lose this value everywhere in your history.',
-      confirmLabel: 'Remove',
+      message: t('The prayers logged with it stay logged, but they lose this value everywhere in your history.'),
+      confirmLabel: t('Remove'),
       danger: true,
     }).then((ok) => {
       if (ok) send('/salah/options', { action: 'remove', index });
@@ -404,7 +405,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
           || (reordering !== '' && !active)}
         aria-label={active ? `Save the new order of ${title}` : `Reorder ${title}`}
       >
-        {active ? 'Save' : 'Reorder'}
+        {active ? t('Save') : t('Reorder')}
       </button>
     );
   }
@@ -415,7 +416,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
         type="button"
         className="salah-settings-grip"
         aria-label={`Move ${name}`}
-        title="Drag, or use the arrow keys"
+        title={t('Drag, or use the arrow keys')}
         onPointerDown={(event) => beginDrag(event, index)}
         onKeyDown={(event) => gripKeys(event, index)}
       >
@@ -437,13 +438,13 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
 
       <section>
         <div className="salah-settings-head">
-          <div className="form-section-title">Salah you track</div>
+          <div className="form-section-title">{t('Salah you track')}</div>
           {reorderButton('prayers', 'salah')}
         </div>
         <p className="form-section-hint">
           {reorderingPrayers
-            ? 'Drag a salah by its handle, or focus the handle and use the arrow keys. Save when the order is right.'
-            : 'The five fard prayers are always tracked. Add your own, such as Tahajjud or Witr, and they join every day’s list.'}
+            ? t('Drag a salah by its handle, or focus the handle and use the arrow keys. Save when the order is right.')
+            : t('The five fard prayers are always tracked. Add your own, such as Tahajjud or Witr, and they join every day’s list.')}
         </p>
 
         {reorderingPrayers ? (
@@ -477,16 +478,16 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                       type="text"
                       value={editingPrayer.name}
                       maxLength={MAX_NAME}
-                      aria-label="Salah name"
+                      aria-label={t('Salah name')}
                       onChange={(event) => setEditingPrayer({ ...editingPrayer, name: event.target.value })}
                       autoFocus
                     />
                     <span className="salah-settings-actions">
                       <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !editingPrayer.name.trim()}>
-                        Save
+                        {t('Save')}
                       </button>
                       <button type="button" className="btn btn-outline btn-sm" disabled={Boolean(busy)} onClick={() => setEditingPrayer(null)}>
-                        Cancel
+                        {t('Cancel')}
                       </button>
                     </span>
                   </form>
@@ -499,7 +500,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                     <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
                     <span className="salah-settings-name">{prayer.name}</span>
                     <span className="salah-settings-tail">
-                      <span className="salah-settings-note">Standard</span>
+                      <span className="salah-settings-note">{t('Standard')}</span>
                       {/* Keeps the notes of the standard rows in the same column
                           as the notes beside a three-dot menu, instead of
                           running to the edge. Empty of content, not of space. */}
@@ -514,7 +515,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                   <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">checklist_rtl</span>
                   <span className="salah-settings-name">{prayer.name}</span>
                   <span className="salah-settings-tail">
-                    <span className="salah-settings-note">Added</span>
+                    <span className="salah-settings-note">{t('Added')}</span>
                     <OptionsMenu
                       label={prayer.name}
                       open={menuFor === `prayer:${index}`}
@@ -530,7 +531,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                         }}
                       >
                         <span className="material-symbols-rounded" aria-hidden="true">edit</span>
-                        Edit
+                        {t('Edit')}
                       </button>
                       <button
                         type="button"
@@ -542,7 +543,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                         }}
                       >
                         <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-                        Remove
+                        {t('Remove')}
                       </button>
                     </OptionsMenu>
                   </span>
@@ -556,7 +557,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
           <>
             {prayerLimit === 0 ? (
               <p className="salah-settings-limit">
-                Custom salah are turned off for now.
+                {t('Custom salah are turned off for now.')}
               </p>
             ) : prayerFull ? (
               <p className="salah-settings-limit">
@@ -572,8 +573,8 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                 type="text"
                 value={prayerDraft}
                 maxLength={MAX_NAME}
-                placeholder="e.g. Tahajjud"
-                aria-label="Name of a salah to add"
+                placeholder={t('e.g. Tahajjud')}
+                aria-label={t('Name of a salah to add')}
                 onChange={(event) => setPrayerDraft(event.target.value)}
                 disabled={closed || prayerFull}
               />
@@ -583,7 +584,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                 disabled={closed || prayerFull || !prayerDraft.trim()}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">add</span>
-                Add
+                {t('Add')}
               </button>
             </form>
             )}
@@ -593,13 +594,13 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
 
       <section>
         <div className="salah-settings-head">
-          <div className="form-section-title">Logging values</div>
+          <div className="form-section-title">{t('Logging values')}</div>
           {reorderButton('values', 'values')}
         </div>
         <p className="form-section-hint">
           {reorderingValues
-            ? 'Drag a value by its handle, or focus the handle and use the arrow keys. Save when the order is right.'
-            : 'The four standard values keep their meaning, and every prayer you log is counted in your stats. The note says only whether a value counts as on time.'}
+            ? t('Drag a value by its handle, or focus the handle and use the arrow keys. Save when the order is right.')
+            : t('The four standard values keep their meaning, and every prayer you log is counted in your stats. The note says only whether a value counts as on time.')}
         </p>
 
         {reorderingValues ? (
@@ -632,7 +633,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                       type="text"
                       value={editingOption.label}
                       maxLength={MAX_NAME}
-                      aria-label="Value name"
+                      aria-label={t('Value name')}
                       onChange={(event) => setEditingOption({ ...editingOption, label: event.target.value })}
                       autoFocus
                     />
@@ -642,14 +643,14 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                         checked={editingOption.counts}
                         onChange={(event) => setEditingOption({ ...editingOption, counts: event.target.checked })}
                       />
-                      Counts as on time
+                      {t('Counts as on time')}
                     </label>
                     <span className="salah-settings-actions">
                       <button type="submit" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !editingOption.label.trim()}>
-                        Save
+                        {t('Save')}
                       </button>
                       <button type="button" className="btn btn-outline btn-sm" disabled={Boolean(busy)} onClick={() => setEditingOption(null)}>
-                        Cancel
+                        {t('Cancel')}
                       </button>
                     </span>
                   </form>
@@ -662,7 +663,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                     <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true">lock</span>
                     <span className="salah-settings-name">{option.label}</span>
                     <span className="salah-settings-tail">
-                      <span className="salah-settings-note">{LOCKED_VALUE_NOTES[option.value] || 'Standard'}</span>
+                      <span className="salah-settings-note">{LOCKED_VALUE_NOTES[option.value] || t('Standard')}</span>
                       <span className="salah-settings-end" aria-hidden="true" />
                     </span>
                   </div>
@@ -675,7 +676,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                   <span className="salah-settings-name">{option.label}</span>
                   <span className="salah-settings-tail">
                     <span className="salah-settings-note">
-                      {option.counts === false ? 'Not on time' : 'On time'}
+                      {option.counts === false ? t('Not on time') : t('On time')}
                     </span>
                     <OptionsMenu
                       label={option.label}
@@ -692,7 +693,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                         }}
                       >
                         <span className="material-symbols-rounded" aria-hidden="true">edit</span>
-                        Edit
+                        {t('Edit')}
                       </button>
                       <button
                         type="button"
@@ -704,7 +705,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                         }}
                       >
                         <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-                        Remove
+                        {t('Remove')}
                       </button>
                     </OptionsMenu>
                   </span>
@@ -718,7 +719,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
           <>
             {valueLimit === 0 ? (
               <p className="salah-settings-limit">
-                Only the four standard values are available right now.
+                {t('Only the four standard values are available right now.')}
               </p>
             ) : valueFull ? (
               <p className="salah-settings-limit">
@@ -734,8 +735,8 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                 type="text"
                 value={optionDraft.label}
                 maxLength={MAX_NAME}
-                placeholder="e.g. Prayed alone"
-                aria-label="Name of a logging value to add"
+                placeholder={t('e.g. Prayed alone')}
+                aria-label={t('Name of a logging value to add')}
                 onChange={(event) => setOptionDraft({ ...optionDraft, label: event.target.value })}
                 disabled={closed || valueFull}
               />
@@ -746,7 +747,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                   onChange={(event) => setOptionDraft({ ...optionDraft, counts: event.target.checked })}
                   disabled={closed || valueFull}
                 />
-                Counts as on time
+                {t('Counts as on time')}
               </label>
               <button
                 type="submit"
@@ -754,7 +755,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
                 disabled={closed || valueFull || !optionDraft.label.trim()}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">add</span>
-                Add
+                {t('Add')}
               </button>
             </form>
             )}

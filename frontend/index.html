@@ -275,6 +275,24 @@
     </div>
 
     <div id="root"></div>
+    <!--
+      The app's language. If the reader chose one other than English
+      (Settings > Language), its file is loaded here, before the app, so every
+      screen has its words from the first paint. See src/i18n/index.js; the
+      key is duplicated with LANGUAGE_STORAGE_KEY there. If the file cannot be
+      fetched the app simply opens in English.
+    -->
+    <script>
+      (function () {
+        try {
+          var lang = localStorage.getItem('hasanath-lang');
+          if (lang && lang !== 'en' && /^[a-z]{2,3}$/.test(lang)) {
+            document.documentElement.setAttribute('lang', lang);
+            document.write('<script src="/i18n/' + lang + '.js"><\/script>');
+          }
+        } catch (e) { /* English */ }
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

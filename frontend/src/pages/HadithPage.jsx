@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
+import { t } from '../i18n';
 
 // The Hadith module's front door: a Collections tab with every book on one
 // grid, plus a Bookmarks tab listing what was saved while reading. Class names
 // reuse the Quran module's tabs and the surah grid so the screens never drift
 // apart visually.
 const TABS = [
-  { id: 'collections', label: 'Collections', icon: 'library_books' },
-  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark' },
+  { id: 'collections', label: t('Collections'), icon: 'library_books' },
+  { id: 'bookmarks', label: t('Bookmarks'), icon: 'bookmark' },
 ];
 
 export default function HadithPage() {
@@ -23,21 +24,21 @@ export default function HadithPage() {
     let cancelled = false;
     hadiths.collections()
       .then((data) => { if (!cancelled) setCollections(data.collections || []); })
-      .catch((err) => { if (!cancelled) setError(err.message || 'Could not load the collections.'); });
+      .catch((err) => { if (!cancelled) setError(err.message || t('Could not load the collections.')); });
     return () => { cancelled = true; };
   }, []);
 
-  if (error) return <><div className="page-header"><h1>Hadith</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
-  if (!collections) return <Loader variant="page" label="Loading collections" />;
+  if (error) return <><div className="page-header"><h1>{t('Hadith')}</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
+  if (!collections) return <Loader variant="page" label={t('Loading collections')} />;
 
   return (
     <>
       <div className="page-header">
-        <h1>Hadith</h1>
-        <p>The sayings of the Prophet Muhammad ﷺ from the major collections</p>
+        <h1>{t('Hadith')}</h1>
+        <p>{t('The sayings of the Prophet Muhammad ﷺ from the major collections')}</p>
       </div>
 
-      <div className="quran-tabs" role="tablist" aria-label="Hadith sections">
+      <div className="quran-tabs" role="tablist" aria-label={t('Hadith sections')}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -59,7 +60,7 @@ export default function HadithPage() {
       {tab === 'collections' && (
         <div className="container1 is-flat">
           <div className="card-header">
-            <h3>Collections</h3>
+            <h3>{t('Collections')}</h3>
             <span className="badge badge-primary">{collections.length} Books</span>
           </div>
           <div className="surah-grid">
@@ -84,22 +85,22 @@ export default function HadithPage() {
             <div className="gate-notice">
               <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
               <div className="gate-body">
-                <h2 className="gate-title">Sign in to save hadiths</h2>
+                <h2 className="gate-title">{t('Sign in to save hadiths')}</h2>
                 <p className="gate-text">
                   Bookmarks are tied to your account, so they follow you across devices.{' '}
-                  <a href="/login">Sign in</a> or <a href="/register">create an account</a> to start saving.
+                  <a href="/login">{t('Sign in')}</a> or <a href="/register">{t('create an account')}</a> to start saving.
                 </p>
               </div>
             </div>
           ) : (
             <>
               <div className="card-header bookmarks-head">
-                <h3>Bookmarked Hadiths</h3>
+                <h3>{t('Bookmarked Hadiths')}</h3>
                 <span className="badge badge-primary">{bookmarks.length}</span>
               </div>
 
               {bookmarks.length === 0 ? (
-                <p className="post-empty">No bookmarks yet. Tap the bookmark beside any hadith while reading.</p>
+                <p className="post-empty">{t('No bookmarks yet. Tap the bookmark beside any hadith while reading.')}</p>
               ) : (
                 bookmarks.map((entry) => (
                   <article className="ayah-block favourite-card" key={`${entry.collection}:${entry.number}`}>
@@ -121,7 +122,7 @@ export default function HadithPage() {
                         <Link
                           className="fav-btn"
                           to={`/hadith/${entry.collection}?no=${entry.number}`}
-                          title="Open hadith in the reader"
+                          title={t('Open hadith in the reader')}
                           aria-label={`Open hadith ${entry.number} of ${entry.collectionName} in the reader`}
                         >
                           <span className="material-symbols-rounded">open_in_new</span>
@@ -132,7 +133,7 @@ export default function HadithPage() {
                           type="button"
                           className="fav-btn bookmark-btn is-active"
                           onClick={() => toggleBookmark(entry.collection, entry.number)}
-                          title="Remove bookmark"
+                          title={t('Remove bookmark')}
                           aria-label={`Remove hadith ${entry.number} of ${entry.collectionName} from bookmarks`}
                         >
                           <span className="material-symbols-rounded">bookmark</span>

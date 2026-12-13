@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // Lazily loaded dua reader data.
 //
 // The collection is large enough (743 duas in four translations) that shipping
@@ -18,7 +19,7 @@ const PACK_LOADERS = {
 };
 
 export const DUA_LANGUAGES = [
-  { code: 'en', label: 'English', dir: 'ltr' },
+  { code: 'en', label: t('English'), dir: 'ltr' },
   { code: 'ta', label: 'தமிழ்', dir: 'ltr' },
   { code: 'ml', label: 'മലയാളം', dir: 'ltr' },
   { code: 'ur', label: 'اردو', dir: 'rtl' },

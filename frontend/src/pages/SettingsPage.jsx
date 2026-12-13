@@ -9,12 +9,14 @@ import PhoneNotifications from '../components/PhoneNotifications';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
 import SalahPanel from '../components/settings/SalahPanel';
 import StoragePanel from '../components/settings/StoragePanel';
+import LanguagePanel from '../components/settings/LanguagePanel';
 import * as deviceData from '../services/device';
 import { downloadTranslation, removeTranslation, translationJob, parseEditionValue, displayAuthor } from '../services/offline/downloads';
 import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
-import { SETTINGS_SECTIONS } from '../services/settingsSections';
+import { SETTINGS_SECTIONS, LANGUAGE_LISTED } from '../services/settingsSections';
 import useDropdownPlacement from '../hooks/useDropdownPlacement';
+import { t, chosenLanguage } from '../i18n';
 
 const TG_ERRORS = {
   'bot-not-configured': "Notifications are off: the app's Telegram bot isn't configured on the server yet.",
@@ -30,12 +32,12 @@ const TG_ERRORS = {
 // Google faces whose stacks are defined once in styles.css keyed off
 // html[data-app-font=...]. The ids here and in App.jsx must stay in step.
 const APP_FONTS = [
-  { value: 'default', label: 'Default · Plus Jakarta Sans (current)' },
-  { value: 'inter', label: 'Inter' },
-  { value: 'roboto', label: 'Roboto' },
-  { value: 'poppins', label: 'Poppins' },
-  { value: 'nunito', label: 'Nunito' },
-  { value: 'lora', label: 'Lora' },
+  { value: 'default', label: t('Default · Plus Jakarta Sans (current)') },
+  { value: 'inter', label: t('Inter') },
+  { value: 'roboto', label: t('Roboto') },
+  { value: 'poppins', label: t('Poppins') },
+  { value: 'nunito', label: t('Nunito') },
+  { value: 'lora', label: t('Lora') },
 ];
 
 // Accent palettes. The ids and colour stops mirror the html[data-accent]
@@ -44,12 +46,12 @@ const APP_FONTS = [
 // on the other - so the ring shows both tones. The label is just the colour
 // name; the chrome half is visible in the ring itself.
 const APP_ACCENTS = [
-  { value: 'green', label: 'Emerald', from: '#0f766e', to: '#2dd4bf', chrome: '#092b27' },
-  { value: 'blue', label: 'Blue', from: '#2563eb', to: '#60a5fa', chrome: '#05080f' },
-  { value: 'violet', label: 'Violet', from: '#7c3aed', to: '#a78bfa', chrome: '#08050f' },
-  { value: 'gold', label: 'Gold', from: '#b45309', to: '#fbbf24', chrome: '#171006' },
-  { value: 'rose', label: 'Rose', from: '#be123c', to: '#fb7185', chrome: '#12050a' },
-  { value: 'ocean', label: 'Ocean', from: '#0e7490', to: '#22d3ee', chrome: '#041016' },
+  { value: 'green', label: t('Emerald'), from: '#0f766e', to: '#2dd4bf', chrome: '#092b27' },
+  { value: 'blue', label: t('Blue'), from: '#2563eb', to: '#60a5fa', chrome: '#05080f' },
+  { value: 'violet', label: t('Violet'), from: '#7c3aed', to: '#a78bfa', chrome: '#08050f' },
+  { value: 'gold', label: t('Gold'), from: '#b45309', to: '#fbbf24', chrome: '#171006' },
+  { value: 'rose', label: t('Rose'), from: '#be123c', to: '#fb7185', chrome: '#12050a' },
+  { value: 'ocean', label: t('Ocean'), from: '#0e7490', to: '#22d3ee', chrome: '#041016' },
 ];
 
 // Hijri date adjustment: how far the app's Hijri date should move to agree
@@ -57,11 +59,11 @@ const APP_ACCENTS = [
 // only the Hijri label on them. Values are whole days and match the server's
 // -2...+2 range in api/services/userData.js.
 const HIJRI_ADJUSTMENTS = [
-  { value: -2, label: 'Two Days Ago' },
-  { value: -1, label: 'One Day Ago' },
-  { value: 0, label: 'None' },
-  { value: 1, label: 'One Day Ahead' },
-  { value: 2, label: 'Two Days Ahead' },
+  { value: -2, label: t('Two Days Ago') },
+  { value: -1, label: t('One Day Ago') },
+  { value: 0, label: t('None') },
+  { value: 1, label: t('One Day Ahead') },
+  { value: 2, label: t('Two Days Ahead') },
 ];
 
 // The settings index: four headings, each opening its own page. The labels,
@@ -257,7 +259,7 @@ function SizeControl({ label, value, hint, saving, onCommit, preview, kind = 'ap
                 disabled={saving || draft === value}
                 onClick={commit}>
           <span className="material-symbols-rounded" aria-hidden="true">check</span>
-          Set
+          {t('Set')}
         </button>
       </div>
     </div>
@@ -276,7 +278,7 @@ function useSection() {
       setState({ saving: false, error: '' });
       // One funnel serves every setting row; the confirmation is the same
       // whichever switch the visitor just threw.
-      toast('Settings updated');
+      toast(t('Settings updated'));
       return true;
     } catch (err) {
       setState({ saving: false, error: err.message || 'Could not save.' });
@@ -318,7 +320,7 @@ function SelectRow({ label, hint, value, options, onChange, renderLabel, renderO
              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); }
              if (e.key === 'Escape') setOpen(false);
            }}>
-        <span>{renderLabel ? renderLabel(value) : (selected?.label || value || 'Choose…')}</span>
+        <span>{renderLabel ? renderLabel(value) : (selected?.label || value || t('Choose…'))}</span>
         <span className="material-symbols-rounded" style={{ opacity: 0.5 }}>expand_more</span>
       </div>
       {/* Opened with an inline display, matching views/settings.ejs. The base
@@ -368,7 +370,7 @@ function AndroidAppVersion() {
       <span>Hasanath for Android {version}</span>
       {typeof bridge.checkForUpdates === 'function' && (
         <button type="button" className="btn btn-outline btn-sm" onClick={() => bridge.checkForUpdates()}>
-          Check for updates
+          {t('Check for updates')}
         </button>
       )}
     </div>
@@ -388,8 +390,11 @@ export default function SettingsPage() {
   // No :section in the URL means the index list; an unknown one falls back to
   // the index too, so a stale bookmark never shows a blank page.
   // "Storage and sync" exists only where the app can keep data on the phone.
-  const sections = SETTINGS_SECTIONS.filter((entry) => entry.id !== 'storage' || deviceData.available());
-  const sectionEntry = sections.find((entry) => entry.id === section) || null;
+  const sections = SETTINGS_SECTIONS.filter((entry) => (entry.id !== 'storage' || deviceData.available())
+    && (entry.id !== 'language' || LANGUAGE_LISTED || chosenLanguage() !== 'en'));
+  // A section can be opened by its address even when it is not listed.
+  const known = SETTINGS_SECTIONS.filter((entry) => entry.id !== 'storage' || deviceData.available());
+  const sectionEntry = known.find((entry) => entry.id === section) || null;
 
   const [editions, setEditions] = useState([]);
   // Translations downloading to the phone, for the progress on their pills.
@@ -562,10 +567,10 @@ export default function SettingsPage() {
   }, [editionOpen, editionGroups, visibleEditionGroups]);
 
   if (loadError) {
-    return <><div className="page-header"><h1>Settings</h1></div>
+    return <><div className="page-header"><h1>{t('Settings')}</h1></div>
       <div className="container1"><p className="post-empty">{loadError}</p></div></>;
   }
-  if (!data) return <Loader variant="page" label="Loading settings" />;
+  if (!data) return <Loader variant="page" label={t('Loading settings')} />;
 
   // The settings index: just the four headings. Each opens its own page, so a
   // phone never has to fit a tab strip or scroll past the other sections.
@@ -573,8 +578,8 @@ export default function SettingsPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Settings</h1>
-          <p>Customise your experience</p>
+          <h1>{t('Settings')}</h1>
+          <p>{t('Customise your experience')}</p>
         </div>
         <div className="settings-nav-wrap">
           <SettingsLinks entries={sections} />
@@ -613,7 +618,7 @@ export default function SettingsPage() {
     setTgError('');
     try {
       await api.post('/telegram/prefs', patch);
-      toast('Notification settings updated');
+      toast(t('Notification settings updated'));
       return true;
     } catch (err) {
       setTgError(TG_ERRORS[err.body?.error] || err.message || 'Could not save.');
@@ -684,7 +689,7 @@ export default function SettingsPage() {
       const fresh = await settingsApi.get();
       setData(fresh);
       setTg({ enabled: fresh.telegram.prefs.enabled, events: { ...fresh.telegram.prefs.events }, times: { ...fresh.telegram.prefs.times } });
-      toast('Telegram connected');
+      toast(t('Telegram connected'));
     } catch (err) {
       setTgError(TG_ERRORS[err.body?.error] || 'Could not connect.');
     } finally {
@@ -697,7 +702,7 @@ export default function SettingsPage() {
     setTgError('');
     try {
       await api.post('/telegram/test', { module });
-      toast('Test message sent');
+      toast(t('Test message sent'));
     } catch (err) {
       setTgError(TG_ERRORS[err.body?.error] || 'Could not send that message.');
     } finally {
@@ -710,7 +715,7 @@ export default function SettingsPage() {
       <div className="page-header">
         <Link to="/settings" className="settings-back-link">
           <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-          Settings
+          {t('Settings')}
         </Link>
         <h1>{sectionEntry.label}</h1>
         <p>{sectionEntry.hint}</p>
@@ -723,11 +728,11 @@ export default function SettingsPage() {
       {/* Appearance - .theme-picker markup copied from views/settings.ejs, so the
           existing styles apply. My first pass invented .theme-options and
           rendered raw radio buttons. */}
-      <div className="form-section-title">Theme</div>
+      <div className="form-section-title">{t('Theme')}</div>
       <div className="theme-picker">
         {[
-          { value: 'light', icon: 'light_mode', label: 'Light' },
-          { value: 'dark', icon: 'dark_mode', label: 'Dark' },
+          { value: 'light', icon: 'light_mode', label: t('Light') },
+          { value: 'dark', icon: 'dark_mode', label: t('Dark') },
         ].map((opt) => (
           <label key={opt.value}
                  className={`theme-picker-option${s.theme === opt.value ? ' active' : ''}`}>
@@ -756,11 +761,11 @@ export default function SettingsPage() {
 
       {/* Accent palette. Painted immediately through the shell's setter, then
           saved; a failed save rolls the paint back to the stored choice. */}
-      <div className="form-section-title">Accent Color</div>
+      <div className="form-section-title">{t('Accent Color')}</div>
       <p className="form-section-hint">
-        Recolours buttons, links, progress bars and the header/footer. The gradient shape stays the same.
+        {t('Recolours buttons, links, progress bars and the header/footer. The gradient shape stays the same.')}
       </p>
-      <div className="accent-picker" role="radiogroup" aria-label="Accent color">
+      <div className="accent-picker" role="radiogroup" aria-label={t('Accent color')}>
         {APP_ACCENTS.map((opt) => {
           const active = currentAccent === opt.value;
           return (
@@ -794,10 +799,9 @@ export default function SettingsPage() {
       {/* The glass look. Painted at once through the shell's setter, then
           saved; a failed save puts it back. Off unless switched on, and the
           hint says why someone might leave it off. */}
-      <div className="form-section-title">Glass Effect</div>
+      <div className="form-section-title">{t('Glass Effect')}</div>
       <p className="form-section-hint">
-        A frosted, translucent look for cards, menus and the top and bottom bars. It can make
-        scrolling less smooth on older phones. If the app feels slower with it on, switch it off.
+        {t('A frosted, translucent look for cards, menus and the top and bottom bars. It can make scrolling less smooth on older phones. If the app feels slower with it on, switch it off.')}
       </p>
       <label className="glass-switch">
         <input
@@ -816,13 +820,13 @@ export default function SettingsPage() {
           }}
         />
         <span className="glass-switch-track" aria-hidden="true"><span className="glass-switch-thumb" /></span>
-        <span className="glass-switch-label">{s.glass === true ? 'On' : 'Off'}</span>
+        <span className="glass-switch-label">{s.glass === true ? t('On') : t('Off')}</span>
       </label>
 
       {/* Typography - applies via the shell when the refreshed meta arrives:
           App.jsx writes data-app-font plus the three scale custom properties
           and mirrors them into localStorage for the pre-paint script. */}
-      <SelectRow label="App Font" value={s.appFont || 'default'}
+      <SelectRow label={t('App Font')} value={s.appFont || 'default'}
         options={APP_FONTS}
         onChange={async (value) => {
           if (await theme.save({ appFont: value })) {
@@ -830,32 +834,32 @@ export default function SettingsPage() {
             refresh();
           }
         }}
-        hint="Typeface used across the whole app - menus, pages and cards."
+        hint={t('Typeface used across the whole app - menus, pages and cards.')}
         renderLabel={(v) => (APP_FONTS.find((f) => f.value === v) || APP_FONTS[0]).label} />
 
       {/* Three size controls: the interface, the Arabic ayah and the
           translation. Each saves on Set and applies at once (no reload), so a
           reader can see the change on this very page. */}
-      <div className="form-section-title">Text Size</div>
+      <div className="form-section-title">{t('Text Size')}</div>
 
-      <SizeControl label="App" value={Number(s.appFontSize) || 100}
+      <SizeControl label={t('App')} value={Number(s.appFontSize) || 100}
         saving={theme.saving}
-        hint="Menus, buttons and page text."
+        hint={t('Menus, buttons and page text.')}
         kind="app"
         preview="Settings, menus and page text look like this."
         onCommit={(value) => saveTextSize('appFontSize', value)} />
 
-      <SizeControl label="Arabic" value={Number(s.quranFontSize) || 100}
+      <SizeControl label={t('Arabic')} value={Number(s.quranFontSize) || 100}
         saving={theme.saving}
-        hint="The Arabic ayah text."
+        hint={t('The Arabic ayah text.')}
         kind="arabic"
         fontFamily={`'${s.favoriteFont || 'QPC-Hafs'}', serif`}
         preview="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
         onCommit={(value) => saveTextSize('quranFontSize', value)} />
 
-      <SizeControl label="Translation" value={Number(s.translationFontSize) || 100}
+      <SizeControl label={t('Translation')} value={Number(s.translationFontSize) || 100}
         saving={theme.saving}
-        hint="Translated ayah and hadith text."
+        hint={t('Translated ayah and hadith text.')}
         kind="translation"
         preview="The translation of the ayah appears at this size."
         onCommit={(value) => saveTextSize('translationFontSize', value)} />
@@ -865,7 +869,7 @@ export default function SettingsPage() {
       {section === 'preferences' && (
       <div className="settings-tabpanel">
       {/* Home */}
-      <SelectRow label="Default Home Page" value={s.defaultHome}
+      <SelectRow label={t('Default Home Page')} value={s.defaultHome}
         options={Object.entries(data.homeOptions).map(([value, label]) => ({ value, label }))}
         onChange={async (value) => {
           if (await theme.save({ defaultHome: value })) {
@@ -878,8 +882,8 @@ export default function SettingsPage() {
       {/* Location - any place on earth, not just the five old cities. The
           picker saves the label together with its coordinates and timezone,
           which is what prayer times are computed from. */}
-      <div className="form-section-title">Location</div>
-      <p className="form-section-hint">Prayer times and the Qibla compass use this place.</p>
+      <div className="form-section-title">{t('Location')}</div>
+      <p className="form-section-hint">{t('Prayer times and the Qibla compass use this place.')}</p>
       <LocationPicker
         className="settings-location-picker"
         value={s.location}
@@ -906,8 +910,8 @@ export default function SettingsPage() {
           }
         }} />
 
-      <SelectRow label="Calculation Method"
-        hint="Authorities differ on the solar angles used for Fajr and Isha."
+      <SelectRow label={t('Calculation Method')}
+        hint={t('Authorities differ on the solar angles used for Fajr and Isha.')}
         value={s.calculationMethod}
         options={(data.calculationMethods || []).map((m) => ({ value: m.id, label: m.label }))}
         onChange={async (value) => {
@@ -917,8 +921,8 @@ export default function SettingsPage() {
         }}
         renderLabel={(v) => (data.calculationMethods || []).find((m) => Number(m.id) === Number(v))?.label || 'Muslim World League (MWL)'} />
 
-      <SelectRow label="Asr Calculation"
-        hint="Hanafi uses the later, longer shadow."
+      <SelectRow label={t('Asr Calculation')}
+        hint={t('Hanafi uses the later, longer shadow.')}
         value={s.asrSchool}
         options={(data.asrSchools || []).map((entry) => ({ value: entry.value, label: entry.label }))}
         onChange={async (value) => {
@@ -928,8 +932,8 @@ export default function SettingsPage() {
         }}
         renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : 'Standard (Shafi, Maliki, Hanbali)')} />
 
-      <SelectRow label="Time Format"
-        hint="Applies to prayer times on the timings page and in Telegram messages."
+      <SelectRow label={t('Time Format')}
+        hint={t('Applies to prayer times on the timings page and in Telegram messages.')}
         value={s.timeFormat}
         options={(data.timeFormats || []).map((entry) => ({
           value: entry.value,
@@ -950,8 +954,8 @@ export default function SettingsPage() {
           calendar and the Telegram digest read it on their next fetch, so
           there is nothing else to refresh here. */}
       <SelectRow
-        label="Hijri Date Adjustment"
-        hint="Move the Hijri date to match your masjid's calendar. Prayer times stay the same."
+        label={t('Hijri Date Adjustment')}
+        hint={t('Move the Hijri date to match your masjid\'s calendar. Prayer times stay the same.')}
         value={Number(s.hijriAdjustment) || 0}
         options={HIJRI_ADJUSTMENTS}
         onChange={async (value) => {
@@ -975,7 +979,7 @@ export default function SettingsPage() {
       {section === 'quran' && (
       <div className="settings-tabpanel">
       {/* Font */}
-      <SelectRow label="Quran Font" value={s.favoriteFont}
+      <SelectRow label={t('Quran Font')} value={s.favoriteFont}
         options={Object.entries(data.fonts).map(([value, f]) => ({ value, label: `${f.label} · ${f.tag}` }))}
         onChange={async (value) => {
           if (await theme.save({ font: value })) setData({ ...data, settings: { ...s, favoriteFont: value } });
@@ -1000,7 +1004,7 @@ export default function SettingsPage() {
         }} />
 
       {/* Reciter */}
-      <SelectRow label="Reciter" value={String(s.favoriteReciter)}
+      <SelectRow label={t('Reciter')} value={String(s.favoriteReciter)}
         options={(data.reciters || []).map((r) => ({ value: r.id, label: r.name }))}
         onChange={async (value) => {
           if (await theme.save({ reciter: value })) setData({ ...data, settings: { ...s, favoriteReciter: value } });
@@ -1008,17 +1012,17 @@ export default function SettingsPage() {
         renderLabel={(v) => (data.reciters || []).find((r) => r.id === v)?.name || 'Choose a reciter'} />
 
       {/* Editions - fetched on demand when the dropdown opens. */}
-      <div className="form-section-title">Translation Editions</div>
+      <div className="form-section-title">{t('Translation Editions')}</div>
       <p className="form-section-hint">
         Each translation you add is downloaded to this phone, so surahs open with it even offline.
-        Manage downloads in <Link to="/settings/downloads">Downloads</Link>.
+        Manage downloads in <Link to="/settings/downloads">{t('Downloads')}</Link>.
       </p>
       <div className="custom-select-wrapper" ref={editionRef}>
         <div className="custom-selector form-control d-flex flex-wrap align-items-center gap-2"
              style={{ minHeight: 58, cursor: 'pointer' }}
              onClick={() => setEditionOpen((o) => !o)}>
           {editions.length === 0
-            ? <span className="text-muted">Select preferred Quran editions</span>
+            ? <span className="text-muted">{t('Select preferred Quran editions')}</span>
             : editions.map((e) => {
                 const author = displayAuthor(String(e).split(':')[2]);
                 // views/settings.ejs builds these with .edition-pill plus a
@@ -1034,7 +1038,7 @@ export default function SettingsPage() {
                     )}
                     {author || e}
                     {job && job.status === 'running' && (
-                      <span className="edition-pill-status">{pct === null ? 'Downloading…' : `${pct}%`}</span>
+                      <span className="edition-pill-status">{pct === null ? t('Downloading…') : `${pct}%`}</span>
                     )}
                     <span className="remove-pill" role="button" tabIndex={0}
                           title={`Remove ${author || e}`}
@@ -1055,15 +1059,15 @@ export default function SettingsPage() {
               ...(editionMenu.up ? { bottom: editionMenu.bottom } : null),
             }}
           >
-            <input type="text" className="dropdown-search-custom" placeholder="Search language or author..."
+            <input type="text" className="dropdown-search-custom" placeholder={t('Search language or author...')}
                    value={editionSearch} onChange={(e) => setEditionSearch(e.target.value)} />
             <div id="editionOptions">
               {editionLoading && (
-                <div className="p-2 small text-muted">Loading all languages…</div>
+                <div className="p-2 small text-muted">{t('Loading all languages…')}</div>
               )}
               {!editionLoading && visibleEditionGroups.length === 0 && (
                 <div className="p-2 small text-muted">
-                  {editionSearch.trim() ? 'No editions match that search.' : 'Could not load editions.'}
+                  {editionSearch.trim() ? t('No editions match that search.') : t('Could not load editions.')}
                 </div>
               )}
               {visibleEditionGroups.map(({ lang, rows }) => (
@@ -1085,8 +1089,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Primary translation */}
-      <SelectRow label="Primary Translation"
-        hint="Shown on Ayah of the Day and listed first on the surah page."
+      <SelectRow label={t('Primary Translation')}
+        hint={t('Shown on Ayah of the Day and listed first on the surah page.')}
         value={primary}
         options={editions.map((e) => {
           const [, lang, author] = String(e).split(':');
@@ -1111,6 +1115,12 @@ export default function SettingsPage() {
       </div>
       )}
 
+      {section === 'language' && (
+      <div className="settings-tabpanel">
+        <LanguagePanel />
+      </div>
+      )}
+
       {section === 'storage' && (
       <div className="settings-tabpanel">
         <StoragePanel toast={toast} />
@@ -1123,12 +1133,12 @@ export default function SettingsPage() {
       <PhoneNotifications toast={toast} />
 
       {/* ---- Telegram ---- */}
-      <div className="form-section-title">Telegram Notifications</div>
+      <div className="form-section-title">{t('Telegram Notifications')}</div>
 
       <div className="tg-row tg-row-head">
         <div>
-          <div className="tg-title">Telegram notifications</div>
-          <div className="tg-sub">Daily reminders and streak summaries</div>
+          <div className="tg-title">{t('Telegram notifications')}</div>
+          <div className="tg-sub">{t('Daily reminders and streak summaries')}</div>
         </div>
         {isLoggedIn ? (
           <label className="tg-switch">
@@ -1143,7 +1153,7 @@ export default function SettingsPage() {
         ) : (
           /* Signed out: the switch is disabled but the label stays readable, so
              the feature stays discoverable rather than hidden. */
-          <label className="tg-switch tg-switch-locked" aria-disabled="true" title="Sign in to enable">
+          <label className="tg-switch tg-switch-locked" aria-disabled="true" title={t('Sign in to enable')}>
             <input type="checkbox" disabled />
             <span className="tg-slider"></span>
             <span className="tg-lock-dot material-symbols-rounded" aria-hidden="true">lock</span>
@@ -1154,14 +1164,14 @@ export default function SettingsPage() {
       {!isLoggedIn ? (
         <div className="tg-locked-note">
           <span className="material-symbols-rounded">lock</span>
-          <a href="/login">Sign in</a> to turn on Telegram notifications.
+          <a href="/login">{t('Sign in')}</a> to turn on Telegram notifications.
         </div>
       ) : (
         <>
           {!data.telegram.botConfigured && (
             <div className="wa-status wa-status-bad">
               <span className="material-symbols-rounded">error</span>
-              Notifications are off: the app's Telegram bot isn't configured on the server yet.
+              {t('Notifications are off: the app\'s Telegram bot isn\'t configured on the server yet.')}
             </div>
           )}
 
@@ -1189,27 +1199,27 @@ export default function SettingsPage() {
           {tg.enabled && (
             <>
               <div className="tg-modules">
-                <div className="tg-title tg-title-sm">What to send</div>
+                <div className="tg-title tg-title-sm">{t('What to send')}</div>
               <TelegramModule
-                label="Challenges" hint="Sent when you update your streaks" checked={tg.events.challenges}
+                label={t('Challenges')} hint={t('Sent when you update your streaks')} checked={tg.events.challenges}
                 onToggle={() => toggleEvent('challenges')}
                 onTest={() => sendTest('challenges')}
                 busy={busy === 'test-challenges'} />
 
               <TelegramModule
-                label="Salah Tracker" hint="Sent when you log a prayer" checked={tg.events.salahTracker}
+                label={t('Salah Tracker')} hint={t('Sent when you log a prayer')} checked={tg.events.salahTracker}
                 onToggle={() => toggleEvent('salahTracker')}
                 onTest={() => sendTest('salahTracker')}
                 busy={busy === 'test-salahTracker'} />
 
               <TelegramModule
-                label="New post" hint="When a post or video is added" checked={tg.events.newPost}
+                label={t('New post')} hint={t('When a post or video is added')} checked={tg.events.newPost}
                 onToggle={() => toggleEvent('newPost')}
                 onTest={() => sendTest('newPost')}
                 busy={busy === 'test-newPost'} />
 
               <TelegramModule
-                label="Salah timings" hint="Sent once a day" checked={tg.events.salahTimings}
+                label={t('Salah timings')} hint={t('Sent once a day')} checked={tg.events.salahTimings}
                 onToggle={() => toggleEvent('salahTimings')}
                 time={tg.times.salahTimings} timeId="tgSalahTime"
                 onTime={(v) => setTime('salahTimings', v)}
@@ -1217,7 +1227,7 @@ export default function SettingsPage() {
                 busy={busy === 'test-salahTimings'} />
 
               <TelegramModule
-                label="Ayah of the day" hint="Sent once a day" checked={tg.events.ayahOfTheDay}
+                label={t('Ayah of the day')} hint={t('Sent once a day')} checked={tg.events.ayahOfTheDay}
                 onToggle={() => toggleEvent('ayahOfTheDay')}
                 time={tg.times.ayahOfTheDay} timeId="tgAyahTime"
                 onTime={(v) => setTime('ayahOfTheDay', v)}
@@ -1231,11 +1241,11 @@ export default function SettingsPage() {
             <div className="wa-test-form tg-panel">
               <button type="button" className="btn btn-primary" onClick={getSetupCode} disabled={busy === 'code'}>
                 <span className="material-symbols-rounded">key</span>
-                Get setup code
+                {t('Get setup code')}
               </button>
               <button type="button" className="btn btn-outline" onClick={connectChat} disabled={busy === 'connect'}>
                 <span className="material-symbols-rounded">link</span>
-                Connect
+                {t('Connect')}
               </button>
             </div>
           )}
@@ -1296,13 +1306,13 @@ function TelegramModule({ label, hint, checked, onToggle, onTest, time, onTime, 
       <button type="button" className="tg-send-btn" onClick={onTest} disabled={busy}
               title={`Send a ${label} notification now`}>
         <span className="material-symbols-rounded">send</span>
-        {busy ? '…' : 'Send now'}
+        {busy ? '…' : t('Send now')}
       </button>
       {time !== undefined && (
         <div className="form-floating tg-time">
           <input className="form-control" type="time" id={timeId} value={time}
                  onChange={(e) => onTime(e.target.value)} />
-          <label htmlFor={timeId}>Send at</label>
+          <label htmlFor={timeId}>{t('Send at')}</label>
         </div>
       )}
     </div>

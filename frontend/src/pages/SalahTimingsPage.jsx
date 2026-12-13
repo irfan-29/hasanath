@@ -7,6 +7,7 @@ import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
 import SkyArc from '../components/SkyArc';
 import { shiftDateKey } from '../utils/date';
+import { t } from '../i18n';
 
 // Aladhan names Friday's midday prayer "Jummah"; both are Dhuhr when asking
 // which prayer's window is open now. Sunrise is shown but is never active.
@@ -73,7 +74,7 @@ export default function SalahTimingsPage() {
     } catch (err) {
       if (requestId !== requestRef.current) return;
       setView((current) => ({ ...current, loading: false }));
-      setError('Could not load prayer times.');
+      setError(t('Could not load prayer times.'));
     }
   }, []);
 
@@ -93,7 +94,7 @@ export default function SalahTimingsPage() {
     } catch (err) {
       // The cards may still be showing, so the inline error slot below is not
       // always on screen; the toast is what the reader actually sees.
-      toast('Could not save that change.', { kind: 'error' });
+      toast(t('Could not save that change.'), { kind: 'error' });
     } finally {
       setSaving(false);
     }
@@ -129,7 +130,7 @@ export default function SalahTimingsPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Salah Timings</h1>
+        <h1>{t('Salah Timings')}</h1>
       </div>
 
       {/*
@@ -147,7 +148,7 @@ export default function SalahTimingsPage() {
               <button
                 type="button"
                 className="day-nav-arrow"
-                aria-label="Previous day"
+                aria-label={t('Previous day')}
                 disabled={!dateKey}
                 onClick={() => stepDate(-1)}
               >
@@ -164,7 +165,7 @@ export default function SalahTimingsPage() {
               <button
                 type="button"
                 className="day-nav-arrow"
-                aria-label="Next day"
+                aria-label={t('Next day')}
                 disabled={!dateKey}
                 onClick={() => stepDate(1)}
               >
@@ -176,7 +177,7 @@ export default function SalahTimingsPage() {
         )}
 
         <div className="timings-location">
-          <span className="timings-location-kicker">Location</span>
+          <span className="timings-location-kicker">{t('Location')}</span>
           <LocationPicker
             className="timings-location-picker"
             value={view.location}
@@ -190,12 +191,12 @@ export default function SalahTimingsPage() {
         {view.methods.length > 0 && (
           <div className="timings-options">
             <div className="timings-option">
-              <span className="timings-option-kicker">Method</span>
+              <span className="timings-option-kicker">{t('Method')}</span>
               <FormSelect
                 id="timings-method"
                 className="timings-option-select"
                 ariaLabel="Calculation method"
-                placeholder={busy ? 'Loading…' : 'Choose…'}
+                placeholder={busy ? t('Loading…') : t('Choose…')}
                 value={String(method)}
                 disabled={busy}
                 onChange={(value) => save({ calculationMethod: Number(value) }, 'Calculation method updated')}
@@ -207,12 +208,12 @@ export default function SalahTimingsPage() {
               />
             </div>
             <div className="timings-option">
-              <span className="timings-option-kicker">Asr</span>
+              <span className="timings-option-kicker">{t('Asr')}</span>
               <FormSelect
                 id="timings-asr"
                 className="timings-option-select"
                 ariaLabel="Asr calculation"
-                placeholder={busy ? 'Loading…' : 'Choose…'}
+                placeholder={busy ? t('Loading…') : t('Choose…')}
                 value={String(school)}
                 disabled={busy}
                 onChange={(value) => save({ asrSchool: Number(value) }, 'Asr calculation updated')}
@@ -228,7 +229,7 @@ export default function SalahTimingsPage() {
       </div>
 
       {view.loading && !details ? (
-        <Loader variant="inline" label="Loading prayer times" />
+        <Loader variant="inline" label={t('Loading prayer times')} />
       ) : details ? (
         <>
         {/* The day drawn as a sky: sun or moon on an arc, the prayers at
@@ -260,9 +261,9 @@ export default function SalahTimingsPage() {
            calculating times for a city they never chose. */
         <div className="timings-empty">
           <span className="material-symbols-rounded timings-empty-icon" aria-hidden="true">location_on</span>
-          <h2 className="timings-empty-title">Choose your location</h2>
+          <h2 className="timings-empty-title">{t('Choose your location')}</h2>
           <p className="timings-empty-text">
-            Prayer times are calculated for the exact place you pick, anywhere in the world.
+            {t('Prayer times are calculated for the exact place you pick, anywhere in the world.')}
           </p>
           <button
             type="button"
@@ -270,11 +271,11 @@ export default function SalahTimingsPage() {
             onClick={() => setPickerOpen(true)}
           >
             <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
-            Choose location
+            {t('Choose location')}
           </button>
         </div>
       ) : (
-        <div className="container1"><p className="post-empty">{error || 'No prayer times available.'}</p></div>
+        <div className="container1"><p className="post-empty">{error || t('No prayer times available.')}</p></div>
       )}
     </>
   );

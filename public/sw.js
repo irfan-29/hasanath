@@ -75,7 +75,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/^\/(fonts|images|icons|css|vendor)\//.test(url.pathname)) {
+  // /i18n/ holds the language files (see frontend/src/i18n): kept for an
+  // offline start, refreshed whenever there is a connection.
+  if (/^\/(fonts|images|icons|css|vendor|i18n)\//.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(request));
   }
 });

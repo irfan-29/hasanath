@@ -7,6 +7,7 @@ import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey, shiftDateKey } from '../utils/date';
+import { t, dayLabel } from '../i18n';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 
@@ -17,11 +18,11 @@ const FALLBACK_PRAYERS = CORE_PRAYERS.map((name) => ({ name, core: true }));
 // Same idea for the status menu. These are the four standard values the server
 // always offers plus the seeded "Others"; the real list arrives with the day.
 const FALLBACK_OPTIONS = [
-  { value: 'In Jamath', label: 'In Jamath', bucket: 'good', locked: true },
-  { value: 'On Time', label: 'On Time', bucket: 'good', locked: true },
-  { value: 'Late', label: 'Late', bucket: 'late', locked: true },
-  { value: 'Not Prayed', label: 'Not Prayed', bucket: 'missed', locked: true },
-  { value: 'Others', label: 'Others', bucket: 'good', locked: false },
+  { value: 'In Jamath', label: t('In Jamath'), bucket: 'good', locked: true },
+  { value: 'On Time', label: t('On Time'), bucket: 'good', locked: true },
+  { value: 'Late', label: t('Late'), bucket: 'late', locked: true },
+  { value: 'Not Prayed', label: t('Not Prayed'), bucket: 'missed', locked: true },
+  { value: 'Others', label: t('Others'), bucket: 'good', locked: false },
 ];
 
 // The timings page says "Asr" and "Maghrib"; the tracker stores "Asar" and
@@ -72,9 +73,11 @@ function openingTimes(details) {
 function prayerLabel(prayer, dateKey) {
   if (prayer === 'Zuhur') {
     const [y, m, d] = String(dateKey).split('-').map(Number);
-    if (new Date(y, m - 1, d).getDay() === 5) return 'Jummah';
+    if (new Date(y, m - 1, d).getDay() === 5) return t('Jummah');
   }
-  return PRAYER_LABELS[prayer] || prayer;
+  // t() knows the five prayers; a salah the reader named themselves comes
+  // back as they wrote it.
+  return t(PRAYER_LABELS[prayer] || prayer);
 }
 
 // Drives the row's icon and colour. The displayed text is always the exact
@@ -101,7 +104,7 @@ function SalahRing({ completed, total }) {
   const progress = Math.min(Math.max(Number(completed) || 0, 0), safeTotal) / safeTotal;
 
   return (
-    <div className="salah-ring" role="img" aria-label={`${completed} of ${total} prayers logged`}>
+    <div className="salah-ring" role="img" aria-label={t('{done} of {total} prayers logged', { done: completed, total })}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <defs>
           <linearGradient id="salah-ring-gradient" x1="0" y1="0" x2="1" y2="1">
@@ -119,7 +122,7 @@ function SalahRing({ completed, total }) {
       <div className="salah-ring-label">
         <strong>{completed}</strong>
         <span>/ {total}</span>
-        <em>prayers</em>
+        <em>{t('prayers')}</em>
       </div>
     </div>
   );
@@ -182,7 +185,7 @@ export default function SalahPage() {
       });
     } catch (err) {
       setHistory((h) => ({ ...h, loading: false, label: '' }));
-      setError('Could not load your salah history.');
+      setError(t('Could not load your salah history.'));
     }
   }, []);
 
@@ -251,7 +254,7 @@ export default function SalahPage() {
   async function updateStatus(prayer, nextValue) {
     if (savingName || history.loading) return;
     if (findDate > todayKey) {
-      setError('A prayer cannot be logged for a future day.');
+      setError(t('A prayer cannot be logged for a future day.'));
       return;
     }
     if (nextValue === (statusByName.get(prayer) || '')) return;
@@ -270,23 +273,25 @@ export default function SalahPage() {
         options: data.options || h.options,
         values: data.values || [],
       }));
-      toast(nextValue ? `${prayerLabel(prayer, findDate)} logged` : `${prayerLabel(prayer, findDate)} cleared`);
+      toast(nextValue
+        ? t('{prayer} logged', { prayer: prayerLabel(prayer, findDate) })
+        : t('{prayer} cleared', { prayer: prayerLabel(prayer, findDate) }));
     } catch (err) {
       const code = err?.body?.error;
       setError(code === 'future-date'
-        ? 'A prayer cannot be logged for a future day.'
+        ? t('A prayer cannot be logged for a future day.')
         : code === 'not-started'
-          ? `${prayerLabel(prayer, findDate)} has not started yet.`
+          ? t('{prayer} has not started yet.', { prayer: prayerLabel(prayer, findDate) })
           : code === 'unknown-value' || code === 'unknown-prayer'
-            ? 'That prayer or status is no longer available. Reload the page.'
-            : 'Could not save that change.');
+            ? t('That prayer or status is no longer available. Reload the page.')
+            : t('Could not save that change.'));
     } finally {
       setSavingName('');
     }
   }
 
   if (isLoggedIn === null) {
-    return <Loader variant="page" label="Loading Salah Tracker" />;
+    return <Loader variant="page" label={t('Loading Salah Tracker')} />;
   }
 
   // Guests get the same page header + single gate as Challenges, Charity and
@@ -297,25 +302,24 @@ export default function SalahPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Salah Tracker</h1>
-          <p>Log and review your daily prayers</p>
+          <h1>{t('Salah Tracker')}</h1>
+          <p>{t('Log and review your daily prayers')}</p>
         </div>
         <div className="gate-notice">
           <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
           <div className="gate-body">
-            <h2 className="gate-title">Sign in to log your prayers</h2>
+            <h2 className="gate-title">{t('Sign in to log your prayers')}</h2>
             <p className="gate-text">
-              Recording which prayers you kept is personal, so it needs an account
-              to keep your history safe. Everything else stays open.
+              {t('Recording which prayers you kept is personal, so it needs an account to keep your history safe. Everything else stays open.')}
             </p>
             <div className="gate-actions">
               <a href="/login" className="btn btn-primary">
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                Sign in to continue
+                {t('Sign in to continue')}
               </a>
               <a href="/register" className="btn btn-outline">
                 <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Create account
+                {t('Create account')}
               </a>
             </div>
           </div>
@@ -327,8 +331,8 @@ export default function SalahPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Salah Tracker</h1>
-        <p>Log and review your daily prayers</p>
+        <h1>{t('Salah Tracker')}</h1>
+        <p>{t('Log and review your daily prayers')}</p>
       </div>
 
       {isLoggedIn && (
@@ -341,12 +345,12 @@ export default function SalahPage() {
               below, so the day stays the one thing in the middle of the card.
             */}
             <div className="salah-overview-day">
-              <span className="salah-overview-kicker">Selected day</span>
+              <span className="salah-overview-kicker">{t('Selected day')}</span>
               <div className="day-nav">
                 <button
                   type="button"
                   className="day-nav-arrow"
-                  aria-label="Previous day"
+                  aria-label={t('Previous day')}
                   onClick={() => setFindDate(shiftDateKey(findDate, -1))}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">chevron_left</span>
@@ -355,7 +359,7 @@ export default function SalahPage() {
                   id="selected-day"
                   className="salah-day-picker"
                   triggerIcon={null}
-                  valueLabel={history.loading ? 'Loading…' : (history.label || 'Choose a date')}
+                  valueLabel={history.loading ? t('Loading…') : (dayLabel(findDate, history.label) || t('Choose a date'))}
                   value={findDate}
                   max={todayKey}
                   onChange={setFindDate}
@@ -363,7 +367,7 @@ export default function SalahPage() {
                 <button
                   type="button"
                   className="day-nav-arrow"
-                  aria-label="Next day"
+                  aria-label={t('Next day')}
                   disabled={findDate >= todayKey}
                   onClick={() => setFindDate(shiftDateKey(findDate, 1))}
                 >
@@ -372,10 +376,10 @@ export default function SalahPage() {
               </div>
             </div>
             <div className="salah-overview-meta">
-              <span className="salah-overview-badge">{loggedCount} of {prayers.length} logged</span>
+              <span className="salah-overview-badge">{t('{done} of {total} logged', { done: loggedCount, total: prayers.length })}</span>
               <Link className="btn btn-outline btn-sm" to="/stats">
                 <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
-                View stats
+                {t('View stats')}
               </Link>
             </div>
           </div>
@@ -408,13 +412,13 @@ export default function SalahPage() {
                     <span className="salah-status-icon material-symbols-rounded" aria-hidden="true">{meta.icon}</span>
                     <span className="salah-status-name">
                       {prayerLabel(prayer.name, findDate)}
-                      {isNow && <span className="sr-only"> (now)</span>}
+                      {isNow && <span className="sr-only">{' '}{t('(now)')}</span>}
                     </span>
                     {waiting ? (
                       /* Nothing to press until the prayer's time. The row still
                          shows where it sits, and says when it opens. */
                       <span className="salah-status-start">
-                        {clock && clock.opens[key] ? `Starts ${clock.opens[key]}` : 'Not started'}
+                        {clock && clock.opens[key] ? t('Starts {time}', { time: clock.opens[key] }) : t('Not started')}
                       </span>
                     ) : (
                       /* The value is the control: picking a status writes it
@@ -422,9 +426,9 @@ export default function SalahPage() {
                       <FormSelect
                         id={`salah-status-${prayer.name}`}
                         className="salah-status-select"
-                        ariaLabel={`${prayerLabel(prayer.name, findDate)} status`}
+                        ariaLabel={t('{prayer} status', { prayer: prayerLabel(prayer.name, findDate) })}
                         value={status}
-                        options={[{ value: '', label: 'Not logged' }, ...options.map((option) => ({ value: option.value, label: option.label }))]}
+                        options={[{ value: '', label: t('Not logged') }, ...options.map((option) => ({ value: option.value, label: t(option.label) }))]}
                         onChange={(nextValue) => updateStatus(prayer.name, nextValue)}
                         disabled={Boolean(savingName) || history.loading}
                         compact

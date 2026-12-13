@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 // Phone notifications, shown only inside the Hasanath Android app.
 //
@@ -12,15 +13,15 @@ import { useCallback, useEffect, useState } from 'react';
 const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 // Older versions of the app know one choice of three.
 const TIMINGS = [
-  { value: 'at', label: 'At prayer time' },
-  { value: 'before', label: '10 minutes before' },
-  { value: 'both', label: '10 minutes before and at prayer time' },
+  { value: 'at', label: t('At prayer time') },
+  { value: 'before', label: t('10 minutes before') },
+  { value: 'both', label: t('10 minutes before and at prayer time') },
 ];
 // From app 1.8: any mix of these, and the two gaps can be set.
 const MOMENTS = [
-  { key: 'before', minutes: 'beforeMin', label: 'Before prayer time', hint: 'Time to get ready' },
-  { key: 'at', label: 'At prayer time', hint: 'When the time begins' },
-  { key: 'after', minutes: 'afterMin', label: 'After prayer time', hint: 'A nudge to log it' },
+  { key: 'before', minutes: 'beforeMin', label: t('Before prayer time'), hint: t('Time to get ready') },
+  { key: 'at', label: t('At prayer time'), hint: t('When the time begins') },
+  { key: 'after', minutes: 'afterMin', label: t('After prayer time'), hint: t('A nudge to log it') },
 ];
 const MIN_STEP = 5;
 const MIN_LOW = 5;
@@ -61,11 +62,11 @@ export default function PhoneNotifications({ toast }) {
     try {
       b.setNotificationSettings(JSON.stringify(next));
     } catch (err) {
-      if (toast) toast("Couldn't save notification settings", { kind: 'delete' });
+      if (toast) toast(t('Couldn\'t save notification settings'), { kind: 'delete' });
       return;
     }
     reload();
-    if (toast && !quiet) toast('Notification settings updated');
+    if (toast && !quiet) toast(t('Notification settings updated'));
   };
 
   // The app reports `after` once it can remind at any mix of the three moments.
@@ -73,7 +74,7 @@ export default function PhoneNotifications({ toast }) {
   const toggleMoment = (key) => {
     const next = { before: s.before, at: s.at, after: s.after, [key]: !s[key] };
     if (!next.before && !next.at && !next.after) {
-      if (toast) toast('Keep at least one reminder time, or switch prayer reminders off');
+      if (toast) toast(t('Keep at least one reminder time, or switch prayer reminders off'));
       return;
     }
     save(next);
@@ -90,7 +91,7 @@ export default function PhoneNotifications({ toast }) {
 
   return (
     <>
-      <div className="form-section-title">Phone Notifications</div>
+      <div className="form-section-title">{t('Phone Notifications')}</div>
 
       {!state.permission && (
         <div className="wa-status wa-status-bad">
@@ -99,15 +100,15 @@ export default function PhoneNotifications({ toast }) {
           <button type="button" className="btn btn-outline btn-sm"
                   onClick={() => { b.requestNotificationPermission(); setTimeout(reload, 1500); }}>
             <span className="material-symbols-rounded" aria-hidden="true">notifications_active</span>
-            Turn on
+            {t('Turn on')}
           </button>
         </div>
       )}
 
       <div className="tg-row tg-row-head">
         <div>
-          <div className="tg-title">Prayer reminders</div>
-          <div className="tg-sub">On the minute, from your Salah Timings location. Works offline.</div>
+          <div className="tg-title">{t('Prayer reminders')}</div>
+          <div className="tg-sub">{t('On the minute, from your Salah Timings location. Works offline.')}</div>
         </div>
         <label className="tg-switch">
           <input type="checkbox" checked={s.prayer} onChange={(e) => save({ prayer: e.target.checked })} />
@@ -117,7 +118,7 @@ export default function PhoneNotifications({ toast }) {
 
       {s.prayer && (
         <div className="tg-modules">
-          <div className="tg-title tg-title-sm">Remind me for</div>
+          <div className="tg-title tg-title-sm">{t('Remind me for')}</div>
           {PRAYERS.map((name) => (
             <div className="tg-module" key={name}>
               <label className="tg-row tg-row-module">
@@ -128,7 +129,7 @@ export default function PhoneNotifications({ toast }) {
             </div>
           ))}
 
-          <div className="tg-title tg-title-sm">When</div>
+          <div className="tg-title tg-title-sm">{t('When')}</div>
           {flexible ? MOMENTS.map((moment) => {
             const on = Boolean(s[moment.key]);
             const minutes = moment.minutes ? Number(s[moment.minutes]) || 10 : 0;
@@ -144,12 +145,12 @@ export default function PhoneNotifications({ toast }) {
                 </label>
                 {moment.minutes && on && (
                   <div className="tg-minutes" role="group" aria-label={`Minutes ${moment.key} prayer time`}>
-                    <button type="button" className="tg-minutes-btn" aria-label="Fewer minutes"
+                    <button type="button" className="tg-minutes-btn" aria-label={t('Fewer minutes')}
                             disabled={minutes <= MIN_LOW} onClick={() => stepMinutes(moment.minutes, -MIN_STEP)}>
                       &minus;
                     </button>
                     <span className="tg-minutes-value">{minutes} min</span>
-                    <button type="button" className="tg-minutes-btn" aria-label="More minutes"
+                    <button type="button" className="tg-minutes-btn" aria-label={t('More minutes')}
                             disabled={minutes >= MIN_HIGH} onClick={() => stepMinutes(moment.minutes, MIN_STEP)}>
                       +
                     </button>
@@ -175,7 +176,7 @@ export default function PhoneNotifications({ toast }) {
               <button type="button" className="btn btn-outline btn-sm"
                       onClick={() => b.requestExactAlarms()}>
                 <span className="material-symbols-rounded" aria-hidden="true">alarm</span>
-                Allow exact timing
+                {t('Allow exact timing')}
               </button>
             </div>
           )}
@@ -189,7 +190,7 @@ export default function PhoneNotifications({ toast }) {
           {state.needsLocation && (
             <div className="wa-status wa-status-bad">
               <span className="material-symbols-rounded">location_off</span>
-              Choose your location in Salah Timings to get prayer reminders.
+              {t('Choose your location in Salah Timings to get prayer reminders.')}
             </div>
           )}
         </div>
@@ -197,8 +198,8 @@ export default function PhoneNotifications({ toast }) {
 
       <div className="tg-row tg-row-head">
         <div>
-          <div className="tg-title">Friends &amp; challenges</div>
-          <div className="tg-sub">Friend requests, challenge invites and replies. May take up to 15 minutes.</div>
+          <div className="tg-title">{t('Friends & challenges')}</div>
+          <div className="tg-sub">{t('Friend requests, challenge invites and replies. May take up to 15 minutes.')}</div>
         </div>
         <label className="tg-switch">
           <input type="checkbox" checked={s.social} onChange={(e) => save({ social: e.target.checked })} />
@@ -211,8 +212,8 @@ export default function PhoneNotifications({ toast }) {
         <>
           <div className="tg-row tg-row-head">
             <div>
-              <div className="tg-title">Ayah of the Day</div>
-              <div className="tg-sub">One ayah a day in your translation, at the time you choose</div>
+              <div className="tg-title">{t('Ayah of the Day')}</div>
+              <div className="tg-sub">{t('One ayah a day in your translation, at the time you choose')}</div>
             </div>
             <label className="tg-switch">
               <input type="checkbox" checked={s.ayah} onChange={(e) => save({ ayah: e.target.checked })} />
@@ -224,7 +225,7 @@ export default function PhoneNotifications({ toast }) {
               <div className="form-floating tg-time">
                 <input className="form-control" type="time" id="phone-ayah-time" value={s.ayahTime || '05:30'}
                        onChange={(e) => { if (e.target.value) save({ ayahTime: e.target.value }); }} />
-                <label htmlFor="phone-ayah-time">Send at</label>
+                <label htmlFor="phone-ayah-time">{t('Send at')}</label>
               </div>
             </div>
           )}
@@ -233,8 +234,8 @@ export default function PhoneNotifications({ toast }) {
 
       <div className="tg-row tg-row-head">
         <div>
-          <div className="tg-title">Announcements</div>
-          <div className="tg-sub">News and updates from Hasanath</div>
+          <div className="tg-title">{t('Announcements')}</div>
+          <div className="tg-sub">{t('News and updates from Hasanath')}</div>
         </div>
         <label className="tg-switch">
           <input type="checkbox" checked={s.announcements} onChange={(e) => save({ announcements: e.target.checked })} />
@@ -245,11 +246,11 @@ export default function PhoneNotifications({ toast }) {
       <div className="wa-test-form tg-panel">
         <button type="button" className="btn btn-outline" onClick={() => b.testNotification()}>
           <span className="material-symbols-rounded">notifications_active</span>
-          Send a test notification
+          {t('Send a test notification')}
         </button>
         <button type="button" className="btn btn-outline" onClick={() => b.openSystemNotificationSettings()}>
           <span className="material-symbols-rounded">settings</span>
-          Phone settings
+          {t('Phone settings')}
         </button>
       </div>
     </>

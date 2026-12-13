@@ -9,6 +9,7 @@ import {
 import { usage } from '../../services/offline/db';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
+import { t } from '../../i18n';
 
 // Settings > Downloads: what is kept on this phone for reading and listening
 // without a connection. Everything here is the reader's choice except the
@@ -32,7 +33,7 @@ function Progress({ job }) {
       <span className="download-bar" aria-hidden="true">
         <i style={{ width: pct === null ? '30%' : `${pct}%` }} className={pct === null ? 'is-unknown' : undefined} />
       </span>
-      <span className="offline-progress-text">{pct === null ? 'Starting…' : `${pct}%`}</span>
+      <span className="offline-progress-text">{pct === null ? t('Starting…') : `${pct}%`}</span>
     </span>
   );
 }
@@ -53,7 +54,7 @@ function Row({ title, detail, job, stored, onDownload, onRemove, removeLabel = '
           <>
             <span className="offline-saved">
               <span className="material-symbols-rounded" aria-hidden="true">check_circle</span>
-              Offline
+              {t('Offline')}
             </span>
             {onRemove && (
               <button type="button" className="offline-btn is-quiet" onClick={onRemove} aria-label={`${removeLabel}: ${title}`}>
@@ -64,7 +65,7 @@ function Row({ title, detail, job, stored, onDownload, onRemove, removeLabel = '
         ) : (
           <button type="button" className="offline-btn" onClick={onDownload}>
             <span className="material-symbols-rounded" aria-hidden="true">download</span>
-            Download
+            {t('Download')}
           </button>
         )}
       </div>
@@ -117,8 +118,8 @@ export default function DownloadsPanel({ editions = [] }) {
   async function confirmRemove(what, action) {
     const ok = await ask({
       title: `Remove ${what}?`,
-      message: 'It will no longer open without a connection. You can download it again at any time.',
-      confirmLabel: 'Remove',
+      message: t('It will no longer open without a connection. You can download it again at any time.'),
+      confirmLabel: t('Remove'),
       danger: true,
     });
     if (ok) await action();
@@ -126,7 +127,7 @@ export default function DownloadsPanel({ editions = [] }) {
 
   return (
     <>
-      <div className="form-section-title">Downloads</div>
+      <div className="form-section-title">{t('Downloads')}</div>
       <p className="form-section-hint">
         Keep the Qur’an, hadith and recitations on this phone, so they open instantly and work with no
         internet. Your salah log, challenges and posts still need a connection.
@@ -134,9 +135,9 @@ export default function DownloadsPanel({ editions = [] }) {
       </p>
 
       <div className="offline-group">
-        <div className="offline-group-title">Qur’an</div>
+        <div className="offline-group-title">{t('Qur’an')}</div>
         <Row
-          title="Arabic text"
+          title={t('Arabic text')}
           detail="All 114 surahs. About 5 MB to download."
           job={jobFor(QURAN_JOB)}
           stored={quranStored}
@@ -144,7 +145,7 @@ export default function DownloadsPanel({ editions = [] }) {
           onRemove={() => confirmRemove('the Qur’an text', removeQuranText)}
         />
         {editions.length === 0 && (
-          <p className="offline-note">Add translations above, and each one downloads as soon as you add it.</p>
+          <p className="offline-note">{t('Add translations above, and each one downloads as soon as you add it.')}</p>
         )}
         {editions.map((value) => {
           const edition = parseEditionValue(value);
@@ -161,13 +162,13 @@ export default function DownloadsPanel({ editions = [] }) {
           );
         })}
         {!quranStored && translationIds.length > 0 && (
-          <p className="offline-note">Download the Arabic text too, so whole surahs open offline.</p>
+          <p className="offline-note">{t('Download the Arabic text too, so whole surahs open offline.')}</p>
         )}
       </div>
 
       <div className="offline-group">
-        <div className="offline-group-title">Hadith</div>
-        {collections.length === 0 && <p className="offline-note">The collections appear here when you are online.</p>}
+        <div className="offline-group-title">{t('Hadith')}</div>
+        {collections.length === 0 && <p className="offline-note">{t('The collections appear here when you are online.')}</p>}
         {collections.map((c) => {
           const stored = hadithStored[c.id];
           const langs = hadithLanguage && (c.languages || []).some((l) => l.code === hadithLanguage) ? [hadithLanguage] : [];
@@ -189,10 +190,10 @@ export default function DownloadsPanel({ editions = [] }) {
       </div>
 
       <div className="offline-group">
-        <div className="offline-group-title">Recitations</div>
+        <div className="offline-group-title">{t('Recitations')}</div>
         {audio.length === 0 ? (
           <p className="offline-note">
-            On the Qur’an page’s Audio tab, tap the download button beside a surah to keep its recitation.
+            {t('On the Qur’an page’s Audio tab, tap the download button beside a surah to keep its recitation.')}
           </p>
         ) : audio.map((a) => (
           <Row
@@ -206,8 +207,8 @@ export default function DownloadsPanel({ editions = [] }) {
       </div>
 
       <div className="offline-group">
-        <div className="offline-group-title">Duas</div>
-        <Row title="Duas and dhikr" detail="Kept on this phone automatically after your first visit." stored />
+        <div className="offline-group-title">{t('Duas')}</div>
+        <Row title={t('Duas and dhikr')} detail="Kept on this phone automatically after your first visit." stored />
       </div>
     </>
   );

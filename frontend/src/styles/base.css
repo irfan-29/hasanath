@@ -19806,3 +19806,17 @@ html[data-glass="on"][data-theme="dark"] .app-toast { color: #0f172a; }
 
 .qibla-relocate .material-symbols-rounded { font-size: 1rem; }
 .qibla-relocate:disabled { opacity: 0.6; cursor: default; }
+
+/* ---- App language ----
+   Tamil. None of the app fonts has Tamil letters, so the browser would pick
+   whatever the phone offers, and that differs from one phone to the next.
+   Mukta Malar is already loaded for Tamil Qur'an translations; adding it
+   after the reader's chosen font gives Tamil menus the same face everywhere,
+   while Latin text (numbers, "Hasanath") keeps the font they chose. One rule
+   per app font, because a variable cannot be appended to. */
+html[lang="ta"] { --font-sans: 'Plus Jakarta Sans', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
+html[lang="ta"][data-app-font="inter"]   { --font-sans: 'Inter', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
+html[lang="ta"][data-app-font="roboto"]  { --font-sans: 'Roboto', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
+html[lang="ta"][data-app-font="poppins"] { --font-sans: 'Poppins', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
+html[lang="ta"][data-app-font="nunito"]  { --font-sans: 'Nunito', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', system-ui, -apple-system, sans-serif; }
+html[lang="ta"][data-app-font="lora"]    { --font-sans: 'Lora', 'Mukta Malar', 'Noto Sans Tamil', 'Latha', Georgia, serif; }

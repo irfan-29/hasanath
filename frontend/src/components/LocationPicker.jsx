@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { locations as locationsApi } from '../services/api';
+import { t } from '../i18n';
 
 // A searchable place picker.
 //
@@ -101,7 +102,7 @@ export default function LocationPicker({
       } catch (err) {
         if (cancelled) return;
         setResults([]);
-        setError('Could not search places. Check your connection and try again.');
+        setError(t('Could not search places. Check your connection and try again.'));
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -124,7 +125,7 @@ export default function LocationPicker({
   async function useMyLocation() {
     setError('');
     if (!navigator.geolocation) {
-      setError('This browser cannot share a location. Search for a city instead.');
+      setError(t('This browser cannot share a location. Search for a city instead.'));
       return;
     }
     setLocating(true);
@@ -141,7 +142,7 @@ export default function LocationPicker({
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
       await choose({ label, latitude, longitude, timezone });
     } catch (err) {
-      setError('Could not read your location. Search for a city instead.');
+      setError(t('Could not read your location. Search for a city instead.'));
     } finally {
       setLocating(false);
     }
@@ -159,20 +160,20 @@ export default function LocationPicker({
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="app-field-value">{value || 'Choose location'}</span>
+        <span className="app-field-value">{value || t('Choose location')}</span>
         <span className="app-field-icon material-symbols-rounded" aria-hidden="true">expand_more</span>
       </button>
 
       {open && (
-        <div className="location-picker-panel" role="dialog" aria-label="Change location">
+        <div className="location-picker-panel" role="dialog" aria-label={t('Change location')}>
           <div className="location-picker-search">
             <span className="material-symbols-rounded" aria-hidden="true">search</span>
             <input
               ref={inputRef}
               type="search"
               value={query}
-              placeholder="Search city or town"
-              aria-label="Search for a city or town"
+              placeholder={t('Search city or town')}
+              aria-label={t('Search for a city or town')}
               autoComplete="off"
               autoCapitalize="none"
               spellCheck="false"
@@ -188,7 +189,7 @@ export default function LocationPicker({
             disabled={locating}
           >
             <span className="material-symbols-rounded" aria-hidden="true">my_location</span>
-            <span>{locating ? 'Finding your location…' : 'Use my current location'}</span>
+            <span>{locating ? t('Finding your location…') : t('Use my current location')}</span>
           </button>
 
           {error && <p className="location-picker-error" role="alert">{error}</p>}
@@ -210,11 +211,11 @@ export default function LocationPicker({
           )}
 
           {showEmpty && (
-            <p className="location-picker-empty">No places matched. Try a nearby city.</p>
+            <p className="location-picker-empty">{t('No places matched. Try a nearby city.')}</p>
           )}
 
           <p className="location-picker-hint">
-            Times are calculated for the exact place you pick, anywhere in the world.
+            {t('Times are calculated for the exact place you pick, anywhere in the world.')}
           </p>
 
           {children}

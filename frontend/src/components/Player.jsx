@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAudio, PLAYBACK_RATES, SLEEP_OPTIONS } from './AudioProvider';
 import { quran } from '../services/api';
+import { t } from '../i18n';
 
 function formatTime(seconds) {
   if (!isFinite(seconds) || seconds < 0) return '0:00';
@@ -228,10 +229,10 @@ export default function Player() {
                 aria-label={`Reciter: ${track.reciterName || 'Qur’an recitation'}. Change reciter`}
                 aria-haspopup="menu"
                 aria-expanded={menu === 'reciter'}
-                title="Change reciter"
+                title={t('Change reciter')}
                 onClick={() => toggleMenu('reciter')}
               >
-                <span className="reciter-name-text">{track.reciterName || 'Qur’an recitation'}</span>
+                <span className="reciter-name-text">{track.reciterName || t('Qur’an recitation')}</span>
                 <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
               </button>
             </div>
@@ -243,14 +244,14 @@ export default function Player() {
               Quran rather than silently doing nothing. */}
           <div className="audio-transport">
             <button type="button" className="audio-btn" onClick={() => skip(-1)}
-                    disabled={!canSkipBack} aria-label="Previous surah">
+                    disabled={!canSkipBack} aria-label={t('Previous surah')}>
               <span className="material-symbols-rounded">skip_previous</span>
             </button>
-            <button type="button" className="audio-btn audio-btn-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+            <button type="button" className="audio-btn audio-btn-play" onClick={toggle} aria-label={playing ? t('Pause') : t('Play')}>
               <span className="material-symbols-rounded">{playing ? 'pause' : 'play_arrow'}</span>
             </button>
             <button type="button" className="audio-btn" onClick={() => skip(1)}
-                    disabled={!canSkipForward} aria-label="Next surah">
+                    disabled={!canSkipForward} aria-label={t('Next surah')}>
               <span className="material-symbols-rounded">skip_next</span>
             </button>
           </div>
@@ -265,8 +266,8 @@ export default function Player() {
               type="button"
               className={`audio-btn audio-loop-btn${loop ? ' is-on' : ''}`}
               onClick={cycleLoop}
-              aria-label={loop ? `Repeat surah: ${loop} time${loop === 1 ? '' : 's'}` : 'Repeat surah: off'}
-              title={loop ? `Repeats remaining: ${loopsLeft}` : 'Repeat surah (1-3 times)'}
+              aria-label={loop ? `Repeat surah: ${loop} time${loop === 1 ? '' : 's'}` : t('Repeat surah: off')}
+              title={loop ? `Repeats remaining: ${loopsLeft}` : t('Repeat surah (1-3 times)')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">repeat</span>
               {loop > 0 && <span className="audio-loop-badge">{loopsLeft}</span>}
@@ -297,13 +298,13 @@ export default function Player() {
             onClick={() => toggleMenu('sleep')}
           >
             {sleepMode === 'surah'
-              ? <span className="audio-sleep-count">Surah</span>
+              ? <span className="audio-sleep-count">{t('Surah')}</span>
               : sleepRemaining > 0
                 ? <span className="audio-sleep-count">{formatRemaining(sleepRemaining)}</span>
                 : <span className="material-symbols-rounded" aria-hidden="true">bedtime</span>}
           </button>
 
-          <button type="button" className="audio-btn audio-close-btn" onClick={close} aria-label="Close audio">
+          <button type="button" className="audio-btn audio-close-btn" onClick={close} aria-label={t('Close audio')}>
             <span className="material-symbols-rounded">close</span>
           </button>
         </div>
@@ -331,7 +332,7 @@ export default function Player() {
               min="0"
               max="100"
               value={pct}
-              aria-label="Seek"
+              aria-label={t('Seek')}
               onChange={(e) => {
                 const fraction = Number(e.target.value) / 100;
                 setScrubPct(fraction * 100);
@@ -349,12 +350,12 @@ export default function Player() {
           ref={menuRef}
           className="audio-menu"
           role="menu"
-          aria-label="Sleep timer"
+          aria-label={t('Sleep timer')}
           style={menuStyle}
         >
           <div className="audio-menu-head">
             <span className="material-symbols-rounded" aria-hidden="true">bedtime</span>
-            Sleep timer
+            {t('Sleep timer')}
           </div>
           {SLEEP_OPTIONS.map((option) => (
             <button
@@ -385,12 +386,12 @@ export default function Player() {
           ref={menuRef}
           className="audio-menu"
           role="menu"
-          aria-label="Playback speed"
+          aria-label={t('Playback speed')}
           style={menuStyle}
         >
           <div className="audio-menu-head">
             <span className="material-symbols-rounded" aria-hidden="true">speed</span>
-            Playback speed
+            {t('Playback speed')}
           </div>
           {PLAYBACK_RATES.map((value) => (
             <button
@@ -420,21 +421,21 @@ export default function Player() {
           ref={menuRef}
           className="audio-menu audio-menu-reciter"
           role="menu"
-          aria-label="Reciter"
+          aria-label={t('Reciter')}
           style={menuStyle}
         >
           <div className="audio-menu-head">
             <span className="material-symbols-rounded" aria-hidden="true">headphones</span>
-            Reciter
+            {t('Reciter')}
           </div>
           {!reciters && !recitersError && (
-            <p className="audio-menu-note">Loading reciters…</p>
+            <p className="audio-menu-note">{t('Loading reciters…')}</p>
           )}
           {recitersError && (
-            <p className="audio-menu-note">Could not load the reciters. Please try again.</p>
+            <p className="audio-menu-note">{t('Could not load the reciters. Please try again.')}</p>
           )}
           {reciters && reciters.length === 0 && (
-            <p className="audio-menu-note">No reciters are available right now.</p>
+            <p className="audio-menu-note">{t('No reciters are available right now.')}</p>
           )}
           {(reciters || []).map((option) => (
             <button

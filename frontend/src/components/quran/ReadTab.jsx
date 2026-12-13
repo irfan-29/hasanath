@@ -6,14 +6,15 @@ import { useToast } from '../ToastProvider';
 import FormSelect from '../FormSelect';
 import { copyText } from '../../utils/clipboard';
 import { localDateKey } from '../../utils/date';
+import { t } from '../../i18n';
 
 // A reading challenge's window uses the same presets as the Challenges page,
 // plus the open-ended option the server already supports.
 const PERIOD_OPTIONS = [
-  { value: '10', label: '10 days' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: 'none', label: 'No end date' },
+  { value: '10', label: t('10 days') },
+  { value: '30', label: t('30 days') },
+  { value: '90', label: t('90 days') },
+  { value: 'none', label: t('No end date') },
 ];
 
 // The exact verse a reading challenge should reopen at. `lastAyah` is the most
@@ -21,11 +22,11 @@ const PERIOD_OPTIONS = [
 // last-read position is the best guess.
 // Shortcuts under Continue Reading. Ayatul Kursi opens on its own verse.
 const QUICK_LINKS = [
-  { label: 'Al-Kahf', to: '/surah/18' },
-  { label: 'Al-Mulk', to: '/surah/67' },
-  { label: 'Ayatul Kursi', to: '/surah/2?ayah=255&view=single' },
-  { label: 'Ya-Sin', to: '/surah/36' },
-  { label: 'Ar-Rahman', to: '/surah/55' },
+  { label: t('Al-Kahf'), to: '/surah/18' },
+  { label: t('Al-Mulk'), to: '/surah/67' },
+  { label: t('Ayatul Kursi'), to: '/surah/2?ayah=255&view=single' },
+  { label: t('Ya-Sin'), to: '/surah/36' },
+  { label: t('Ar-Rahman'), to: '/surah/55' },
 ];
 
 function readingLink(challenge, lastRead) {
@@ -107,7 +108,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       const next = await quran.randomAyah();
       setRandomAyah(next);
     } catch (err) {
-      toast('Could not load another ayah', { kind: 'error' });
+      toast(t('Could not load another ayah'), { kind: 'error' });
     } finally {
       setRandomLoading(false);
     }
@@ -136,7 +137,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       // presented fields (status, todayAyahs) the progress card needs.
       const payload = await challenges.list();
       setChallengeList(payload.challenges || []);
-      toast('Daily ayah challenge started');
+      toast(t('Daily ayah challenge started'));
     } catch (err) {
       setChallengeError('Could not start that challenge.');
     } finally {
@@ -171,9 +172,9 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
 
     try {
       await copyText(text);
-      toast(isRandom ? 'Ayah copied' : 'Ayah of the Day copied');
+      toast(isRandom ? t('Ayah copied') : t('Ayah of the Day copied'));
     } catch (err) {
-      toast('Could not share this ayah', { kind: 'error' });
+      toast(t('Could not share this ayah'), { kind: 'error' });
     }
   }
 
@@ -182,7 +183,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       {shown && (
         <div className="container1 is-flat">
           <div className="featured-head">
-            <div className="featured-label">{isRandom ? 'Random Ayah' : 'Ayah of the Day'}</div>
+            <div className="featured-label">{isRandom ? t('Random Ayah') : t('Ayah of the Day')}</div>
 
             {/* The actions sit on the label row rather than under the verse:
                 share, open in the reader and show another verse stay reachable
@@ -195,8 +196,8 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                   type="button"
                   className="fav-btn featured-back"
                   onClick={() => setRandomAyah(null)}
-                  title="Back to Ayah of the Day"
-                  aria-label="Back to Ayah of the Day"
+                  title={t('Back to Ayah of the Day')}
+                  aria-label={t('Back to Ayah of the Day')}
                 >
                   <span className="material-symbols-rounded">arrow_back</span>
                 </button>
@@ -205,15 +206,15 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 type="button"
                 className="fav-btn"
                 onClick={shareAyah}
-                title="Share this ayah"
-                aria-label="Share this ayah"
+                title={t('Share this ayah')}
+                aria-label={t('Share this ayah')}
               >
                 <span className="material-symbols-rounded">share</span>
               </button>
               <Link
                 className="fav-btn"
                 to={`/surah/${shown.surahNo}?ayah=${shown.ayahNo}&view=single`}
-                title="Open in the reader"
+                title={t('Open in the reader')}
                 aria-label={`Open ${shown.surahName} ayah ${shown.ayahNo} in the reader`}
               >
                 <span className="material-symbols-rounded">open_in_new</span>
@@ -223,8 +224,8 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 className="fav-btn"
                 onClick={loadRandomAyah}
                 disabled={randomLoading}
-                title="Show a random ayah"
-                aria-label="Show a random ayah"
+                title={t('Show a random ayah')}
+                aria-label={t('Show a random ayah')}
               >
                 <span className={`material-symbols-rounded${randomLoading ? ' is-spinning' : ''}`}>refresh</span>
               </button>
@@ -264,7 +265,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           only opened in the list view shows just its name. */}
       {lastReadHistory && lastReadHistory.length > 0 && (
         <div className="container1 is-flat">
-          <div className="card-header"><h3>Continue Reading</h3></div>
+          <div className="card-header"><h3>{t('Continue Reading')}</h3></div>
           <div className="scrollable-container">
             {lastReadHistory.map((entry) => {
               const name = surahs[entry.surahNo - 1]?.surahName || `Surah ${entry.surahNo}`;
@@ -288,7 +289,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
 
       {/* The passages people come back to most, one tap away. */}
       <div className="container1 is-flat">
-        <div className="card-header"><h3>Quick links</h3></div>
+        <div className="card-header"><h3>{t('Quick links')}</h3></div>
         <div className="scrollable-container">
           {QUICK_LINKS.map((link) => (
             <Link key={link.label} to={link.to} className="surah-pill">
@@ -304,7 +305,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           deleted like any other. */}
       <div className="container1 is-flat quran-challenge-card">
         <div className="card-header">
-          <h3>Daily Ayah challenge</h3>
+          <h3>{t('Daily Ayah challenge')}</h3>
           {activeReading.length > 0 ? (
             <span className="badge badge-primary">
               {activeReading.length} active
@@ -322,7 +323,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               <span className="material-symbols-rounded" aria-hidden="true">
                 {challengeOpen ? 'expand_less' : 'add'}
               </span>
-              {challengeOpen ? 'Close' : 'Set challenge'}
+              {challengeOpen ? t('Close') : t('Set challenge')}
             </button>
           )}
         </div>
@@ -359,7 +360,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 </span>
                 <Link className="btn btn-primary btn-sm" to={readingLink(challenge, lastRead)}>
                   <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
-                  {challenge.targetReached ? 'Read more' : 'Continue reading'}
+                  {challenge.targetReached ? t('Read more') : t('Continue reading')}
                 </Link>
               </div>
             </div>
@@ -372,11 +373,11 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
             <p className="quran-challenge-gate">
               <span className="material-symbols-rounded" aria-hidden="true">lock</span>
               <span>
-                <Link to="/login">Sign in</Link> to start a daily ayah challenge and keep your streak.
+                <Link to="/login">{t('Sign in')}</Link> to start a daily ayah challenge and keep your streak.
               </span>
             </p>
           ) : challengeLoading ? (
-            <p className="quran-challenge-hint">Checking your challenges…</p>
+            <p className="quran-challenge-hint">{t('Checking your challenges…')}</p>
           ) : (
             <div className="quran-challenge-form">
               <div className="salah-form-grid">
@@ -391,11 +392,11 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                     value={target}
                     onChange={(e) => { setTarget(e.target.value); setChallengeError(''); }}
                   />
-                  <label htmlFor="ayah-challenge-target">Ayahs per day</label>
+                  <label htmlFor="ayah-challenge-target">{t('Ayahs per day')}</label>
                 </div>
                 <FormSelect
                   id="ayah-challenge-period"
-                  label="Challenge period"
+                  label={t('Challenge period')}
                   value={period}
                   options={PERIOD_OPTIONS}
                   onChange={setPeriod}
@@ -409,11 +410,11 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                   onClick={startReadingChallenge}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">add</span>
-                  {creatingChallenge ? 'Starting…' : 'Start challenge'}
+                  {creatingChallenge ? t('Starting…') : t('Start challenge')}
                 </button>
                 <Link to="/challenges" className="btn btn-outline btn-sm">
                   <span className="material-symbols-rounded" aria-hidden="true">emoji_events</span>
-                  All challenges
+                  {t('All challenges')}
                 </Link>
               </div>
             </div>
@@ -428,8 +429,8 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
 
       <div className="container1 is-flat">
         <div className="card-header">
-          <h3>All Surahs</h3>
-          <span className="badge badge-primary">114 Surahs</span>
+          <h3>{t('All Surahs')}</h3>
+          <span className="badge badge-primary">{t('114 Surahs')}</span>
         </div>
         {/* The search belongs to the list it filters, so it sits under the
             heading instead of in a card of its own with a second title. */}
@@ -437,10 +438,10 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           <input
             type="text"
             className="surah-search-input"
-            placeholder="Search by number or name"
+            placeholder={t('Search by number or name')}
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            aria-label="Search surahs by number or name"
+            aria-label={t('Search surahs by number or name')}
           />
         </div>
         <div className="surah-grid">

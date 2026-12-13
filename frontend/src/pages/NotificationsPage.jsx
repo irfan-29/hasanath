@@ -5,6 +5,7 @@ import { useSession } from '../hooks/useSession.jsx';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
+import { t, locale } from '../i18n';
 
 // One centre for everything someone else did TO you: friend requests, shared
 // challenge invitations, and the acceptance notices that follow. The phone
@@ -36,7 +37,7 @@ function timeAgo(value) {
   if (hours < 24) return `${hours} hr ago`;
   const days = Math.round(hours / 24);
   if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
-  return new Date(value).toLocaleDateString('en-GB', {
+  return new Date(value).toLocaleDateString(locale('en-GB'), {
     day: '2-digit', month: 'short', year: 'numeric',
   });
 }
@@ -61,7 +62,7 @@ export default function NotificationsPage() {
       });
     } catch (err) {
       setFeed((current) => ({ ...current, loading: false }));
-      setError('Could not load your notifications.');
+      setError(t('Could not load your notifications.'));
     }
   }, []);
 
@@ -83,8 +84,8 @@ export default function NotificationsPage() {
       return true;
     } catch (err) {
       setError(err && err.status === 404
-        ? 'That request is no longer available.'
-        : 'That action could not be completed.');
+        ? t('That request is no longer available.')
+        : t('That action could not be completed.'));
       return false;
     } finally {
       setBusy('');
@@ -134,10 +135,10 @@ export default function NotificationsPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Notifications</h1>
-          <p>Friend requests and challenge invitations</p>
+          <h1>{t('Notifications')}</h1>
+          <p>{t('Friend requests and challenge invitations')}</p>
         </div>
-        <Loader variant="inline" label="Loading notifications" />
+        <Loader variant="inline" label={t('Loading notifications')} />
       </>
     );
   }
@@ -146,24 +147,24 @@ export default function NotificationsPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Notifications</h1>
-          <p>Friend requests and challenge invitations</p>
+          <h1>{t('Notifications')}</h1>
+          <p>{t('Friend requests and challenge invitations')}</p>
         </div>
         <div className="gate-notice">
           <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
           <div className="gate-body">
-            <h2 className="gate-title">Sign in to see your notifications</h2>
+            <h2 className="gate-title">{t('Sign in to see your notifications')}</h2>
             <p className="gate-text">
-              Friend requests and shared challenge updates live on your account, so this tab needs one.
+              {t('Friend requests and shared challenge updates live on your account, so this tab needs one.')}
             </p>
             <div className="gate-actions">
               <a href="/login" className="btn btn-primary">
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                Sign in to continue
+                {t('Sign in to continue')}
               </a>
               <a href="/register" className="btn btn-outline">
                 <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Create account
+                {t('Create account')}
               </a>
             </div>
           </div>
@@ -176,10 +177,10 @@ export default function NotificationsPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Notifications</h1>
-          <p>Friend requests and challenge invitations</p>
+          <h1>{t('Notifications')}</h1>
+          <p>{t('Friend requests and challenge invitations')}</p>
         </div>
-        <Loader variant="inline" label="Loading notifications" />
+        <Loader variant="inline" label={t('Loading notifications')} />
       </>
     );
   }
@@ -188,8 +189,8 @@ export default function NotificationsPage() {
     <>
       <div className="page-header page-header-with-action">
         <div>
-          <h1>Notifications</h1>
-          <p>Friend requests, challenge invitations, and recent activity</p>
+          <h1>{t('Notifications')}</h1>
+          <p>{t('Friend requests, challenge invitations, and recent activity')}</p>
         </div>
         <div className="notif-toolbar">
           {feed.unread > 0 && (
@@ -202,7 +203,7 @@ export default function NotificationsPage() {
             disabled={busy === 'read-all' || feed.unread === 0}
           >
             <span className="material-symbols-rounded" aria-hidden="true">task_alt</span>
-            Mark all read
+            {t('Mark all read')}
           </button>
         </div>
       </div>
@@ -217,11 +218,11 @@ export default function NotificationsPage() {
       {feed.items.length === 0 ? (
         <div className="notif-empty">
           <span className="notif-empty-icon material-symbols-rounded" aria-hidden="true">notifications</span>
-          <strong>Nothing here yet.</strong>
+          <strong>{t('Nothing here yet.')}</strong>
           <p>
             Requests and challenge invitations will show up here.{' '}
             <Link className="notif-link" to={username ? `/u/${username}` : '/account'}>
-              Find friends on your profile
+              {t('Find friends on your profile')}
             </Link>.
           </p>
         </div>
@@ -239,7 +240,7 @@ export default function NotificationsPage() {
                 <div className="notif-body">
                   <div className="notif-title">
                     {item.title}
-                    {!item.read && <span className="notif-dot" aria-label="Unread" />}
+                    {!item.read && <span className="notif-dot" aria-label={t('Unread')} />}
                   </div>
                   <p className="notif-text">{item.body}</p>
 
@@ -251,7 +252,7 @@ export default function NotificationsPage() {
                         to={item.link}
                         onClick={() => openItem(item)}
                       >
-                        View
+                        {t('View')}
                       </Link>
                     )}
                   </div>
@@ -267,7 +268,7 @@ export default function NotificationsPage() {
                             onClick={() => acceptFriend(item.data.friendshipId)}
                           >
                             <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                            Accept
+                            {t('Accept')}
                           </button>
                           <button
                             type="button"
@@ -276,7 +277,7 @@ export default function NotificationsPage() {
                             onClick={() => declineFriend(item.data.friendshipId)}
                           >
                             <span className="material-symbols-rounded" aria-hidden="true">close</span>
-                            Decline
+                            {t('Decline')}
                           </button>
                         </>
                       ) : (
@@ -288,7 +289,7 @@ export default function NotificationsPage() {
                             onClick={() => respondChallenge(item.data.challengeId, 'accept')}
                           >
                             <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                            Accept challenge
+                            {t('Accept challenge')}
                           </button>
                           <button
                             type="button"
@@ -297,7 +298,7 @@ export default function NotificationsPage() {
                             onClick={() => respondChallenge(item.data.challengeId, 'decline')}
                           >
                             <span className="material-symbols-rounded" aria-hidden="true">close</span>
-                            Decline
+                            {t('Decline')}
                           </button>
                         </>
                       )}

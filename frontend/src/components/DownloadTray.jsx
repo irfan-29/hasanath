@@ -1,4 +1,5 @@
 import { useDownloads, percentOf } from '../hooks/useDownloads';
+import { t } from '../i18n';
 
 // A small panel above the tab bar showing what is downloading, on every
 // screen. It is how a translation added in Settings keeps reporting its
@@ -22,10 +23,10 @@ export default function DownloadTray() {
               <strong>{job.label}</strong>
               <span>
                 {done
-                  ? 'Available offline'
+                  ? t('Available offline')
                   : failed
                     ? job.error
-                    : pct === null ? 'Downloading…' : `Downloading · ${pct}%`}
+                    : pct === null ? t('Downloading…') : `Downloading · ${pct}%`}
               </span>
               {!done && !failed && (
                 <span className="download-bar" aria-hidden="true">

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { t } from '../../i18n';
 
 // This list intentionally uses the same ayah typography and bookmark treatment
 // as the reader. It used to have its own smaller Arabic face, outlined heart
@@ -12,10 +13,10 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
         <div className="gate-notice">
           <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
           <div className="gate-body">
-            <h2 className="gate-title">Sign in to save ayahs</h2>
+            <h2 className="gate-title">{t('Sign in to save ayahs')}</h2>
             <p className="gate-text">
               Bookmarks are tied to your account, so they follow you across devices.{' '}
-              <a href="/login">Sign in</a> or <a href="/register">create an account</a> to start saving.
+              <a href="/login">{t('Sign in')}</a> or <a href="/register">{t('create an account')}</a> to start saving.
             </p>
           </div>
         </div>
@@ -26,12 +27,12 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
   return (
     <div className="quran-tab-panel" data-tab-panel="favourites">
       <div className="card-header bookmarks-head">
-        <h3>Bookmarked Ayahs</h3>
+        <h3>{t('Bookmarked Ayahs')}</h3>
         <span className="badge badge-primary">{entries.length}</span>
       </div>
 
       {entries.length === 0 ? (
-        <p className="post-empty">No bookmarks yet. Tap the bookmark beside any ayah while reading.</p>
+        <p className="post-empty">{t('No bookmarks yet. Tap the bookmark beside any ayah while reading.')}</p>
       ) : (
         entries.map((entry) => (
           <article className="ayah-block favourite-card" key={`${entry.surahNo}:${entry.ayahNo}`}>
@@ -62,7 +63,7 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
                 <Link
                   className="fav-btn"
                   to={`/surah/${entry.surahNo}?ayah=${entry.ayahNo}`}
-                  title="Open ayah in the reader"
+                  title={t('Open ayah in the reader')}
                   aria-label={`Open ${entry.surahName} ayah ${entry.ayahNo} in the reader`}
                 >
                   <span className="material-symbols-rounded">open_in_new</span>
@@ -74,7 +75,7 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
                   type="button"
                   className="fav-btn bookmark-btn is-active"
                   onClick={() => onToggle(entry.surahNo, entry.ayahNo)}
-                  title="Remove bookmark"
+                  title={t('Remove bookmark')}
                   aria-label={`Remove ${entry.surahName} ayah ${entry.ayahNo} from bookmarks`}
                 >
                   <span className="material-symbols-rounded">bookmark</span>
@@ -83,7 +84,7 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
             </header>
 
             {entry.unavailable ? (
-              <p className="favourite-missing">This ayah could not be loaded just now.</p>
+              <p className="favourite-missing">{t('This ayah could not be loaded just now.')}</p>
             ) : (
               <>
                 <p className="ayah-arabic-text" dir="rtl" lang="ar" style={{ fontFamily: `'${favoriteFont}', serif` }}>
@@ -91,7 +92,7 @@ export default function FavouritesTab({ entries, isLoggedIn, onToggle, favoriteF
                 </p>
                 {entry.translationText && (
                   <div className="ayah-translation">
-                    <p className="ayah-translation-label">{entry.translationLabel || 'Translation'}</p>
+                    <p className="ayah-translation-label">{entry.translationLabel || t('Translation')}</p>
                     <p className="ayah-translation-text">{entry.translationText}</p>
                   </div>
                 )}

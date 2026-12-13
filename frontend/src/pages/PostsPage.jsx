@@ -11,12 +11,13 @@ import FormSelect from '../components/FormSelect';
 import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import NotFound from './NotFound';
+import { t, locale } from '../i18n';
 
 const REPORT_REASONS = [
-  { value: 'spam', label: 'Spam or advertising' },
-  { value: 'harassment', label: 'Harassment or abuse' },
-  { value: 'misinformation', label: 'Misleading religious content' },
-  { value: 'other', label: 'Something else' },
+  { value: 'spam', label: t('Spam or advertising') },
+  { value: 'harassment', label: t('Harassment or abuse') },
+  { value: 'misinformation', label: t('Misleading religious content') },
+  { value: 'other', label: t('Something else') },
 ];
 
 
@@ -137,7 +138,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       }
     } catch (err) {
       setLikeState(previous);
-      setError(err.status === 401 ? 'Sign in to like this post.' : 'Could not update your like.');
+      setError(err.status === 401 ? t('Sign in to like this post.') : t('Could not update your like.'));
       if (err.status === 401) navigate('/login');
     }
   }
@@ -145,9 +146,9 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
   async function handleDelete() {
     if (deleting) return;
     const ok = await ask({
-      title: 'Delete this post?',
-      message: 'This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: t('Delete this post?'),
+      message: t('This cannot be undone.'),
+      confirmLabel: t('Delete'),
       danger: true
     });
     if (!ok) return;
@@ -158,9 +159,9 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       await api.remove(post._id);
       setRemoved(true);
       if (onDeleted) onDeleted(post);
-      toast('Post deleted', { kind: 'delete' });
+      toast(t('Post deleted'), { kind: 'delete' });
     } catch (err) {
-      setError(err.status === 401 ? 'Sign in to delete this post.' : 'Could not delete that post.');
+      setError(err.status === 401 ? t('Sign in to delete this post.') : t('Could not delete that post.'));
       setDeleting(false);
     }
   }
@@ -170,8 +171,8 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
     const target = handle || post.authorName || 'this account';
     const ok = await ask({
       title: `Block ${target}?`,
-      message: 'Their posts will be hidden from your feed and profile. If you are friends, blocking also removes the friendship. They are not told, and you can unblock them later.',
-      confirmLabel: 'Block',
+      message: t('Their posts will be hidden from your feed and profile. If you are friends, blocking also removes the friendship. They are not told, and you can unblock them later.'),
+      confirmLabel: t('Block'),
       danger: true,
     });
     if (!ok) return;
@@ -184,7 +185,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       if (onBlocked) onBlocked(authorId);
       else setRemoved(true);
     } catch (err) {
-      setError('Could not block that account.');
+      setError(t('Could not block that account.'));
       setBlocking(false);
     }
   }
@@ -200,8 +201,8 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       setReportNote('');
       toast(
         result && result.hidden
-          ? 'Report received - the post is hidden pending review.'
-          : 'Report received. Thank you for flagging it.',
+          ? t('Report received - the post is hidden pending review.')
+          : t('Report received. Thank you for flagging it.'),
       );
     } catch (err) {
       if (err.status === 401) {
@@ -250,7 +251,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
           aria-label={likeState.liked
             ? `Unlike this post${likeState.count ? `, ${likeState.count} likes` : ''}`
             : `Like this post${likeState.count ? `, ${likeState.count} likes` : ''}`}
-          title={likeState.liked ? 'Unlike' : 'Like'}
+          title={likeState.liked ? t('Unlike') : t('Like')}
           onClick={handleLike}
         >
           <span className="material-symbols-rounded">
@@ -260,7 +261,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
         </button>
         <div className="post-action-group">
           <button type="button" className="post-share" data-share-url={permalink}
-                  title="Copy link to this post" aria-label="Copy link to this post">
+                  title={t('Copy link to this post')} aria-label={t('Copy link to this post')}>
             <span className="material-symbols-rounded">share</span>
           </button>
         </div>
@@ -292,14 +293,14 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-controls={menuOpen ? moreMenuId : undefined}
-              title="More options"
-              aria-label="More options"
+              title={t('More options')}
+              aria-label={t('More options')}
               onClick={() => setMenuOpen((open) => !open)}
             >
               <span className="material-symbols-rounded">more_vert</span>
             </button>
             {menuOpen && (
-              <div className="post-more-menu" id={moreMenuId} role="menu" aria-label="Post options">
+              <div className="post-more-menu" id={moreMenuId} role="menu" aria-label={t('Post options')}>
                 {owned ? (
                   <>
                     <button
@@ -311,7 +312,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                       }}
                     >
                       <span className="material-symbols-rounded" aria-hidden="true">edit</span>
-                      Edit post
+                      {t('Edit post')}
                     </button>
                     <button
                       type="button"
@@ -326,7 +327,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                       <span className="material-symbols-rounded" aria-hidden="true">
                         {deleting ? 'hourglass_top' : 'delete'}
                       </span>
-                      {deleting ? 'Deleting…' : 'Delete post'}
+                      {deleting ? t('Deleting…') : t('Delete post')}
                     </button>
                   </>
                 ) : (
@@ -341,7 +342,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                       }}
                     >
                       <span className="material-symbols-rounded" aria-hidden="true">flag</span>
-                      Report post
+                      {t('Report post')}
                     </button>
                     {authorId && (
                       <button
@@ -357,7 +358,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                         <span className="material-symbols-rounded" aria-hidden="true">
                           {blocking ? 'hourglass_top' : 'block'}
                         </span>
-                        {blocking ? 'Blocking…' : `Block ${handle || 'author'}`}
+                        {blocking ? t('Blocking…') : `Block ${handle || 'author'}`}
                       </button>
                     )}
                   </>
@@ -371,7 +372,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       {post.status === 'pending' && (
         <p className="post-pending-note" role="status">
           <span className="material-symbols-rounded" aria-hidden="true">hourglass_top</span>
-          Hidden while a moderator reviews it. Only you can see it.
+          {t('Hidden while a moderator reviews it. Only you can see it.')}
         </p>
       )}
 
@@ -380,7 +381,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       {post.isVideo ? (
         <>
           <div className="post-video-embed">
-            <iframe src={`https://www.youtube.com/embed/${post.content}`} allowFullScreen title="Embedded video" />
+            <iframe src={`https://www.youtube.com/embed/${post.content}`} allowFullScreen title={t('Embedded video')} />
           </div>
           {post.reference && <p className="post-reference">{post.reference}</p>}
           {date}
@@ -397,24 +398,23 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
 
       {reportOpen && createPortal(
         <div className="confirm-overlay" role="presentation" onClick={() => !reportBusy && setReportOpen(false)}>
-          <form className="confirm-card post-report-card" role="dialog" aria-modal="true" aria-label="Report this post"
+          <form className="confirm-card post-report-card" role="dialog" aria-modal="true" aria-label={t('Report this post')}
                 onSubmit={submitReport} onClick={(event) => event.stopPropagation()}>
-            <h3 className="confirm-title">Report this post</h3>
+            <h3 className="confirm-title">{t('Report this post')}</h3>
             <p className="confirm-message">
-              Reports are anonymous. If several people flag a post, it is hidden
-              until a moderator looks at it.
+              {t('Reports are anonymous. If several people flag a post, it is hidden until a moderator looks at it.')}
             </p>
 
             <FormSelect
               id={reportFieldId}
-              label="Reason"
+              label={t('Reason')}
               value={reportReason}
               options={REPORT_REASONS}
               onChange={setReportReason}
               disabled={reportBusy}
             />
 
-            <label className="account-label" htmlFor={`${reportFieldId}-note`}>Anything else? (optional)</label>
+            <label className="account-label" htmlFor={`${reportFieldId}-note`}>{t('Anything else? (optional)')}</label>
             <textarea
               id={`${reportFieldId}-note`}
               className="form-control"
@@ -423,7 +423,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
               value={reportNote}
               onChange={(event) => setReportNote(event.target.value)}
               disabled={reportBusy}
-              placeholder="Add a short note for the moderator."
+              placeholder={t('Add a short note for the moderator.')}
             />
 
             {reportError && <p className="post-error" role="alert">{reportError}</p>}
@@ -431,11 +431,11 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
             <div className="confirm-actions">
               <button type="button" className="btn btn-outline" disabled={reportBusy}
                       onClick={() => setReportOpen(false)}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" className="btn btn-primary" disabled={reportBusy}>
                 <span className="material-symbols-rounded" aria-hidden="true">flag</span>
-                {reportBusy ? 'Sending…' : 'Send report'}
+                {reportBusy ? t('Sending…') : t('Send report')}
               </button>
             </div>
           </form>
@@ -482,7 +482,7 @@ function LoadMore({ hasMore, busy, onMore }) {
     <div className="post-load-more" ref={ref}>
       <button type="button" className="btn btn-outline btn-sm" onClick={onMore} disabled={busy}>
         <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
-        {busy ? 'Loading…' : 'Load more'}
+        {busy ? t('Loading…') : t('Load more')}
       </button>
     </div>
   );
@@ -596,8 +596,8 @@ export function PostsPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Posts</h1>
-        <p>Reflections, reminders, and videos</p>
+        <h1>{t('Posts')}</h1>
+        <p>{t('Reflections, reminders, and videos')}</p>
       </div>
 
       <div className="post-actions">
@@ -606,7 +606,7 @@ export function PostsPage() {
         <button type="button" className="btn btn-primary" onClick={() => setComposing(true)}
                 disabled={cannotPost} aria-describedby={cannotPost ? 'post-wait-note' : undefined}>
           <span className="material-symbols-rounded" aria-hidden="true">add</span>
-          Add Post
+          {t('Add Post')}
         </button>
 
         {isLoggedIn && (
@@ -614,8 +614,8 @@ export function PostsPage() {
             type="button"
             className={`post-filter-toggle${filter === 'liked' ? ' is-active' : ''}`}
             aria-pressed={filter === 'liked'}
-            aria-label={filter === 'liked' ? 'Show all posts' : 'Show liked posts'}
-            title={filter === 'liked' ? 'Show all posts' : 'Show liked posts'}
+            aria-label={filter === 'liked' ? t('Show all posts') : t('Show liked posts')}
+            title={filter === 'liked' ? t('Show all posts') : t('Show liked posts')}
             onClick={() => setFilter((current) => (current === 'liked' ? 'all' : 'liked'))}
           >
             <span className="material-symbols-rounded" aria-hidden="true">
@@ -630,8 +630,8 @@ export function PostsPage() {
         <button
           type="button"
           className="post-filter-toggle post-refresh"
-          aria-label="Refresh posts"
-          title="Refresh posts"
+          aria-label={t('Refresh posts')}
+          title={t('Refresh posts')}
           onClick={() => load(true)}
           disabled={refreshing || data.loading}
         >
@@ -643,7 +643,7 @@ export function PostsPage() {
         <p className="post-wait-note" id="post-wait-note" role="status">
           <span className="material-symbols-rounded" aria-hidden="true">schedule</span>
           {postingClosed
-            ? 'Posting is paused for now. You can still read, like and share.'
+            ? t('Posting is paused for now. You can still read, like and share.')
             : `Welcome! New accounts can share their first post after a short wait. You can post from ${whenLabel(data.canPostAt)}. Until then you can read, like and share.`}
         </p>
       )}
@@ -655,13 +655,13 @@ export function PostsPage() {
         />
       )}
 
-      {data.loading ? <Loader variant="inline" label="Loading posts" /> : visiblePosts.length === 0 ? (
+      {data.loading ? <Loader variant="inline" label={t('Loading posts')} /> : visiblePosts.length === 0 ? (
         // Liked posts are their own list now, so an empty one is "none liked",
         // not "no posts" - unless more liked posts are still waiting to load.
         <p className="post-empty">
           {filter === 'liked'
-            ? (data.hasMore ? 'Load more to see your other liked posts.' : 'You have not liked any posts yet.')
-            : 'No posts yet.'}
+            ? (data.hasMore ? t('Load more to see your other liked posts.') : t('You have not liked any posts yet.'))
+            : t('No posts yet.')}
         </p>
       ) : (
         visiblePosts.map((post) => (
@@ -739,16 +739,16 @@ function PostForm({ post, onClose, onSaved }) {
       };
       const result = editing ? await api.update(post._id, payload) : await api.create(payload);
       await onSaved(result && result.post);
-      if (editing) toast('Post updated');
-      else toast('Post shared');
+      if (editing) toast(t('Post updated'));
+      else toast(t('Post shared'));
     } catch (err) {
-      if (err.status === 401) setError('Sign in to save this post.');
+      if (err.status === 401) setError(t('Sign in to save this post.'));
       else if (err.status === 403 && err.body?.error === 'account-too-new') {
         setError(`New accounts wait a little before posting. You can share your first post ${whenLabel(err.body.allowedAt)}.`);
       }
-      else if (err.body?.error === 'posting-closed') setError('Posting is paused for now. Please try again later.');
-      else if (err.body?.error === 'posts-daily-limit') setError('Today’s posts are full. Please try again tomorrow.');
-      else if (err.status === 403) setError('You can only edit your own posts.');
+      else if (err.body?.error === 'posting-closed') setError(t('Posting is paused for now. Please try again later.'));
+      else if (err.body?.error === 'posts-daily-limit') setError(t('Today’s posts are full. Please try again tomorrow.'));
+      else if (err.status === 403) setError(t('You can only edit your own posts.'));
       else if (err.status === 429 && err.body?.error === 'rate-limited') {
         // Under a minute is said in seconds: "in 1 minute" for a 20-second gap reads as a long wait.
         const seconds = Math.max(1, Math.ceil(Number(err.body.retryAfter) || 0));
@@ -756,7 +756,7 @@ function PostForm({ post, onClose, onSaved }) {
         const wait = seconds < 60 ? `${seconds} second${seconds === 1 ? '' : 's'}` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
         setError(`You are posting too often. Try again in ${wait}.`);
       }
-      else setError(editing ? 'Could not save those changes.' : 'Could not save that post.');
+      else setError(editing ? t('Could not save those changes.') : t('Could not save that post.'));
     } finally {
       setSaving(false);
     }
@@ -765,20 +765,20 @@ function PostForm({ post, onClose, onSaved }) {
   return (
     <div className="container1">
       <div className="card-header">
-        <h3>{editing ? (isVideo ? 'Edit Video' : 'Edit Post') : 'New Post'}</h3>
+        <h3>{editing ? (isVideo ? t('Edit Video') : t('Edit Post')) : t('New Post')}</h3>
       </div>
 
       {!editing && (
-        <div className="post-compose-types" role="group" aria-label="Post type">
+        <div className="post-compose-types" role="group" aria-label={t('Post type')}>
           <button type="button" className={`btn ${isVideo ? 'btn-outline' : 'btn-primary'}`}
                   onClick={() => setIsVideo(false)} aria-pressed={!isVideo}>
             <span className="material-symbols-rounded" aria-hidden="true">edit_note</span>
-            Text
+            {t('Text')}
           </button>
           <button type="button" className={`btn ${isVideo ? 'btn-primary' : 'btn-outline'}`}
                   onClick={() => setIsVideo(true)} aria-pressed={isVideo}>
             <span className="material-symbols-rounded" aria-hidden="true">videocam</span>
-            Video
+            {t('Video')}
           </button>
         </div>
       )}
@@ -787,22 +787,22 @@ function PostForm({ post, onClose, onSaved }) {
         <div className="form-floating">
           <input className="form-control" type="url" value={link} onChange={(e) => setLink(e.target.value)}
                  placeholder="https://youtu.be/..." />
-          <label>Video link</label>
+          <label>{t('Video link')}</label>
         </div>
       )}
 
       {!isVideo && (
         <div className="form-floating">
           <textarea className="form-control" rows={4} value={content} onChange={(e) => setContent(e.target.value)}
-                    placeholder="Write something…" />
-          <label>Content</label>
+                    placeholder={t('Write something…')} />
+          <label>{t('Content')}</label>
         </div>
       )}
 
       <div className="form-floating">
         <input className="form-control" type="text" value={reference} onChange={(e) => setReference(e.target.value)}
-               placeholder={isVideo ? 'Description' : 'Reference'} />
-        <label>{isVideo ? 'Description' : 'Reference'}</label>
+               placeholder={isVideo ? t('Description') : t('Reference')} />
+        <label>{isVideo ? t('Description') : t('Reference')}</label>
       </div>
 
       {error && <div className="auth-alert" role="alert"><span className="material-symbols-rounded">error</span>{error}</div>}
@@ -810,9 +810,9 @@ function PostForm({ post, onClose, onSaved }) {
       <div className="new-task">
         <button type="button" className="btn btn-primary" onClick={submit} disabled={saving || !canSave}>
           <span className="material-symbols-rounded" aria-hidden="true">check</span>
-          {saving ? 'Saving…' : editing ? 'Save changes' : 'Save'}
+          {saving ? t('Saving…') : editing ? t('Save changes') : t('Save')}
         </button>
-        <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-outline" onClick={onClose}>{t('Cancel')}</button>
       </div>
     </div>
   );
@@ -832,14 +832,14 @@ export function PostPage() {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (state.loading) return <Loader variant="page" label="Loading post" />;
+  if (state.loading) return <Loader variant="page" label={t('Loading post')} />;
   if (!state.post) return <NotFound />;
 
   const post = state.post;
   return (
     <>
       <div className="page-header">
-        <h1>Post</h1>
+        <h1>{t('Post')}</h1>
         <p>
           {post.author && post.author.username ? (
             <Link className="post-author" to={`/u/${post.author.username}`}>
@@ -863,7 +863,7 @@ export function PostPage() {
         onDeleted={() => navigate('/posts')}
         onBlocked={() => navigate('/posts')}
       />
-      <p className="post-back"><Link to="/posts">&larr; Back to all posts</Link></p>
+      <p className="post-back"><Link to="/posts">{t('← Back to all posts')}</Link></p>
     </>
   );
 }
@@ -957,7 +957,7 @@ export function ProfilePage() {
     setFriendBusy(true);
     try {
       await friendsApi.request(target);
-      toast('Friend request sent');
+      toast(t('Friend request sent'));
       setResults((current) => (current || []).map((entry) => (
         entry.username === target ? { ...entry, relation: 'outgoing' } : entry
       )));
@@ -968,7 +968,7 @@ export function ProfilePage() {
       refreshBadge();
     } catch (err) {
       toast(
-        err && err.status === 404 ? 'That username could not be found.' : 'Could not send that request.',
+        err && err.status === 404 ? t('That username could not be found.') : t('Could not send that request.'),
         { kind: 'error' }
       );
     } finally {
@@ -980,7 +980,7 @@ export function ProfilePage() {
     setFriendBusy(true);
     try {
       await friendsApi.accept(friendshipId);
-      toast('Friend request accepted');
+      toast(t('Friend request accepted'));
       setResults((current) => (current || []).map((entry) => (
         entry.friendshipId === friendshipId ? { ...entry, relation: 'friends' } : entry
       )));
@@ -988,7 +988,7 @@ export function ProfilePage() {
       if (ownsProfile) await loadPending();
       refreshBadge();
     } catch (err) {
-      toast('Could not accept that request.', { kind: 'error' });
+      toast(t('Could not accept that request.'), { kind: 'error' });
     } finally {
       setFriendBusy(false);
     }
@@ -998,7 +998,7 @@ export function ProfilePage() {
     setFriendBusy(true);
     try {
       await friendsApi.decline(friendshipId);
-      toast('Friend request declined', { kind: 'delete' });
+      toast(t('Friend request declined'), { kind: 'delete' });
       setResults((current) => (current || []).map((entry) => (
         entry.friendshipId === friendshipId ? { ...entry, relation: 'none', friendshipId: null } : entry
       )));
@@ -1008,7 +1008,7 @@ export function ProfilePage() {
       if (ownsProfile) await loadSuggestions();
       refreshBadge();
     } catch (err) {
-      toast('Could not decline that request.', { kind: 'error' });
+      toast(t('Could not decline that request.'), { kind: 'error' });
     } finally {
       setFriendBusy(false);
     }
@@ -1017,15 +1017,15 @@ export function ProfilePage() {
   async function removeFriend(target) {
     const ok = await ask({
       title: `Remove ${target}?`,
-      message: 'You can send a new friend request later.',
-      confirmLabel: 'Remove',
+      message: t('You can send a new friend request later.'),
+      confirmLabel: t('Remove'),
       danger: true,
     });
     if (!ok) return;
     setFriendBusy(true);
     try {
       await friendsApi.remove(target);
-      toast('Friend removed', { kind: 'delete' });
+      toast(t('Friend removed'), { kind: 'delete' });
       setResults((current) => (current || []).map((entry) => (
         entry.username === target ? { ...entry, relation: 'none', friendshipId: null } : entry
       )));
@@ -1035,7 +1035,7 @@ export function ProfilePage() {
       if (ownsProfile) await loadSuggestions();
       refreshBadge();
     } catch (err) {
-      toast('Could not remove that friend.', { kind: 'error' });
+      toast(t('Could not remove that friend.'), { kind: 'error' });
     } finally {
       setFriendBusy(false);
     }
@@ -1056,9 +1056,9 @@ export function ProfilePage() {
         ? `Block @${target} and remove them as a friend?`
         : `Block @${target}?`,
       message: isFriend
-        ? 'Blocking removes them from your friends and hides their posts and profile from you. They are not told, and unblocking will not restore the friendship.'
-        : 'Their posts and profile will be hidden from you. They are not told, and you can unblock them later.',
-      confirmLabel: 'Block',
+        ? t('Blocking removes them from your friends and hides their posts and profile from you. They are not told, and unblocking will not restore the friendship.')
+        : t('Their posts and profile will be hidden from you. They are not told, and you can unblock them later.'),
+      confirmLabel: t('Block'),
       danger: true,
     });
     if (!ok) return;
@@ -1069,7 +1069,7 @@ export function ProfilePage() {
       toast(`Blocked @${target}`, { kind: 'delete' });
       await reload();
     } catch (err) {
-      toast('Could not block that account.', { kind: 'error' });
+      toast(t('Could not block that account.'), { kind: 'error' });
     } finally {
       setFriendBusy(false);
     }
@@ -1085,7 +1085,7 @@ export function ProfilePage() {
       toast(`Unblocked @${target}`);
       await reload();
     } catch (err) {
-      toast('Could not unblock that account.', { kind: 'error' });
+      toast(t('Could not unblock that account.'), { kind: 'error' });
     } finally {
       setFriendBusy(false);
     }
@@ -1094,20 +1094,20 @@ export function ProfilePage() {
   async function cancelRequest(entry) {
     const ok = await ask({
       title: `Cancel your request to ${personName(entry)}?`,
-      message: 'They will no longer see it.',
-      confirmLabel: 'Cancel request',
+      message: t('They will no longer see it.'),
+      confirmLabel: t('Cancel request'),
       danger: true,
     });
     if (!ok) return;
     setFriendBusy(true);
     try {
       await friendsApi.remove(entry.username);
-      toast('Friend request cancelled', { kind: 'delete' });
+      toast(t('Friend request cancelled'), { kind: 'delete' });
       await reload();
       await loadPending();
       refreshBadge();
     } catch (err) {
-      toast('Could not cancel that request.', { kind: 'error' });
+      toast(t('Could not cancel that request.'), { kind: 'error' });
     } finally {
       setFriendBusy(false);
     }
@@ -1126,13 +1126,13 @@ export function ProfilePage() {
       setResults(data.users || []);
     } catch (err) {
       setResults([]);
-      toast('Could not search usernames.', { kind: 'error' });
+      toast(t('Could not search usernames.'), { kind: 'error' });
     } finally {
       setSearching(false);
     }
   }
 
-  if (state.loading) return <Loader variant="page" label="Loading profile" />;
+  if (state.loading) return <Loader variant="page" label={t('Loading profile')} />;
   if (!state.data) return <NotFound />;
 
   const { owner, posts, permalinkBase, isOwner, blocked = false, friendship, friendCount, friends = [] } = state.data;
@@ -1165,8 +1165,8 @@ export function ProfilePage() {
           type="button"
           className="profile-share-btn"
           data-share-url={shareUrl}
-          title="Share profile"
-          aria-label="Share profile"
+          title={t('Share profile')}
+          aria-label={t('Share profile')}
         >
           <span className="material-symbols-rounded" aria-hidden="true">share</span>
         </button>
@@ -1181,51 +1181,51 @@ export function ProfilePage() {
             <strong>{postCount}</strong> {postCount === 1 ? 'post' : 'posts'}
             <span className="profile-stat-sep">·</span>
             <strong>{friendCount || 0}</strong> {(friendCount || 0) === 1 ? 'friend' : 'friends'}
-            {isOwner && <span className="profile-badge">This is you</span>}
-            {!isOwner && blocked && <span className="profile-badge profile-badge-blocked">Blocked</span>}
-            {!isOwner && !blocked && relationship === 'friends' && <span className="profile-badge">Friends</span>}
+            {isOwner && <span className="profile-badge">{t('This is you')}</span>}
+            {!isOwner && blocked && <span className="profile-badge profile-badge-blocked">{t('Blocked')}</span>}
+            {!isOwner && !blocked && relationship === 'friends' && <span className="profile-badge">{t('Friends')}</span>}
           </p>
         </div>
         <div className="profile-actions">
           {!isOwner && !blocked && relationship === 'none' && (
             <button type="button" className="btn btn-primary" disabled={friendBusy} onClick={() => addFriend(owner.username)}>
               <span className="material-symbols-rounded icon-inline" aria-hidden="true">person_add</span>
-              Add friend
+              {t('Add friend')}
             </button>
           )}
           {!isOwner && !blocked && relationship === 'outgoing' && (
-            <span className="profile-friend-state">Request sent</span>
+            <span className="profile-friend-state">{t('Request sent')}</span>
           )}
           {!isOwner && !blocked && relationship === 'incoming' && friendship && (
             <div className="profile-friend-actions">
               <button type="button" className="btn btn-primary" disabled={friendBusy}
                       onClick={() => acceptFriend(friendship.friendshipId)}>
                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                Accept
+                {t('Accept')}
               </button>
               <button type="button" className="btn btn-outline" disabled={friendBusy}
                       onClick={() => declineFriend(friendship.friendshipId)}>
                 <span className="material-symbols-rounded" aria-hidden="true">close</span>
-                Decline
+                {t('Decline')}
               </button>
             </div>
           )}
           {!isOwner && !blocked && relationship === 'friends' && (
             <button type="button" className="btn btn-outline" disabled={friendBusy} onClick={() => removeFriend(owner.username)}>
               <span className="material-symbols-rounded" aria-hidden="true">person_remove</span>
-              Remove friend
+              {t('Remove friend')}
             </button>
           )}
           {!isOwner && blocked && (
             <button type="button" className="btn btn-outline" disabled={friendBusy} onClick={unblockUser}>
               <span className="material-symbols-rounded" aria-hidden="true">lock_open</span>
-              Unblock
+              {t('Unblock')}
             </button>
           )}
           {!isOwner && !blocked && isLoggedIn && (
             <button type="button" className="btn btn-danger-outline" disabled={friendBusy} onClick={blockUser}>
               <span className="material-symbols-rounded icon-inline" aria-hidden="true">block</span>
-              Block
+              {t('Block')}
             </button>
           )}
         </div>
@@ -1235,13 +1235,13 @@ export function ProfilePage() {
         <div className="profile-blocked-panel">
           <span className="material-symbols-rounded" aria-hidden="true">block</span>
           <h2>You blocked {ownerName}{personHandle(owner) ? ` (${personHandle(owner)})` : ''}</h2>
-          <p>Their posts and friend list are hidden from you. Unblock them to see this profile again.</p>
+          <p>{t('Their posts and friend list are hidden from you. Unblock them to see this profile again.')}</p>
         </div>
       ) : (
         <>
           {/* The header above is rendered once and the navigator sits under it, so
               switching sections never redraws who you are looking at. */}
-          <div className="profile-tabs" role="tablist" aria-label="Profile sections">
+          <div className="profile-tabs" role="tablist" aria-label={t('Profile sections')}>
             <button
               type="button"
               role="tab"
@@ -1273,7 +1273,7 @@ export function ProfilePage() {
           {tab === 'posts' ? (
             <div className="profile-panel" role="tabpanel" id="profile-panel-posts" aria-labelledby="profile-tab-posts">
               {posts.length === 0 ? (
-                <p className="post-empty">{isOwner ? 'You have not posted anything yet.' : 'This user has not posted anything yet.'}</p>
+                <p className="post-empty">{isOwner ? t('You have not posted anything yet.') : t('This user has not posted anything yet.')}</p>
               ) : (
                 posts.map((post) => (
                   <PostCard
@@ -1323,8 +1323,8 @@ export function ProfilePage() {
                       identity cards that scrolls sideways, each one offering the
                       single action that matters here - Add. */}
                   {suggestions.length > 0 && (
-                    <section className="profile-friends-block" aria-label="Suggested friends">
-                      <h3 className="profile-friends-title">Suggested for you</h3>
+                    <section className="profile-friends-block" aria-label={t('Suggested friends')}>
+                      <h3 className="profile-friends-title">{t('Suggested for you')}</h3>
                       <div className="friend-suggestions-scroll">
                         {suggestions.map((entry) => (
                           <article className="friend-suggestion" key={entry.id}>
@@ -1344,7 +1344,7 @@ export function ProfilePage() {
                             <span className="friend-suggestion-meta">
                               {entry.mutualCount > 0
                                 ? `${entry.mutualCount} mutual friend${entry.mutualCount === 1 ? '' : 's'}`
-                                : 'New here'}
+                                : t('New here')}
                             </span>
                             <button
                               type="button"
@@ -1353,7 +1353,7 @@ export function ProfilePage() {
                               onClick={() => addFriend(entry.username)}
                             >
                               <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                              Add
+                              {t('Add')}
                             </button>
                           </article>
                         ))}
@@ -1366,8 +1366,8 @@ export function ProfilePage() {
                       className="form-control"
                       type="search"
                       value={query}
-                      placeholder="Find by username"
-                      aria-label="Find friends by username"
+                      placeholder={t('Find by username')}
+                      aria-label={t('Find friends by username')}
                       autoComplete="off"
                       autoCapitalize="none"
                       spellCheck="false"
@@ -1375,14 +1375,14 @@ export function ProfilePage() {
                     />
                     <button type="submit" className="btn btn-primary" disabled={searching || query.trim().length < 2}>
                       <span className="material-symbols-rounded" aria-hidden="true">search</span>
-                      {searching ? 'Searching…' : 'Search'}
+                      {searching ? t('Searching…') : t('Search')}
                     </button>
                   </form>
 
                   {results !== null && (
                     <div className="friend-result-list">
                       {results.length === 0 ? (
-                        <p className="friend-empty">No usernames matched.</p>
+                        <p className="friend-empty">{t('No usernames matched.')}</p>
                       ) : (
                         results.map((entry) => (
                           <div className="friend-result" key={entry.id}>
@@ -1392,8 +1392,8 @@ export function ProfilePage() {
                               {personHandle(entry) && <span className="friend-since">{personHandle(entry)}</span>}
                             </div>
                             <div className="friend-action">
-                              {entry.relation === 'friends' && <span className="friend-relation">Friends</span>}
-                              {entry.relation === 'outgoing' && <span className="friend-relation">Requested</span>}
+                              {entry.relation === 'friends' && <span className="friend-relation">{t('Friends')}</span>}
+                              {entry.relation === 'outgoing' && <span className="friend-relation">{t('Requested')}</span>}
                               {entry.relation === 'incoming' && (
                                 <button
                                   type="button"
@@ -1402,7 +1402,7 @@ export function ProfilePage() {
                                   onClick={() => acceptFriend(entry.friendshipId)}
                                 >
                                   <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                                  Accept
+                                  {t('Accept')}
                                 </button>
                               )}
                               {entry.relation === 'none' && (
@@ -1413,7 +1413,7 @@ export function ProfilePage() {
                                   onClick={() => addFriend(entry.username)}
                                 >
                                   <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                                  Add friend
+                                  {t('Add friend')}
                                 </button>
                               )}
                             </div>
@@ -1425,14 +1425,14 @@ export function ProfilePage() {
 
                   {pending.incoming.length > 0 && (
                     <section className="profile-friends-block">
-                      <h3 className="profile-friends-title">Requests</h3>
+                      <h3 className="profile-friends-title">{t('Requests')}</h3>
                       <div className="friends-list">
                         {pending.incoming.map((entry) => (
                           <div className="friend-row" key={entry.friendshipId}>
                             <Avatar className="friend-avatar" src={entry.avatarUrl} name={personName(entry)} />
                             <div className="friend-identity">
                               <Link className="friend-handle" to={`/u/${entry.username}`}>{personName(entry)}</Link>
-                              <span className="friend-since">{personHandle(entry) || 'Wants to be friends'}</span>
+                              <span className="friend-since">{personHandle(entry) || t('Wants to be friends')}</span>
                             </div>
                             <div className="friend-action">
                               <button
@@ -1442,7 +1442,7 @@ export function ProfilePage() {
                                 onClick={() => acceptFriend(entry.friendshipId)}
                               >
                                 <span className="material-symbols-rounded" aria-hidden="true">check</span>
-                                Accept
+                                {t('Accept')}
                               </button>
                               <button
                                 type="button"
@@ -1451,7 +1451,7 @@ export function ProfilePage() {
                                 onClick={() => declineFriend(entry.friendshipId)}
                               >
                                 <span className="material-symbols-rounded" aria-hidden="true">close</span>
-                                Decline
+                                {t('Decline')}
                               </button>
                             </div>
                           </div>
@@ -1462,19 +1462,19 @@ export function ProfilePage() {
 
                   {pending.outgoing.length > 0 && (
                     <section className="profile-friends-block">
-                      <h3 className="profile-friends-title">Sent requests</h3>
+                      <h3 className="profile-friends-title">{t('Sent requests')}</h3>
                       <div className="friends-list">
                         {pending.outgoing.map((entry) => (
                           <div className="friend-row" key={entry.friendshipId}>
                             <Avatar className="friend-avatar" src={entry.avatarUrl} name={personName(entry)} />
                             <div className="friend-identity">
                               <Link className="friend-handle" to={`/u/${entry.username}`}>{personName(entry)}</Link>
-                              <span className="friend-since">{personHandle(entry) || 'Request sent'}</span>
+                              <span className="friend-since">{personHandle(entry) || t('Request sent')}</span>
                             </div>
                             <button
                               type="button"
                               className="friend-remove"
-                              title="Cancel request"
+                              title={t('Cancel request')}
                               aria-label={`Cancel friend request to ${personName(entry)}`}
                               disabled={friendBusy}
                               onClick={() => cancelRequest(entry)}
@@ -1491,13 +1491,13 @@ export function ProfilePage() {
 
               <section className="profile-friends-block">
                 <h3 className="profile-friends-title">
-                  {isOwner ? 'Your friends' : `${ownerName}'s friends`}
+                  {isOwner ? t('Your friends') : `${ownerName}'s friends`}
                 </h3>
                 {friends.length === 0 ? (
                   <p className="friend-empty">
                     {isOwner
                       ? `No friends yet. Share /u/${owner.username} to get requests.`
-                      : 'No friends yet.'}
+                      : t('No friends yet.')}
                   </p>
                 ) : (
                   <div className="friends-list">
@@ -1508,7 +1508,7 @@ export function ProfilePage() {
                           <Link className="friend-handle" to={`/u/${friend.username}`}>{personName(friend)}</Link>
                           <span className="friend-since">
                             {personHandle(friend) && `${personHandle(friend)} · `}
-                            Friends since {new Date(friend.since).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            Friends since {new Date(friend.since).toLocaleDateString(locale('en-GB'), { day: '2-digit', month: 'short', year: 'numeric' })}
                           </span>
                         </div>
                         {isOwner && (
@@ -1516,7 +1516,7 @@ export function ProfilePage() {
                             type="button"
                             className="friend-remove"
                             aria-label={`Remove ${personName(friend)}`}
-                            title="Remove friend"
+                            title={t('Remove friend')}
                             disabled={friendBusy}
                             onClick={() => removeFriend(friend.username)}
                           >

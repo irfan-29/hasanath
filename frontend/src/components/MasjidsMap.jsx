@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { t } from '../i18n';
 import 'leaflet/dist/leaflet.css';
 
 // The map on the Masjids Nearby page: the reader's position and a pin for each
@@ -95,7 +96,7 @@ export default function MasjidsMap({ center, masjids, selectedId, onSelect, dist
     }
     masjids.forEach((place) => {
       const at = [place.latitude, place.longitude];
-      const marker = L.marker(at, { icon: pinIcon(false), title: place.name || 'Masjid', alt: place.name || 'Masjid' }).addTo(layer);
+      const marker = L.marker(at, { icon: pinIcon(false), title: place.name || t('Masjid'), alt: place.name || 'Masjid' }).addTo(layer);
       marker.bindPopup(popupFor(place, distanceLabel(place.distance), directionsUrl(place)), { closeButton: false, maxWidth: 220 });
       marker.on('click', () => onSelectRef.current(place.id));
       markersRef.current.set(place.id, marker);
@@ -120,7 +121,7 @@ export default function MasjidsMap({ center, masjids, selectedId, onSelect, dist
 
   return (
     <div className="masjid-map-frame">
-      <div className="masjid-map" ref={nodeRef} role="region" aria-label="Map of nearby masjids" />
+      <div className="masjid-map" ref={nodeRef} role="region" aria-label={t('Map of nearby masjids')} />
       {!tilesReady && (
         <div className="masjid-map-wait" role="status">
           <span className="masjid-map-spinner" aria-hidden="true" />

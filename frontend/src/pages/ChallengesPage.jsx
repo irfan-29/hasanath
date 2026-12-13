@@ -13,6 +13,7 @@ import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
+import { t, locale } from '../i18n';
 
 // Shared-challenge days are ISO keys chosen by the server. Parsing at noon
 // keeps a key on the same calendar day wherever the browser sits, and the day
@@ -26,9 +27,9 @@ const isoDay = (date = new Date()) => {
 };
 
 const parseDay = (key) => new Date(`${key}T12:00:00`);
-const shortDay = (key) => parseDay(key).toLocaleDateString('en-US', { weekday: 'short' });
+const shortDay = (key) => parseDay(key).toLocaleDateString(locale('en-US'), { weekday: 'short' });
 const dayNumber = (key) => parseDay(key).getDate();
-const dayFull = (key) => parseDay(key).toLocaleDateString('en-US', {
+const dayFull = (key) => parseDay(key).toLocaleDateString(locale('en-US'), {
   weekday: 'long', month: 'short', day: 'numeric',
 });
 
@@ -43,14 +44,14 @@ const daysBetweenKeys = (start, end) => Math.round((parseDay(end) - parseDay(sta
 // check-in can still repair. Future starts are allowed because the card simply
 // waits for its first day.
 const earliestStartKey = () => shiftKey(isoDay(), -6);
-const formatWindowDay = (key) => parseDay(key).toLocaleDateString('en-GB', {
+const formatWindowDay = (key) => parseDay(key).toLocaleDateString(locale('en-GB'), {
   day: 'numeric', month: 'short', year: 'numeric',
 });
 const PERIOD_OPTIONS = [
-  { value: '10', label: '10 days' },
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: 'custom', label: 'Custom end date' },
+  { value: '10', label: t('10 days') },
+  { value: '30', label: t('30 days') },
+  { value: '90', label: t('90 days') },
+  { value: 'custom', label: t('Custom end date') },
 ];
 // The last day of a preset window. Ten days from the 11th is the 20th, so the
 // start day counts as day one.
@@ -131,7 +132,7 @@ function ChallengeWindowLine({ startDate, endDate, status, daysRemaining }) {
         {startDate ? formatWindowDay(startDate) : '—'}
         {endDate
           ? ` – ${formatWindowDay(endDate)}`
-          : (startDate ? ' – no end date' : '')}
+          : (startDate ? t(' – no end date') : '')}
       </span>
       {state && <span className={`challenge-window-state${tone}`}>{state}</span>}
     </p>
@@ -205,7 +206,7 @@ export default function ChallengesPage() {
       setList(data.challenges || []);
       setCanManage(Boolean(data.canManage));
     } catch (err) {
-      setError('Could not load your challenges.');
+      setError(t('Could not load your challenges.'));
     } finally {
       setLoading(false);
     }
@@ -239,10 +240,10 @@ export default function ChallengesPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Challenges</h1>
-          <p>Build habits and track your streaks</p>
+          <h1>{t('Challenges')}</h1>
+          <p>{t('Build habits and track your streaks')}</p>
         </div>
-        <Loader variant="inline" label="Loading challenges" />
+        <Loader variant="inline" label={t('Loading challenges')} />
       </>
     );
   }
@@ -253,25 +254,24 @@ export default function ChallengesPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Challenges</h1>
-          <p>Build habits and track your streaks</p>
+          <h1>{t('Challenges')}</h1>
+          <p>{t('Build habits and track your streaks')}</p>
         </div>
         <div className="gate-notice">
           <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
           <div className="gate-body">
-            <h2 className="gate-title">Sign in to manage challenges</h2>
+            <h2 className="gate-title">{t('Sign in to manage challenges')}</h2>
             <p className="gate-text">
-              Adding, editing and deleting challenges needs an account so your streaks
-              are saved to you and not lost. You can still browse everything else.
+              {t('Adding, editing and deleting challenges needs an account so your streaks are saved to you and not lost. You can still browse everything else.')}
             </p>
             <div className="gate-actions">
               <a href="/login" className="btn btn-primary">
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                Sign in to continue
+                {t('Sign in to continue')}
               </a>
               <a href="/register" className="btn btn-outline">
                 <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Create account
+                {t('Create account')}
               </a>
             </div>
           </div>
@@ -284,10 +284,10 @@ export default function ChallengesPage() {
     return (
       <>
         <div className="page-header">
-          <h1>Challenges</h1>
-          <p>Build habits and track your streaks</p>
+          <h1>{t('Challenges')}</h1>
+          <p>{t('Build habits and track your streaks')}</p>
         </div>
-        <Loader variant="inline" label="Loading challenges" />
+        <Loader variant="inline" label={t('Loading challenges')} />
       </>
     );
   }
@@ -303,14 +303,14 @@ export default function ChallengesPage() {
       const result = await api.checkin(id, day);
       setList(result.challenges || []);
       if (result.checkedIn) {
-        toast(forToday ? 'Checked in for today' : `Logged for ${dayFull(day)}`);
+        toast(forToday ? t('Checked in for today') : `Logged for ${dayFull(day)}`);
       } else {
-        toast(forToday ? 'Today’s check-in removed' : `Removed ${dayFull(day)}`, { kind: 'delete' });
+        toast(forToday ? t('Today’s check-in removed') : `Removed ${dayFull(day)}`, { kind: 'delete' });
       }
     } catch (err) {
       setError(err.status === 400
-        ? 'That day is outside the 7-day check-in window.'
-        : 'Could not save that check-in.');
+        ? t('That day is outside the 7-day check-in window.')
+        : t('Could not save that check-in.'));
     } finally {
       setCheckinBusy('');
     }
@@ -327,12 +327,12 @@ export default function ChallengesPage() {
       setList(result.challenges || []);
       if (result.checkedIn) {
         setCompletedOpen(true);
-        toast('Task completed');
+        toast(t('Task completed'));
       } else {
-        toast('Task reopened', { kind: 'delete' });
+        toast(t('Task reopened'), { kind: 'delete' });
       }
     } catch (err) {
-      setError('Could not update that task.');
+      setError(t('Could not update that task.'));
     } finally {
       setCheckinBusy('');
     }
@@ -437,7 +437,7 @@ export default function ChallengesPage() {
           ...windowPayload,
         });
         setOneTimeChallenge(false);
-        toast(reading ? 'Reading challenge added' : 'Challenge added');
+        toast(reading ? t('Reading challenge added') : t('Challenge added'));
       }
       setDraft('');
       setEditing(null);
@@ -452,7 +452,7 @@ export default function ChallengesPage() {
       } else if (withFriends) {
         setSharedError('Could not send that challenge.');
       } else {
-        setError('Could not add that challenge.');
+        setError(t('Could not add that challenge.'));
       }
     } finally {
       setSaving(false);
@@ -530,11 +530,11 @@ export default function ChallengesPage() {
       setEditing(null);
       setDraft('');
       await load();
-      toast(startChanged || endChanged || targetChanged ? 'Challenge updated' : 'Challenge renamed');
+      toast(startChanged || endChanged || targetChanged ? t('Challenge updated') : t('Challenge renamed'));
     } catch (err) {
       const message = err.status === 400 && err.body && DATE_ERROR_MESSAGES[err.body.error];
       if (message) setDateError(message);
-      else setError('Could not update that challenge.');
+      else setError(t('Could not update that challenge.'));
     } finally {
       setSaving(false);
     }
@@ -545,18 +545,18 @@ export default function ChallengesPage() {
     // one stray click away - now as an in-app dialog instead of a browser
     // alert, which the installed app cannot show.
     const ok = await ask({
-      title: 'Delete this challenge?',
-      message: 'Its check-in history goes with it.',
-      confirmLabel: 'Delete',
+      title: t('Delete this challenge?'),
+      message: t('Its check-in history goes with it.'),
+      confirmLabel: t('Delete'),
       danger: true
     });
     if (!ok) return;
     try {
       await api.remove(id);
       await load();
-      toast('Challenge deleted', { kind: 'delete' });
+      toast(t('Challenge deleted'), { kind: 'delete' });
     } catch (err) {
-      setError('Could not delete that challenge.');
+      setError(t('Could not delete that challenge.'));
     }
   }
 
@@ -569,12 +569,12 @@ export default function ChallengesPage() {
       const result = await sharedApi.respond(challenge.id, action);
       if (action === 'decline') {
         setSharedChallenges((current) => current.filter((entry) => entry.id !== challenge.id));
-        toast('Invitation declined', { kind: 'delete' });
+        toast(t('Invitation declined'), { kind: 'delete' });
       } else {
         setSharedChallenges((current) => current.map((entry) => (
           entry.id === challenge.id ? result.challenge : entry
         )));
-        toast('Challenge joined');
+        toast(t('Challenge joined'));
       }
     } catch (err) {
       setSharedError('Could not update that invitation.');
@@ -593,9 +593,9 @@ export default function ChallengesPage() {
         entry.id === challenge.id ? result.challenge : entry
       )));
       if (result.checkedIn) {
-        toast(forToday ? 'Checked in for today' : `Logged for ${dayFull(date)}`);
+        toast(forToday ? t('Checked in for today') : `Logged for ${dayFull(date)}`);
       } else {
-        toast(forToday ? 'Today’s check-in removed' : `Removed ${dayFull(date)}`, { kind: 'delete' });
+        toast(forToday ? t('Today’s check-in removed') : `Removed ${dayFull(date)}`, { kind: 'delete' });
       }
     } catch (err) {
       setSharedError(err.status === 400
@@ -609,11 +609,11 @@ export default function ChallengesPage() {
   async function removeShared(challenge) {
     const deleting = challenge.creator.username === username;
     const ok = await ask({
-      title: deleting ? 'Delete this challenge?' : 'Leave this challenge?',
+      title: deleting ? t('Delete this challenge?') : t('Leave this challenge?'),
       message: deleting
-        ? 'It disappears for everyone and its streaks go with it.'
-        : 'Your streak in this challenge goes with you.',
-      confirmLabel: deleting ? 'Delete' : 'Leave',
+        ? t('It disappears for everyone and its streaks go with it.')
+        : t('Your streak in this challenge goes with you.'),
+      confirmLabel: deleting ? t('Delete') : t('Leave'),
       danger: true
     });
     if (!ok) return;
@@ -623,7 +623,7 @@ export default function ChallengesPage() {
     try {
       await sharedApi.remove(challenge.id);
       setSharedChallenges((current) => current.filter((entry) => entry.id !== challenge.id));
-      toast(deleting ? 'Challenge deleted' : 'You left the challenge', { kind: 'delete' });
+      toast(deleting ? t('Challenge deleted') : t('You left the challenge'), { kind: 'delete' });
     } catch (err) {
       setSharedError('Could not update that challenge.');
     } finally {
@@ -710,7 +710,7 @@ export default function ChallengesPage() {
       cancelSharedEdit();
       toast(invitedCount > 0
         ? `Challenge updated · ${invitedCount} invite${invitedCount === 1 ? '' : 's'} sent`
-        : 'Challenge updated');
+        : t('Challenge updated'));
     } catch (err) {
       const message = err.status === 400 && err.body && DATE_ERROR_MESSAGES[err.body.error];
       if (message) setSharedDateError(message);
@@ -775,16 +775,16 @@ export default function ChallengesPage() {
     <>
       <div className="page-header page-header-with-action">
         <div>
-          <h1>Challenges</h1>
-          <p>Build habits and track your streaks</p>
+          <h1>{t('Challenges')}</h1>
+          <p>{t('Build habits and track your streaks')}</p>
         </div>
         <Link className="btn btn-outline" to="/stats">
           <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
-          View detailed stats
+          {t('View detailed stats')}
         </Link>
       </div>
 
-      <div className="challenge-tabs" role="tablist" aria-label="Challenge type">
+      <div className="challenge-tabs" role="tablist" aria-label={t('Challenge type')}>
         <button
           type="button"
           role="tab"
@@ -813,7 +813,7 @@ export default function ChallengesPage() {
       {tab === 'self' && list.length > 0 && (
         <div className="challenge-consistency">
           <div className="challenge-consistency-head">
-            <span className="challenge-consistency-eyebrow">Consistency</span>
+            <span className="challenge-consistency-eyebrow">{t('Consistency')}</span>
             <span className="challenge-consistency-pill">
               {bestEver} {bestEver === 1 ? 'day' : 'days'} best
             </span>
@@ -824,14 +824,14 @@ export default function ChallengesPage() {
             </span>
             <div className="challenge-consistency-copy">
               <strong>{bestCurrent}</strong>
-              <span>day streak</span>
+              <span>{t('day streak')}</span>
             </div>
             <div className="challenge-consistency-meta">
               <span>{list.length} {list.length === 1 ? 'challenge' : 'challenges'}</span>
               <span>{activeCount} active</span>
             </div>
           </div>
-          <p className="challenge-consistency-hint">Small and steady beats big and brief.</p>
+          <p className="challenge-consistency-hint">{t('Small and steady beats big and brief.')}</p>
         </div>
       )}
 
@@ -839,7 +839,7 @@ export default function ChallengesPage() {
         <div className="post-actions challenge-add-row">
           <button type="button" className="btn btn-primary" onClick={() => { setEditing('__new__'); setDraft(''); resetWindow(); }}>
             <span className="material-symbols-rounded" aria-hidden="true">add</span>
-            Add new challenge
+            {t('Add new challenge')}
           </button>
         </div>
       )}
@@ -852,19 +852,19 @@ export default function ChallengesPage() {
               type="text"
               value={draft}
               autoFocus
-              placeholder="Read for 20 minutes"
+              placeholder={t('Read for 20 minutes')}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') creating ? create() : saveEdit(); }}
             />
-            <label>Challenge</label>
+            <label>{t('Challenge')}</label>
           </div>
 
           {/* Habit or Qur'an reading. A reading challenge is counted from the
               reader, whether it is personal or shared with friends. */}
           {creating && (
             <div className="challenge-kind-row">
-              <span className="challenge-kind-label">Type</span>
-              <div className="challenge-kind-toggle" role="group" aria-label="Challenge type">
+              <span className="challenge-kind-label">{t('Type')}</span>
+              <div className="challenge-kind-toggle" role="group" aria-label={t('Challenge type')}>
                 <button
                   type="button"
                   className={`challenge-kind-btn${kind === 'manual' ? ' is-active' : ''}`}
@@ -872,7 +872,7 @@ export default function ChallengesPage() {
                   onClick={() => { setKind('manual'); setDateError(''); }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">task_alt</span>
-                  Habit
+                  {t('Habit')}
                 </button>
                 <button
                   type="button"
@@ -881,7 +881,7 @@ export default function ChallengesPage() {
                   onClick={() => { setKind('quran'); setOneTimeChallenge(false); setDateError(''); }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
-                  Qur’an reading
+                  {t('Qur’an reading')}
                 </button>
               </div>
             </div>
@@ -900,12 +900,12 @@ export default function ChallengesPage() {
                   value={dailyTarget}
                   onChange={(e) => { setDailyTarget(e.target.value); setDateError(''); }}
                 />
-                <label htmlFor="challenge-target">Ayahs per day</label>
+                <label htmlFor="challenge-target">{t('Ayahs per day')}</label>
               </div>
               <p className="help-text">
                 Each ayah you open in the reader counts once. Reaching the target
                 checks the day in automatically
-                {tab === 'friends' ? ' for everyone working toward the same goal.' : '.'}
+                {tab === 'friends' ? t(' for everyone working toward the same goal.') : '.'}
               </p>
             </div>
           )}
@@ -918,7 +918,7 @@ export default function ChallengesPage() {
               <div className="salah-form-grid">
                 <DateField
                   id="challenge-start"
-                  label="Start date"
+                  label={t('Start date')}
                   value={startDate}
                   min={earliestStartKey()}
                   onChange={chooseStartDate}
@@ -926,7 +926,7 @@ export default function ChallengesPage() {
                 {!noEnd && (
                   <FormSelect
                     id="challenge-period"
-                    label="Challenge period"
+                    label={t('Challenge period')}
                     value={period}
                     options={PERIOD_OPTIONS}
                     onChange={choosePeriod}
@@ -935,7 +935,7 @@ export default function ChallengesPage() {
                 {!noEnd && period === 'custom' && (
                   <DateField
                     id="challenge-end"
-                    label="End date"
+                    label={t('End date')}
                     value={endDate}
                     min={startDate}
                     onChange={(next) => { setEndDate(next); setDateError(''); }}
@@ -949,13 +949,13 @@ export default function ChallengesPage() {
                   checked={noEnd}
                   onChange={(e) => { setNoEnd(e.target.checked); setDateError(''); }}
                 />
-                <span>No end date</span>
+                <span>{t('No end date')}</span>
               </label>
               <p className="challenge-form-hint">
                 {noEnd
                   ? `Runs from ${formatWindowDay(startDate)}, with no end date.`
                   : period === 'custom'
-                    ? 'Choose any end date on or after the start date.'
+                    ? t('Choose any end date on or after the start date.')
                     : `Runs ${formatWindowDay(startDate)} – ${formatWindowDay(windowEnd(startDate, period))}.`}
                 {' '}Start today, up to 6 days ago, or in the future.
               </p>
@@ -978,11 +978,10 @@ export default function ChallengesPage() {
                   value={editTarget}
                   onChange={(e) => { setEditTarget(e.target.value); setDateError(''); }}
                 />
-                <label htmlFor="challenge-edit-target">Ayahs per day</label>
+                <label htmlFor="challenge-edit-target">{t('Ayahs per day')}</label>
               </div>
               <p className="help-text">
-                Changing the target affects today&apos;s progress, not the streak
-                already earned.
+                {t('Changing the target affects today\'s progress, not the streak already earned.')}
               </p>
             </div>
           )}
@@ -992,7 +991,7 @@ export default function ChallengesPage() {
               <div className="salah-form-grid">
                 <DateField
                   id="challenge-edit-start"
-                  label="Start date"
+                  label={t('Start date')}
                   value={editStartDate}
                   min={earliestStartKey()}
                   onChange={(next) => { setEditStartDate(next); setDateError(''); }}
@@ -1000,7 +999,7 @@ export default function ChallengesPage() {
                 {!editNoEnd && (
                   <DateField
                     id="challenge-edit-end"
-                    label="End date"
+                    label={t('End date')}
                     value={editEndDate}
                     min={laterKey(editStartDate, isoDay())}
                     onChange={(next) => { setEditEndDate(next); setDateError(''); }}
@@ -1014,14 +1013,14 @@ export default function ChallengesPage() {
                   checked={editNoEnd}
                   onChange={(e) => { setEditNoEnd(e.target.checked); setDateError(''); }}
                 />
-                <span>No end date</span>
+                <span>{t('No end date')}</span>
               </label>
               <p className="challenge-form-hint">
                 The start can be today, one of the last 6 days, or later.
                 {' '}
                 {editNoEnd
-                  ? 'This challenge will keep running until you give it an end date.'
-                  : 'Pick a later end date to extend it.'}
+                  ? t('This challenge will keep running until you give it an end date.')
+                  : t('Pick a later end date to extend it.')}
               </p>
               {editStartMoved && (
                 <p className="challenge-form-warning" role="status">
@@ -1048,9 +1047,9 @@ export default function ChallengesPage() {
                   checked={oneTimeChallenge}
                   onChange={(e) => setOneTimeChallenge(e.target.checked)}
                 />
-                <span>One-time task</span>
+                <span>{t('One-time task')}</span>
               </label>
-              <span className="help-text">Done tasks move to Completed and do not keep a streak.</span>
+              <span className="help-text">{t('Done tasks move to Completed and do not keep a streak.')}</span>
             </div>
           )}
 
@@ -1060,10 +1059,10 @@ export default function ChallengesPage() {
               participants of an existing challenge are not part of an edit. */}
           {creating && tab === 'friends' && (
             <div className="friend-picker">
-              <span className="friend-picker-title">Invite friends</span>
+              <span className="friend-picker-title">{t('Invite friends')}</span>
               {friendList.length === 0 ? (
                 <p className="friend-picker-empty">
-                  Add friends from <Link to={`/u/${username}`}>your profile</Link> first, then invite them here.
+                  Add friends from <Link to={`/u/${username}`}>{t('your profile')}</Link> first, then invite them here.
                 </p>
               ) : (
                 <div className="friend-picker-list">
@@ -1095,12 +1094,12 @@ export default function ChallengesPage() {
               onClick={() => (creating ? create() : saveEdit())}
             >
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              {creating ? 'Add' : 'Save'}
+              {creating ? t('Add') : t('Save')}
             </button>
             <button type="button" className="btn btn-outline"
               onClick={() => { setEditing(null); setDraft(''); setSelectedFriends([]); resetWindow(); }}
             >
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </div>
@@ -1119,10 +1118,10 @@ export default function ChallengesPage() {
             {activeTasks.length === 0 && completedTasks.length === 0 && (
               <div className="challenge-empty-state">
                 <span className="challenge-empty-icon material-symbols-rounded" aria-hidden="true">local_fire_department</span>
-                <strong>Start with one small habit.</strong>
+                <strong>{t('Start with one small habit.')}</strong>
                 <p>{canManage
-                  ? 'Add a challenge above, then check in each day to build your streak.'
-                  : 'No challenges have been added yet.'}</p>
+                  ? t('Add a challenge above, then check in each day to build your streak.')
+                  : t('No challenges have been added yet.')}</p>
               </div>
             )}
 
@@ -1172,7 +1171,7 @@ export default function ChallengesPage() {
                   <div className="challenge-info">
                     <div className="challenge-header-row">
                       <div className="challenge-title-block">
-                        <span className="challenge-card-eyebrow">{isOneTime ? 'One-time task' : isReading ? 'Qur’an reading' : 'Challenge'}</span>
+                        <span className="challenge-card-eyebrow">{isOneTime ? t('One-time task') : isReading ? t('Qur’an reading') : t('Challenge')}</span>
                         <strong className="challenge-card-title">{challenge.challenge}</strong>
                       </div>
                       {canManage && (
@@ -1210,7 +1209,7 @@ export default function ChallengesPage() {
 
                     {isOneTime ? (
                       <div className="challenge-card-stats">
-                        <span className="challenge-meta">No streak · check to complete</span>
+                        <span className="challenge-meta">{t('No streak · check to complete')}</span>
                       </div>
                     ) : isReading ? (
                       <>
@@ -1220,7 +1219,7 @@ export default function ChallengesPage() {
                             today's progress and the way back into the reader. */}
                         <div className="challenge-reading-progress">
                           <div className="challenge-reading-head">
-                            <span className="challenge-reading-label">Today’s reading</span>
+                            <span className="challenge-reading-label">{t('Today’s reading')}</span>
                             <span className="challenge-reading-count">
                               {todayAyahs} of {target} ayahs
                             </span>
@@ -1237,7 +1236,7 @@ export default function ChallengesPage() {
                           </span>
                           <p className="challenge-reading-hint">
                             {challenge.checkedInToday
-                              ? 'Target reached — today is checked in.'
+                              ? t('Target reached — today is checked in.')
                               : `${Math.max(target - todayAyahs, 0)} more ${Math.max(target - todayAyahs, 0) === 1 ? 'ayah' : 'ayahs'} to check in today.`}
                           </p>
                         </div>
@@ -1250,7 +1249,7 @@ export default function ChallengesPage() {
                           {canManage && status === 'active' && (
                             <Link className="btn btn-primary btn-sm" to={readingTo}>
                               <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
-                              {challenge.checkedInToday ? 'Read more' : 'Continue reading'}
+                              {challenge.checkedInToday ? t('Read more') : t('Continue reading')}
                             </Link>
                           )}
                         </div>
@@ -1269,11 +1268,11 @@ export default function ChallengesPage() {
                               className={`btn btn-sm ${challenge.checkedInToday ? 'btn-outline' : 'btn-primary'}`}
                               disabled={busy}
                               aria-pressed={Boolean(challenge.checkedInToday)}
-                              title={challenge.checkedInToday ? 'Undo today’s check-in' : 'Mark today complete'}
+                              title={challenge.checkedInToday ? t('Undo today’s check-in') : t('Mark today complete')}
                               onClick={() => checkinSelf(challenge)}
                             >
                               <span className="material-symbols-rounded" aria-hidden="true">{challenge.checkedInToday ? 'task_alt' : 'check'}</span>
-                              {challenge.checkedInToday ? 'Checked in today' : 'Check in today'}
+                              {challenge.checkedInToday ? t('Checked in today') : t('Check in today')}
                             </button>
                           )}
                         </div>
@@ -1281,8 +1280,8 @@ export default function ChallengesPage() {
                         {canManage && Array.isArray(challenge.recentDays) && challenge.recentDays.length > 0 && (
                           <div className="challenge-backfill">
                             <div className="backfill-head">
-                              <span className="backfill-title">Catch up on the week</span>
-                              <span className="backfill-hint">Tap a day to log or undo · last 7 days</span>
+                              <span className="backfill-title">{t('Catch up on the week')}</span>
+                              <span className="backfill-hint">{t('Tap a day to log or undo · last 7 days')}</span>
                             </div>
                             <div className="backfill-days">
                               {challenge.recentDays.map((day) => (
@@ -1317,7 +1316,7 @@ export default function ChallengesPage() {
           </div>
 
           {completedTasks.length > 0 && (
-            <section className="challenge-completed-section" aria-label="Completed one-time tasks">
+            <section className="challenge-completed-section" aria-label={t('Completed one-time tasks')}>
               <button
                 type="button"
                 className="challenge-completed-toggle"
@@ -1340,7 +1339,7 @@ export default function ChallengesPage() {
                       <div className="challenge-info">
                         <div className="challenge-header-row">
                           <div className="challenge-title-block">
-                            <span className="challenge-card-eyebrow">Completed</span>
+                            <span className="challenge-card-eyebrow">{t('Completed')}</span>
                             <strong className="challenge-card-title">{challenge.challenge}</strong>
                           </div>
                           {canManage && (
@@ -1368,7 +1367,7 @@ export default function ChallengesPage() {
                           )}
                         </div>
                         <div className="challenge-card-stats">
-                          <span className="challenge-meta">One-time task · completed</span>
+                          <span className="challenge-meta">{t('One-time task · completed')}</span>
                         </div>
                       </div>
                     </article>
@@ -1392,8 +1391,8 @@ export default function ChallengesPage() {
           <section className="friend-challenge-section is-tabbed">
             <div className="friend-challenge-head friend-challenge-head-row">
               <div>
-                <h2>Friends’ challenges</h2>
-                <p>Share a habit or a daily Qur’an reading goal, then see where you stand.</p>
+                <h2>{t('Friends’ challenges')}</h2>
+                <p>{t('Share a habit or a daily Qur’an reading goal, then see where you stand.')}</p>
               </div>
               {canManage && (
                 <button
@@ -1402,7 +1401,7 @@ export default function ChallengesPage() {
                   onClick={() => { setEditing('__new__'); setDraft(''); setSelectedFriends([]); resetWindow(); }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">add</span>
-                  New challenge
+                  {t('New challenge')}
                 </button>
               )}
             </div>
@@ -1411,7 +1410,7 @@ export default function ChallengesPage() {
               <p className="friend-challenge-note">
                 <span className="material-symbols-rounded" aria-hidden="true">group</span>
                 <span>
-                  Add friends from <Link to={`/u/${username}`}>your profile</Link> to start one together.
+                  Add friends from <Link to={`/u/${username}`}>{t('your profile')}</Link> to start one together.
                 </span>
               </p>
             )}
@@ -1419,8 +1418,8 @@ export default function ChallengesPage() {
             {sharedChallenges.length === 0 ? (
               <div className="challenge-empty-state friend-challenge-empty">
                 <span className="challenge-empty-icon material-symbols-rounded" aria-hidden="true">group</span>
-                <strong>No friends’ challenges yet.</strong>
-                <p>Start one and invite a friend to keep each other accountable.</p>
+                <strong>{t('No friends’ challenges yet.')}</strong>
+                <p>{t('Start one and invite a friend to keep each other accountable.')}</p>
               </div>
             ) : (
               <div className="friend-challenge-list">
@@ -1503,7 +1502,7 @@ function FriendChallengeCard({
       <div className="friend-challenge-top">
         <div>
           <span className="challenge-card-eyebrow">
-            {pending ? 'Invitation' : reading ? 'Qur’an reading · Friends' : 'Friends’ challenge'}
+            {pending ? t('Invitation') : reading ? t('Qur’an reading · Friends') : t('Friends’ challenge')}
           </span>
           <h3 className="friend-challenge-name">{challenge.name}</h3>
           <p className="friend-challenge-creator">
@@ -1572,7 +1571,7 @@ function FriendChallengeCard({
             className="friend-challenge-edit-label"
             htmlFor={`friend-challenge-name-${challenge.id}`}
           >
-            Challenge name
+            {t('Challenge name')}
           </label>
           <input
             id={`friend-challenge-name-${challenge.id}`}
@@ -1596,11 +1595,10 @@ function FriendChallengeCard({
                   value={target}
                   onChange={(event) => onTargetChange(event.target.value)}
                 />
-                <label htmlFor={`friend-challenge-target-${challenge.id}`}>Ayahs per day</label>
+                <label htmlFor={`friend-challenge-target-${challenge.id}`}>{t('Ayahs per day')}</label>
               </div>
               <p className="help-text">
-                Everyone works toward the same daily target. Changing it affects
-                today&apos;s progress, not the streak already earned.
+                {t('Everyone works toward the same daily target. Changing it affects today\'s progress, not the streak already earned.')}
               </p>
             </div>
           )}
@@ -1610,13 +1608,13 @@ function FriendChallengeCard({
               <div className="salah-form-grid">
                 <LockedDateField
                   id={`friend-start-${challenge.id}`}
-                  label="Start date"
+                  label={t('Start date')}
                   value={challenge.startDate}
                 />
                 {!noEnd && (
                   <DateField
                     id={`friend-end-${challenge.id}`}
-                    label="End date"
+                    label={t('End date')}
                     value={endDate}
                     min={laterKey(challenge.startDate, isoDay())}
                     onChange={onEndDateChange}
@@ -1630,11 +1628,10 @@ function FriendChallengeCard({
                   checked={noEnd}
                   onChange={(event) => onNoEndChange(event.target.checked)}
                 />
-                <span>No end date</span>
+                <span>{t('No end date')}</span>
               </label>
               <p className="challenge-form-hint">
-                The start date is locked. Pick a later end date to extend the challenge, or
-                remove its end date entirely.
+                {t('The start date is locked. Pick a later end date to extend the challenge, or remove its end date entirely.')}
               </p>
               {dateError && (
                 <p className="challenge-form-error" role="alert">{dateError}</p>
@@ -1643,15 +1640,15 @@ function FriendChallengeCard({
           )}
 
           <p className="friend-challenge-edit-hint">
-            Invite friends who joined later. They will get an invitation to accept.
+            {t('Invite friends who joined later. They will get an invitation to accept.')}
           </p>
 
           {candidates.length === 0 ? (
             <p className="friend-challenge-edit-empty">
               {friends.length === 0 ? (
-                <>Add friends from <Link to={`/u/${username}`}>your profile</Link> first.</>
+                <>Add friends from <Link to={`/u/${username}`}>{t('your profile')}</Link> first.</>
               ) : (
-                'Everyone on your friends list is already in this challenge.'
+                t('Everyone on your friends list is already in this challenge.')
               )}
             </p>
           ) : (
@@ -1678,7 +1675,7 @@ function FriendChallengeCard({
           <div className="challenge-form-actions">
             <button type="submit" className="btn btn-primary" disabled={saving || !draft.trim()}>
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('Saving…') : t('Save')}
             </button>
             <button
               type="button"
@@ -1686,13 +1683,13 @@ function FriendChallengeCard({
               disabled={saving}
               onClick={onCancel}
             >
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </form>
       ) : pending ? (
         <div className="friend-challenge-pending">
-          <p>Accept to join the leaderboard and start your streak.</p>
+          <p>{t('Accept to join the leaderboard and start your streak.')}</p>
           <div className="friend-challenge-actions">
             <button
               type="button"
@@ -1701,7 +1698,7 @@ function FriendChallengeCard({
               onClick={() => onRespond(challenge, 'accept')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              Accept
+              {t('Accept')}
             </button>
             <button
               type="button"
@@ -1710,7 +1707,7 @@ function FriendChallengeCard({
               onClick={() => onRespond(challenge, 'decline')}
             >
               <span className="material-symbols-rounded" aria-hidden="true">close</span>
-              Decline
+              {t('Decline')}
             </button>
           </div>
         </div>
@@ -1723,7 +1720,7 @@ function FriendChallengeCard({
                   when the shared target is reached. */}
               <div className="challenge-reading-progress">
                 <div className="challenge-reading-head">
-                  <span className="challenge-reading-label">Today’s reading</span>
+                  <span className="challenge-reading-label">{t('Today’s reading')}</span>
                   <span className="challenge-reading-count">
                     {todayAyahs} of {dailyTarget} ayahs
                   </span>
@@ -1740,7 +1737,7 @@ function FriendChallengeCard({
                 </span>
                 <p className="challenge-reading-hint">
                   {mine.checkedInToday
-                    ? 'Target reached — today is checked in.'
+                    ? t('Target reached — today is checked in.')
                     : `${Math.max(dailyTarget - todayAyahs, 0)} more ${Math.max(dailyTarget - todayAyahs, 0) === 1 ? 'ayah' : 'ayahs'} to check in today.`}
                 </p>
               </div>
@@ -1753,7 +1750,7 @@ function FriendChallengeCard({
                 {status === 'active' && (
                   <Link className="btn btn-primary btn-sm" to={readingTo}>
                     <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
-                    {mine.checkedInToday ? 'Read more' : 'Continue reading'}
+                    {mine.checkedInToday ? t('Read more') : t('Continue reading')}
                   </Link>
                 )}
               </div>
@@ -1772,11 +1769,11 @@ function FriendChallengeCard({
                     className={`btn btn-sm ${mine.checkedInToday ? 'btn-outline' : 'btn-primary'}`}
                     disabled={busy}
                     aria-pressed={Boolean(mine.checkedInToday)}
-                    title={mine.checkedInToday ? 'Undo today’s check-in' : 'Mark today complete'}
+                    title={mine.checkedInToday ? t('Undo today’s check-in') : t('Mark today complete')}
                     onClick={() => onCheckin(challenge)}
                   >
                     <span className="material-symbols-rounded" aria-hidden="true">{mine.checkedInToday ? 'task_alt' : 'check'}</span>
-                    {mine.checkedInToday ? 'Checked in today' : 'Check in today'}
+                    {mine.checkedInToday ? t('Checked in today') : t('Check in today')}
                   </button>
                 )}
               </div>
@@ -1784,8 +1781,8 @@ function FriendChallengeCard({
               {Array.isArray(mine.recentDays) && mine.recentDays.length > 0 && (
                 <div className="challenge-backfill">
                   <div className="backfill-head">
-                    <span className="backfill-title">Catch up on the week</span>
-                    <span className="backfill-hint">Tap a day to log or undo · last 7 days</span>
+                    <span className="backfill-title">{t('Catch up on the week')}</span>
+                    <span className="backfill-hint">{t('Tap a day to log or undo · last 7 days')}</span>
                   </div>
                   <div className="backfill-days">
                     {mine.recentDays.map((day) => (
@@ -1845,11 +1842,11 @@ function ChallengeLeaderboard({ entries, kind }) {
   return (
     <div className="leaderboard-shell">
       <div className="leaderboard-head">
-        <span>Leaderboard</span>
-        <span>{kind === 'quran' ? 'Streak · today' : 'Current streak'}</span>
+        <span>{t('Leaderboard')}</span>
+        <span>{kind === 'quran' ? t('Streak · today') : t('Current streak')}</span>
       </div>
 
-      <ol className="podium-list" aria-label="Top three">
+      <ol className="podium-list" aria-label={t('Top three')}>
         {podium.map((entry) => (
           <li
             key={entry.id}
@@ -1875,7 +1872,7 @@ function ChallengeLeaderboard({ entries, kind }) {
                 title={personHandle(entry) || entry.username}
               >
                 <span className="podium-name-text">{personName(entry)}</span>
-                {entry.isYou && <span className="podium-you">You</span>}
+                {entry.isYou && <span className="podium-you">{t('You')}</span>}
               </Link>
               <span className="podium-streak">
                 <strong>{entry.currentStreak}</strong> day{entry.currentStreak === 1 ? '' : 's'}
@@ -1892,7 +1889,7 @@ function ChallengeLeaderboard({ entries, kind }) {
       </ol>
 
       {rest.length > 0 && (
-        <div className="leaderboard leaderboard-rest" aria-label="Ranks four and below">
+        <div className="leaderboard leaderboard-rest" aria-label={t('Ranks four and below')}>
           {rest.map((entry) => (
             <div className={`leaderboard-row${entry.isYou ? ' is-you' : ''}`} key={entry.id}>
               <span className="leaderboard-rank">{entry.rank}</span>
@@ -1907,7 +1904,7 @@ function ChallengeLeaderboard({ entries, kind }) {
                   {personHandle(entry) && (
                     <span className="leaderboard-handle">{personHandle(entry)}</span>
                   )}
-                  {entry.isYou && <span className="leaderboard-you">You</span>}
+                  {entry.isYou && <span className="leaderboard-you">{t('You')}</span>}
                 </span>
               </Link>
               <span className="leaderboard-streak">

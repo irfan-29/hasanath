@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 
 // Google's own button is an iframe, so its typeface, height and corners cannot
 // be made to match the app. The iframe is still the thing that opens Google's
@@ -107,7 +108,7 @@ export default function GoogleSignIn({ clientId, onCredential, disabled = false 
           aria-hidden="true"
         >
           <GoogleMark />
-          <span>Continue with Google</span>
+          <span>{t('Continue with Google')}</span>
         </button>
         {/* Invisible but clickable: this is Google's real button. It sits over
             the styled one so the account chooser still comes from Google. */}
@@ -120,7 +121,7 @@ export default function GoogleSignIn({ clientId, onCredential, disabled = false 
         />
       </div>
       {state === 'failed' && (
-        <p className="google-signin-note">Google sign-in did not load. Use your email and password instead.</p>
+        <p className="google-signin-note">{t('Google sign-in did not load. Use your email and password instead.')}</p>
       )}
     </div>
   );

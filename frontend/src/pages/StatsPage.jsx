@@ -3,6 +3,7 @@ import { stats as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
 import { localDateKey } from '../utils/date';
+import { t } from '../i18n';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(Number(value) || 0);
 
@@ -22,11 +23,11 @@ function StatTile({ label, value, meta }) {
 // history. Widths are percentages of the prayer's own total, so "2 good out of
 // 4 entries" and "20 out of 40" both fill the same bar correctly.
 const SEGMENTS = [
-  { key: 'good', label: 'On time / Jamah' },
-  { key: 'late', label: 'Late' },
-  { key: 'missed', label: 'Not prayed' },
+  { key: 'good', label: t('On time / Jamah') },
+  { key: 'late', label: t('Late') },
+  { key: 'missed', label: t('Not prayed') },
   // Every value the account added itself, whatever it is called.
-  { key: 'other', label: 'Others / custom' },
+  { key: 'other', label: t('Others / custom') },
 ];
 
 function PrayerBar({ prayer }) {
@@ -50,7 +51,7 @@ function PrayerBar({ prayer }) {
                 style={{ width: `${(cell.value / safe) * 100}%` }}
                 title={`${cell.value} ${cell.label}`} />
         ))}
-        {cells.length === 0 && <span className="stats-bar-cell stats-bar-empty" title="No entries logged" />}
+        {cells.length === 0 && <span className="stats-bar-cell stats-bar-empty" title={t('No entries logged')} />}
       </div>
       <span className="stats-prayer-amount">
         {/* On time: the standard on-time values plus custom ones that count. */}
@@ -134,7 +135,7 @@ function ModuleFilter({ label, active, options, onChange, busy }) {
       </button>
       {open && (
         <>
-          <button type="button" className="stats-module-filter-backdrop" aria-label="Close filter menu"
+          <button type="button" className="stats-module-filter-backdrop" aria-label={t('Close filter menu')}
                   onClick={() => setOpen(false)} />
           <div className="stats-module-filter-menu" role="menu" aria-label={label}>
             {options.map((opt) => (
@@ -161,9 +162,9 @@ const SALAH_OPTIONS = [7, 30, 60, 90];
 const CHALLENGE_OPTIONS = [7, 30, 60, 90];
 const CHARITY_OPTIONS = [6, 12];
 const GIVING_SORTS = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'highest', label: 'Highest first' },
+  { value: 'newest', label: t('Newest first') },
+  { value: 'oldest', label: t('Oldest first') },
+  { value: 'highest', label: t('Highest first') },
 ];
 
 export default function StatsPage() {
@@ -192,7 +193,7 @@ export default function StatsPage() {
       setData(payload);
       setError('');
     } catch (err) {
-      setError('Could not build the stats report.');
+      setError(t('Could not build the stats report.'));
     } finally {
       setLoading(false);
       setBusySection(null);
@@ -220,8 +221,8 @@ export default function StatsPage() {
   if (isLoggedIn === null) {
     return (
       <>
-        <div className="page-header"><h1>Stats</h1><p>See where your practice is heading</p></div>
-        <Loader variant="page" label="Building report" />
+        <div className="page-header"><h1>{t('Stats')}</h1><p>{t('See where your practice is heading')}</p></div>
+        <Loader variant="page" label={t('Building report')} />
       </>
     );
   }
@@ -229,23 +230,22 @@ export default function StatsPage() {
   if (!isLoggedIn) {
     return (
       <>
-        <div className="page-header"><h1>Stats</h1><p>See where your practice is heading</p></div>
+        <div className="page-header"><h1>{t('Stats')}</h1><p>{t('See where your practice is heading')}</p></div>
         <div className="gate-notice">
           <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
           <div className="gate-body">
-            <h2 className="gate-title">Sign in to see your stats</h2>
+            <h2 className="gate-title">{t('Sign in to see your stats')}</h2>
             <p className="gate-text">
-              Salah, challenge and charity reports are built from your own history.
-              Sign in to view them.
+              {t('Salah, challenge and charity reports are built from your own history. Sign in to view them.')}
             </p>
             <div className="gate-actions">
               <a href="/login" className="btn btn-primary">
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                Sign in to continue
+                {t('Sign in to continue')}
               </a>
               <a href="/register" className="btn btn-outline">
                 <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Create account
+                {t('Create account')}
               </a>
             </div>
           </div>
@@ -274,23 +274,23 @@ export default function StatsPage() {
     <>
       <div className="page-header stats-page-header">
         <div>
-          <h1>Stats</h1>
-          <p>A visual report across your Salah, challenge and charity record — each module with its own range.</p>
+          <h1>{t('Stats')}</h1>
+          <p>{t('A visual report across your Salah, challenge and charity record — each module with its own range.')}</p>
         </div>
       </div>
 
       {error && <div className="auth-alert"><span className="material-symbols-rounded">error</span>{error}</div>}
 
       {loading && !data ? (
-        <Loader variant="page" label="Building report" />
+        <Loader variant="page" label={t('Building report')} />
       ) : (
         <>
           {/* --- Salah --- */}
           <section className={`container1 stats-section is-flat${busySection === 'salah' ? ' is-reloading' : ''}`}>
             <div className="stats-section-head">
-              <h2>Salah</h2>
+              <h2>{t('Salah')}</h2>
               <ModuleFilter
-                label="Report range"
+                label={t('Report range')}
                 active={filters.salah}
                 options={SALAH_OPTIONS.map((days) => ({ value: days, label: `Last ${days} days` }))}
                 onChange={(value) => changeFilter('salah', value)}
@@ -298,14 +298,14 @@ export default function StatsPage() {
               />
             </div>
             <div className="stats-tile-grid">
-              <StatTile label="On-time rate" value={`${salah?.summary?.onTimeRate ?? 0}%`} />
-              <StatTile label="Active days" value={salah?.summary?.activeDays ?? 0} />
-              <StatTile label="Perfect days" value={salah?.summary?.perfectDays ?? 0} />
-              <StatTile label="Current streak" value={salah?.summary?.streaks?.current ?? 0} />
-              <StatTile label="Best streak" value={salah?.summary?.streaks?.best ?? 0} />
+              <StatTile label={t('On-time rate')} value={`${salah?.summary?.onTimeRate ?? 0}%`} />
+              <StatTile label={t('Active days')} value={salah?.summary?.activeDays ?? 0} />
+              <StatTile label={t('Perfect days')} value={salah?.summary?.perfectDays ?? 0} />
+              <StatTile label={t('Current streak')} value={salah?.summary?.streaks?.current ?? 0} />
+              <StatTile label={t('Best streak')} value={salah?.summary?.streaks?.best ?? 0} />
             </div>
 
-            <div className="stats-chart-title">Per-prayer breakdown</div>
+            <div className="stats-chart-title">{t('Per-prayer breakdown')}</div>
             {/* The segment colours repeat across every row, so what each one
                 means is stated once, right above the bars. */}
             <div className="stats-bar-legend">
@@ -324,9 +324,9 @@ export default function StatsPage() {
           {/* --- Challenges --- */}
           <section className={`container1 stats-section is-flat${busySection === 'challenges' ? ' is-reloading' : ''}`}>
             <div className="stats-section-head">
-              <h2>Challenges</h2>
+              <h2>{t('Challenges')}</h2>
               <ModuleFilter
-                label="Report range"
+                label={t('Report range')}
                 active={filters.challenges}
                 options={CHALLENGE_OPTIONS.map((days) => ({ value: days, label: `Last ${days} days` }))}
                 onChange={(value) => changeFilter('challenges', value)}
@@ -334,9 +334,9 @@ export default function StatsPage() {
               />
             </div>
             <div className="stats-tile-grid">
-              <StatTile label="Total" value={challenges?.summary?.total ?? 0} />
-              <StatTile label="Active" value={challenges?.summary?.active ?? 0} />
-              <StatTile label="Best streak" value={challenges?.summary?.bestStreak ?? 0} />
+              <StatTile label={t('Total')} value={challenges?.summary?.total ?? 0} />
+              <StatTile label={t('Active')} value={challenges?.summary?.active ?? 0} />
+              <StatTile label={t('Best streak')} value={challenges?.summary?.bestStreak ?? 0} />
               <StatTile label={`Check-ins (${challenges?.days ?? filters.challenges}d)`} value={challenges?.summary?.recentCheckInTotal ?? 0} />
             </div>
 
@@ -345,16 +345,16 @@ export default function StatsPage() {
                 {challenges.challenges.map((challenge) => <ChallengeCard key={challenge.id} challenge={challenge} />)}
               </div>
             ) : (
-              <div className="stats-empty-note">No challenges yet. Add one from the Challenges module.</div>
+              <div className="stats-empty-note">{t('No challenges yet. Add one from the Challenges module.')}</div>
             )}
           </section>
 
           {/* --- Charity --- */}
           <section className={`container1 stats-section is-flat${busySection === 'charityMonths' ? ' is-reloading' : ''}`}>
             <div className="stats-section-head">
-              <h2>Charity</h2>
+              <h2>{t('Charity')}</h2>
               <ModuleFilter
-                label="Report range"
+                label={t('Report range')}
                 active={filters.charityMonths}
                 options={CHARITY_OPTIONS.map((months) => ({ value: months, label: `Last ${months} months` }))}
                 onChange={(value) => changeFilter('charityMonths', value)}
@@ -362,13 +362,13 @@ export default function StatsPage() {
               />
             </div>
             <div className="stats-tile-grid">
-              <StatTile label="Total given" value={money(charity?.summary?.amount)} />
-              <StatTile label="Goals" value={charity?.summary?.goals ?? 0} />
-              <StatTile label="Donations" value={charity?.summary?.donations ?? 0} />
-              <StatTile label="Average per goal" value={money(charity?.summary?.avgPerGoal)} />
+              <StatTile label={t('Total given')} value={money(charity?.summary?.amount)} />
+              <StatTile label={t('Goals')} value={charity?.summary?.goals ?? 0} />
+              <StatTile label={t('Donations')} value={charity?.summary?.donations ?? 0} />
+              <StatTile label={t('Average per goal')} value={money(charity?.summary?.avgPerGoal)} />
             </div>
 
-            <div className="stats-chart-title">Monthly giving</div>
+            <div className="stats-chart-title">{t('Monthly giving')}</div>
             <CharityChart monthly={charity?.monthly} />
           </section>
 
@@ -376,11 +376,11 @@ export default function StatsPage() {
           {charity?.recent?.length > 0 && (
             <section className="container1 stats-section">
               <div className="stats-section-head">
-                <h2>Recent giving</h2>
+                <h2>{t('Recent giving')}</h2>
                 {/* Sort is client-side over the capped list the server sent,
                     so it reorders instantly without a reload. */}
                 <ModuleFilter
-                  label="Sort"
+                  label={t('Sort')}
                   active={givingSort}
                   options={GIVING_SORTS}
                   onChange={setGivingSort}

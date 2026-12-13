@@ -5,6 +5,7 @@ import { prefs } from '../../services/offline/quran';
 import { audioJob, downloadAudio, removeAudio, storedAudio } from '../../services/offline/downloads';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
+import { t } from '../../i18n';
 
 // Class names mirror views/quran-audio.ejs.
 //
@@ -41,8 +42,8 @@ export default function AudioTab({ surahs, onPlaySurah }) {
     if (saved.has(key)) {
       const ok = await ask({
         title: `Remove ${name} from this phone?`,
-        message: 'The recitation will need a connection again. You can download it again at any time.',
-        confirmLabel: 'Remove',
+        message: t('The recitation will need a connection again. You can download it again at any time.'),
+        confirmLabel: t('Remove'),
         danger: true,
       });
       if (ok) await removeAudio(voice, no);
@@ -91,14 +92,14 @@ export default function AudioTab({ surahs, onPlaySurah }) {
     <div className="quran-tab-panel" data-tab-panel="audio">
       <div className="container1 is-flat">
         <div className="card-header">
-          <h3>Play</h3>
-          <span className="badge badge-primary">114 Surahs</span>
+          <h3>{t('Play')}</h3>
+          <span className="badge badge-primary">{t('114 Surahs')}</span>
         </div>
         <div className="surah-search-wrapper">
           <input
             type="text"
             className="surah-search-input"
-            placeholder="Search surah to play"
+            placeholder={t('Search surah to play')}
             value={term}
             onChange={(e) => setTerm(e.target.value)}
           />
@@ -130,7 +131,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
                   onClick={() => toggleOffline(no, surah.surahName)}
                   disabled={downloading}
                   aria-label={isSaved ? `${surah.surahName} is available offline. Remove it` : `Make ${surah.surahName} available offline`}
-                  title={isSaved ? 'Available offline' : 'Make available offline'}
+                  title={isSaved ? t('Available offline') : t('Make available offline')}
                 >
                   {downloading ? (
                     <span className="audio-offline-pct">{pct === null ? '…' : `${pct}%`}</span>

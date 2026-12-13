@@ -8,6 +8,7 @@ import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey } from '../utils/date';
+import { t } from '../i18n';
 
 // Amounts are currency-neutral on purpose: a user tells us "what a target
 // means", not which bank it clears in. 1 decimal is enough for reports without
@@ -104,7 +105,7 @@ function ZakatLines({ title, hint, kind, rows, onRowChange, onAddRow, onRemoveRo
           onClick={() => onAddRow(kind)}
         >
           <span className="material-symbols-rounded" aria-hidden="true">add</span>
-          Add
+          {t('Add')}
         </button>
       </div>
       {rows.length > 0 && (
@@ -114,7 +115,7 @@ function ZakatLines({ title, hint, kind, rows, onRowChange, onAddRow, onRemoveRo
               <input
                 className="form-control"
                 value={row.label}
-                placeholder={kind === 'assets' ? 'Cash, gold, investments…' : 'Debts, bills due…'}
+                placeholder={kind === 'assets' ? t('Cash, gold, investments…') : t('Debts, bills due…')}
                 aria-label={`${title} item ${index + 1} name`}
                 onChange={(e) => onRowChange(kind, index, { label: e.target.value })}
               />
@@ -133,7 +134,7 @@ function ZakatLines({ title, hint, kind, rows, onRowChange, onAddRow, onRemoveRo
                 type="button"
                 className="fav-btn is-danger"
                 aria-label={`Remove ${title} item ${index + 1}`}
-                title="Remove"
+                title={t('Remove')}
                 onClick={() => onRemoveRow(kind, index)}
               >
                 <span className="material-symbols-rounded">delete</span>
@@ -161,16 +162,15 @@ function ZakatCalculator({
   return (
     <div className="container1 charity-zakat">
       <div className="card-header">
-        <h3>Zakat calculator</h3>
+        <h3>{t('Zakat calculator')}</h3>
       </div>
       <p className="charity-zakat-intro">
-        Zakat is 2.5% of the wealth you have held for a lunar year, once it is above the nisab.
-        Enter what you own and what you owe. These figures stay private.
+        {t('Zakat is 2.5% of the wealth you have held for a lunar year, once it is above the nisab. Enter what you own and what you owe. These figures stay private.')}
       </p>
 
       <ZakatLines
-        title="What you own"
-        hint="Cash and bank balances, gold and silver, investments, business stock, money owed to you."
+        title={t('What you own')}
+        hint={t('Cash and bank balances, gold and silver, investments, business stock, money owed to you.')}
         kind="assets"
         rows={draft.assets}
         onRowChange={onRowChange}
@@ -179,8 +179,8 @@ function ZakatCalculator({
       />
 
       <ZakatLines
-        title="What you owe"
-        hint="Debts and bills that are due now. Do not include a full mortgage or rent for years ahead."
+        title={t('What you owe')}
+        hint={t('Debts and bills that are due now. Do not include a full mortgage or rent for years ahead.')}
         kind="liabilities"
         rows={draft.liabilities}
         onRowChange={onRowChange}
@@ -200,36 +200,35 @@ function ZakatCalculator({
             placeholder="e.g. 450000"
             onChange={(e) => onChange({ nisab: e.target.value })}
           />
-          <label>Nisab (optional)</label>
+          <label>{t('Nisab (optional)')}</label>
         </div>
         <p className="charity-zakat-hint">
-          The nisab is the value of 85 g of gold or 595 g of silver at today’s price.
-          Leave it blank to calculate on the net amount.
+          {t('The nisab is the value of 85 g of gold or 595 g of silver at today’s price. Leave it blank to calculate on the net amount.')}
         </p>
       </div>
 
       <div className="charity-zakat-summary">
         <div className="charity-zakat-stat">
-          <span>Assets</span>
+          <span>{t('Assets')}</span>
           <strong>{money2(totals.totalAssets)}</strong>
         </div>
         <div className="charity-zakat-stat">
-          <span>Debts</span>
+          <span>{t('Debts')}</span>
           <strong>{money2(totals.totalLiabilities)}</strong>
         </div>
         <div className="charity-zakat-stat">
-          <span>Net wealth</span>
+          <span>{t('Net wealth')}</span>
           <strong>{money2(totals.net)}</strong>
         </div>
         <div className="charity-zakat-stat is-due">
-          <span>Zakat due (2.5%)</span>
+          <span>{t('Zakat due (2.5%)')}</span>
           <strong>{money2(totals.due)}</strong>
         </div>
       </div>
 
       {totals.belowNisab && (
         <p className="charity-zakat-callout">
-          Your net wealth is below the nisab, so no zakat is due.
+          {t('Your net wealth is below the nisab, so no zakat is due.')}
         </p>
       )}
 
@@ -241,13 +240,13 @@ function ZakatCalculator({
           disabled={saving || totals.totalAssets <= 0 || totals.due <= 0}
         >
           <span className="material-symbols-rounded" aria-hidden="true">check</span>
-          {saving ? 'Saving…' : hasExisting ? 'Update Zakat charity' : 'Add as charity'}
+          {saving ? t('Saving…') : hasExisting ? t('Update Zakat charity') : t('Add as charity')}
         </button>
-        <button type="button" className="btn btn-outline" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-outline" onClick={onCancel}>{t('Cancel')}</button>
       </div>
       {hasExisting && (
         <p className="charity-zakat-hint">
-          Your existing Zakat charity keeps its donations and takes the new target.
+          {t('Your existing Zakat charity keeps its donations and takes the new target.')}
         </p>
       )}
     </div>
@@ -271,13 +270,12 @@ function ZakatSplitPanel({ charity, period, periods, onChange, onSave, onCancel,
           : `Nothing has been given towards this year’s ${money2(due)} yet.`}
         {remaining > 0
           ? ` The remaining ${money2(remaining)} can be spread over what is left of the year.`
-          : ' Nothing is left to split — this year’s Zakat is complete.'}
+          : t(' Nothing is left to split — this year’s Zakat is complete.')}
       </p>
 
       {remaining > 0 && given <= 0 && (
         <p className="charity-split-hint">
-          Already paid part of it? Record that with Add donation first — what you have given
-          is taken off the amount before it is split.
+          {t('Already paid part of it? Record that with Add donation first — what you have given is taken off the amount before it is split.')}
         </p>
       )}
 
@@ -286,7 +284,7 @@ function ZakatSplitPanel({ charity, period, periods, onChange, onSave, onCancel,
           <div className="salah-form-grid">
             <FormSelect
               id={`zakat-split-period_${charity.id}`}
-              label="Give the rest"
+              label={t('Give the rest')}
               value={period}
               onChange={onChange}
               options={periods.map((p) => ({ value: p.id, label: p.label }))}
@@ -294,7 +292,7 @@ function ZakatSplitPanel({ charity, period, periods, onChange, onSave, onCancel,
           </div>
           <div className="charity-split-summary">
             <div className="charity-split-stat">
-              <span>Remaining</span>
+              <span>{t('Remaining')}</span>
               <strong>{money2(remaining)}</strong>
             </div>
             <div className="charity-split-stat">
@@ -313,14 +311,14 @@ function ZakatSplitPanel({ charity, period, periods, onChange, onSave, onCancel,
         {remaining > 0 && (
           <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>
             <span className="material-symbols-rounded" aria-hidden="true">call_split</span>
-            {saving ? 'Saving…' : hasSplit ? 'Update split' : 'Split remaining'}
+            {saving ? t('Saving…') : hasSplit ? t('Update split') : t('Split remaining')}
           </button>
         )}
-        <button type="button" className="btn btn-outline" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-outline" onClick={onCancel}>{t('Cancel')}</button>
         {hasSplit && (
           <button type="button" className="btn btn-outline" onClick={onStop} disabled={saving}>
             <span className="material-symbols-rounded" aria-hidden="true">close</span>
-            Stop splitting
+            {t('Stop splitting')}
           </button>
         )}
       </div>
@@ -339,20 +337,20 @@ function MoveDonationsPanel({ charity, targets, target, onChange, onSave, onCanc
       <div className="salah-form-grid">
         <FormSelect
           id={`charity-move_${charity.id}`}
-          label="Move to"
+          label={t('Move to')}
           value={target}
           onChange={onChange}
           options={targets.map((item) => ({ value: item.id, label: item.name }))}
-          placeholder="Choose a charity"
+          placeholder={t('Choose a charity')}
         />
       </div>
       <div className="new-task charity-editor-actions">
         <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving || !target}>
           <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-          {saving ? 'Moving…' : 'Move donations'}
+          {saving ? t('Moving…') : t('Move donations')}
         </button>
         <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>
@@ -397,20 +395,20 @@ function DeleteCharityDialog({ charity, targets, choice, onChange, onConfirm, on
         <div className="charity-delete-choice">
           <FormSelect
             id={`delete-charity-move_${charity.id}`}
-            label="Donations"
+            label={t('Donations')}
             value={choice}
             onChange={onChange}
             options={[
               ...targets.map((item) => ({ value: `move:${item.id}`, label: `Move to ${item.name}` })),
-              { value: 'delete', label: 'Delete them with this charity' }
+              { value: 'delete', label: t('Delete them with this charity') }
             ]}
-            placeholder="Choose what to do"
+            placeholder={t('Choose what to do')}
           />
         </div>
-        <p className="charity-delete-note">This cannot be undone.</p>
+        <p className="charity-delete-note">{t('This cannot be undone.')}</p>
         <div className="confirm-actions">
           <button type="button" className="btn btn-outline" onClick={onCancel} disabled={saving} autoFocus>
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             type="button"
@@ -419,7 +417,7 @@ function DeleteCharityDialog({ charity, targets, choice, onChange, onConfirm, on
             disabled={saving || !choice}
           >
             <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-            {saving ? 'Deleting…' : confirmLabel}
+            {saving ? t('Deleting…') : confirmLabel}
           </button>
         </div>
       </div>
@@ -493,7 +491,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? menuId : undefined}
-            title="More options"
+            title={t('More options')}
             aria-label={`More options for ${charity.name}`}
             onClick={() => setMenuOpen((open) => !open)}
           >
@@ -511,7 +509,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                   }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">calculate</span>
-                  Recalculate Zakat
+                  {t('Recalculate Zakat')}
                 </button>
               ) : (
                 <button
@@ -523,7 +521,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                   }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">edit</span>
-                  Edit charity
+                  {t('Edit charity')}
                 </button>
               )}
               {charity.donations.length > 0 && moveTargets.length > 0 && (
@@ -536,7 +534,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                   }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-                  Move donations
+                  {t('Move donations')}
                 </button>
               )}
               {canDelete && (
@@ -550,7 +548,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                   }}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">delete</span>
-                  Delete charity
+                  {t('Delete charity')}
                 </button>
               )}
             </div>
@@ -562,27 +560,27 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
         <div className="charity-card-summary">
           <div className="charity-stats-row">
             <div className="charity-stat">
-              <span>Given</span>
+              <span>{t('Given')}</span>
               <strong>{money(charity.progress.donated)}</strong>
             </div>
             <div className="charity-stat">
-              <span>Remaining</span>
+              <span>{t('Remaining')}</span>
               <strong>{money(charity.progress.remaining)}</strong>
             </div>
             <div className="charity-stat">
-              <span>Lifetime</span>
+              <span>{t('Lifetime')}</span>
               <strong>{money(charity.lifeTime.given)}</strong>
             </div>
           </div>
           <div className="charity-card-summary-actions">
-            {reached && <span className="charity-target-badge">Target hit</span>}
+            {reached && <span className="charity-target-badge">{t('Target hit')}</span>}
             <button
               type="button"
               className="btn btn-outline charity-donate-btn"
               onClick={() => onDonate(charity.id)}
             >
               <span className="material-symbols-rounded" aria-hidden="true">add</span>
-              Add donation
+              {t('Add donation')}
             </button>
           </div>
         </div>
@@ -604,10 +602,10 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
               </span>
               <span className="charity-zakat-plan-sub">
                 {charity.zakat.remaining <= 0
-                  ? 'This year’s Zakat is complete.'
+                  ? t('This year’s Zakat is complete.')
                   : zakatPlan
                     ? `${money2(zakatPlan.perPeriod)} a ${periodNoun(zakatPlan.period)}`
-                    : 'Spread the rest over what is left of the year.'}
+                    : t('Spread the rest over what is left of the year.')}
               </span>
             </div>
             {charity.zakat.remaining > 0 && (
@@ -617,7 +615,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                 onClick={() => onSplitOpen(charity)}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">call_split</span>
-                {zakatPlan ? 'Change split' : 'Split remaining'}
+                {zakatPlan ? t('Change split') : t('Split remaining')}
               </button>
             )}
           </div>
@@ -662,26 +660,26 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                 placeholder="100"
                 onChange={(e) => onDonationChange({ amount: e.target.value })}
               />
-              <label>Amount</label>
+              <label>{t('Amount')}</label>
             </div>
-            <DateField id={`donate-date_${charity.id}`} label="Date" value={donation.date} onChange={(next) => onDonationChange({ date: next })} />
+            <DateField id={`donate-date_${charity.id}`} label={t('Date')} value={donation.date} onChange={(next) => onDonationChange({ date: next })} />
             <div className="form-floating">
               <input
                 className="form-control"
                 value={donation.note}
-                placeholder="After Jumu'ah"
+                placeholder={t('After Jumu\'ah')}
                 onChange={(e) => onDonationChange({ note: e.target.value })}
               />
-              <label>Note (optional)</label>
+              <label>{t('Note (optional)')}</label>
             </div>
           </div>
           <div className="new-task">
             <button type="button" className="btn btn-primary" onClick={() => onDonationSave(charity.id)} disabled={saving}>
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              {donationIndex != null ? (saving ? 'Saving…' : 'Save changes') : (saving ? 'Saving…' : 'Save donation')}
+              {donationIndex != null ? (saving ? t('Saving…') : t('Save changes')) : (saving ? t('Saving…') : t('Save donation'))}
             </button>
             <button type="button" className="btn btn-outline" onClick={onDonationClose}>
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </div>
@@ -690,7 +688,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
       {charity.donations.length > 0 && (
         <div className="charity-donations">
           <div className="charity-donations-head">
-            <span className="charity-donations-title">Recent donations</span>
+            <span className="charity-donations-title">{t('Recent donations')}</span>
             <span className="charity-donations-total">Lifetime {money(charity.lifeTime.given)}</span>
           </div>
           <ul className="charity-donation-list">
@@ -706,7 +704,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                     type="button"
                     className="fav-btn"
                     aria-label={`Edit donation of ${money(entry.amount)} on ${entry.date}`}
-                    title="Edit donation"
+                    title={t('Edit donation')}
                     onClick={() => onDonationEdit(charity.id, entry.idx, entry)}
                   >
                     <span className="material-symbols-rounded">edit</span>
@@ -715,7 +713,7 @@ function CharityCard({ charity, onDonate, onEdit, onDelete, onRecalculate, split
                     type="button"
                     className="fav-btn is-danger"
                     aria-label={`Delete donation of ${money(entry.amount)} on ${entry.date}`}
-                    title="Delete donation"
+                    title={t('Delete donation')}
                     onClick={() => onDonationDelete(charity.id, entry.idx)}
                   >
                     <span className="material-symbols-rounded">delete</span>
@@ -769,7 +767,7 @@ export default function CharityPage() {
       setData(payload);
       setError('');
     } catch (err) {
-      setError('Could not load your charity targets.');
+      setError(t('Could not load your charity targets.'));
     } finally {
       setLoading(false);
     }
@@ -810,12 +808,12 @@ export default function CharityPage() {
       else await api.update(editing, payload);
       closeEditor();
       await load();
-      toast(editing === '__new__' ? 'Charity added' : 'Charity updated');
+      toast(editing === '__new__' ? t('Charity added') : t('Charity updated'));
     } catch (err) {
       if (err instanceof ApiError && err.body?.error === 'duplicate') {
-        setError('You already have a charity with that name.');
+        setError(t('You already have a charity with that name.'));
       } else {
-        setError('Could not save that charity target.');
+        setError(t('Could not save that charity target.'));
       }
     } finally {
       setSaving(false);
@@ -836,9 +834,9 @@ export default function CharityPage() {
       else await api.donate(charityId, payload);
       closeDonation();
       await load();
-      toast(donationIndex != null ? 'Donation updated' : 'Donation added');
+      toast(donationIndex != null ? t('Donation updated') : t('Donation added'));
     } catch (err) {
-      setError('Could not save that donation.');
+      setError(t('Could not save that donation.'));
     } finally {
       setSaving(false);
     }
@@ -859,9 +857,9 @@ export default function CharityPage() {
 
   async function deleteDonationRow(charityId, index) {
     const ok = await ask({
-      title: 'Delete this donation?',
-      message: 'It is removed from the charity totals.',
-      confirmLabel: 'Delete',
+      title: t('Delete this donation?'),
+      message: t('It is removed from the charity totals.'),
+      confirmLabel: t('Delete'),
       danger: true
     });
     if (!ok) return;
@@ -869,9 +867,9 @@ export default function CharityPage() {
       await api.removeDonation(charityId, index);
       if (donationOpen === charityId && donationIndex === index) closeDonation();
       await load();
-      toast('Donation deleted', { kind: 'delete' });
+      toast(t('Donation deleted'), { kind: 'delete' });
     } catch (err) {
-      setError('Could not delete that donation.');
+      setError(t('Could not delete that donation.'));
     }
   }
 
@@ -884,9 +882,9 @@ export default function CharityPage() {
       const ok = await ask({
         title: `Delete “${charity.name}”?`,
         message: charity.lifeTime.donations > 0
-          ? 'Its donation history goes with it. This cannot be undone.'
-          : 'This cannot be undone.',
-        confirmLabel: 'Delete',
+          ? t('Its donation history goes with it. This cannot be undone.')
+          : t('This cannot be undone.'),
+        confirmLabel: t('Delete'),
         danger: true
       });
       if (!ok) return;
@@ -919,11 +917,11 @@ export default function CharityPage() {
       toast(
         result?.moved
           ? `Charity deleted · ${result.moved} donation${result.moved === 1 ? '' : 's'} moved`
-          : 'Charity deleted',
+          : t('Charity deleted'),
         { kind: 'delete' }
       );
     } catch (err) {
-      setError('Could not delete that charity.');
+      setError(t('Could not delete that charity.'));
     } finally {
       setDeleteSaving(false);
     }
@@ -972,7 +970,7 @@ export default function CharityPage() {
         `${result.moved} donation${result.moved === 1 ? '' : 's'} moved to ${result.toName}`
       );
     } catch (err) {
-      setError('Could not move those donations.');
+      setError(t('Could not move those donations.'));
     } finally {
       setMoveSaving(false);
     }
@@ -1007,13 +1005,13 @@ export default function CharityPage() {
       toast(`Zakat split into ${label} targets`);
     } catch (err) {
       if (err instanceof ApiError && err.body?.error === 'fully-given') {
-        setError('Nothing is left to split — this year’s Zakat is already given.');
+        setError(t('Nothing is left to split — this year’s Zakat is already given.'));
         closeSplit();
         await load();
       } else if (err instanceof ApiError && err.body?.error === 'no-zakat') {
-        setError('Save your Zakat calculation before splitting it.');
+        setError(t('Save your Zakat calculation before splitting it.'));
       } else {
-        setError('Could not split the Zakat amount.');
+        setError(t('Could not split the Zakat amount.'));
       }
     } finally {
       setSplitSaving(false);
@@ -1027,9 +1025,9 @@ export default function CharityPage() {
       await api.clearZakatSplit();
       closeSplit();
       await load();
-      toast('Zakat set back to one yearly target');
+      toast(t('Zakat set back to one yearly target'));
     } catch (err) {
-      setError('Could not stop the split.');
+      setError(t('Could not stop the split.'));
     } finally {
       setSplitSaving(false);
     }
@@ -1078,13 +1076,13 @@ export default function CharityPage() {
   async function saveZakat() {
     const totals = zakatTotals(zakatDraft);
     if (totals.totalAssets <= 0) {
-      setError('Add at least one amount under what you own.');
+      setError(t('Add at least one amount under what you own.'));
       return;
     }
     if (totals.due <= 0) {
       setError(totals.belowNisab
-        ? 'Your net wealth is below the nisab, so no zakat is due.'
-        : 'There is no zakat to save yet.');
+        ? t('Your net wealth is below the nisab, so no zakat is due.')
+        : t('There is no zakat to save yet.'));
       return;
     }
 
@@ -1101,18 +1099,18 @@ export default function CharityPage() {
       });
       closeZakat();
       await load();
-      toast(result?.created ? 'Zakat added as a charity' : 'Zakat charity updated');
+      toast(result?.created ? t('Zakat added as a charity') : t('Zakat charity updated'));
     } catch (err) {
       if (err instanceof ApiError && err.body?.error === 'limit-reached') {
         setError(err.body.max === 0
-          ? 'New charity targets are closed.'
+          ? t('New charity targets are closed.')
           : `You can keep ${err.body.max} charities. Delete one before adding Zakat.`);
       } else if (err instanceof ApiError && err.body?.error === 'no-zakat') {
         setError(err.body.belowNisab
-          ? 'Your net wealth is below the nisab, so no zakat is due.'
-          : 'There is no zakat to save yet.');
+          ? t('Your net wealth is below the nisab, so no zakat is due.')
+          : t('There is no zakat to save yet.'));
       } else {
-        setError('Could not save the Zakat calculation.');
+        setError(t('Could not save the Zakat calculation.'));
       }
     } finally {
       setZakatSaving(false);
@@ -1122,8 +1120,8 @@ export default function CharityPage() {
   if (isLoggedIn === null) {
     return (
       <>
-        <div className="page-header"><h1>Charity</h1><p>Set goals and track your giving</p></div>
-        <Loader variant="page" label="Loading charity" />
+        <div className="page-header"><h1>{t('Charity')}</h1><p>{t('Set goals and track your giving')}</p></div>
+        <Loader variant="page" label={t('Loading charity')} />
       </>
     );
   }
@@ -1131,23 +1129,22 @@ export default function CharityPage() {
   if (!isLoggedIn) {
     return (
       <>
-        <div className="page-header"><h1>Charity</h1><p>Set goals and track your giving</p></div>
+        <div className="page-header"><h1>{t('Charity')}</h1><p>{t('Set goals and track your giving')}</p></div>
         <div className="gate-notice">
           <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
           <div className="gate-body">
-            <h2 className="gate-title">Sign in to track charity</h2>
+            <h2 className="gate-title">{t('Sign in to track charity')}</h2>
             <p className="gate-text">
-              Charity targets and giving history are private, so they need an account.
-              Everything else stays open.
+              {t('Charity targets and giving history are private, so they need an account. Everything else stays open.')}
             </p>
             <div className="gate-actions">
               <a href="/login" className="btn btn-primary">
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                Sign in to continue
+                {t('Sign in to continue')}
               </a>
               <a href="/register" className="btn btn-outline">
                 <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                Create account
+                {t('Create account')}
               </a>
             </div>
           </div>
@@ -1167,25 +1164,25 @@ export default function CharityPage() {
     .filter((item) => item.id !== id)
     .map((item) => ({ id: item.id, name: item.name }));
   const periods = data?.periods || [
-    { id: 'daily', label: 'Daily' }, { id: 'weekly', label: 'Weekly' },
-    { id: 'monthly', label: 'Monthly' }, { id: 'yearly', label: 'Yearly' }
+    { id: 'daily', label: t('Daily') }, { id: 'weekly', label: t('Weekly') },
+    { id: 'monthly', label: t('Monthly') }, { id: 'yearly', label: t('Yearly') }
   ];
 
   return (
     <>
       <div className="page-header charity-page-header page-header-with-action">
         <div>
-          <h1>Charity</h1>
-          <p>Set recurring targets, work out your Zakat and record every donation</p>
+          <h1>{t('Charity')}</h1>
+          <p>{t('Set recurring targets, work out your Zakat and record every donation')}</p>
         </div>
         <div className="charity-header-actions">
           <Link className="btn btn-outline" to="/stats">
             <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
-            View stats
+            {t('View stats')}
           </Link>
           <button type="button" className="btn btn-outline" onClick={() => openZakat(zakatCharity)}>
             <span className="material-symbols-rounded" aria-hidden="true">calculate</span>
-            Zakat calculator
+            {t('Zakat calculator')}
           </button>
           <button
             type="button"
@@ -1193,11 +1190,11 @@ export default function CharityPage() {
             onClick={() => openEditor(null)}
             disabled={atLimit}
             title={atLimit
-              ? (maxCharities === 0 ? 'New charity targets are closed.' : `You can track up to ${maxCharities} charities. Delete one first.`)
+              ? (maxCharities === 0 ? t('New charity targets are closed.') : `You can track up to ${maxCharities} charities. Delete one first.`)
               : undefined}
           >
             <span className="material-symbols-rounded" aria-hidden="true">add</span>
-            Add charity
+            {t('Add charity')}
           </button>
         </div>
       </div>
@@ -1205,7 +1202,7 @@ export default function CharityPage() {
       {maxCharities !== null && (
         <p className="charity-cap-note">
           {maxCharities === 0
-            ? 'New charity targets are closed.'
+            ? t('New charity targets are closed.')
             : `${charities.length} of ${maxCharities} charity targets used.${atLimit ? ' Delete one before adding another.' : ''}`}
         </p>
       )}
@@ -1230,17 +1227,17 @@ export default function CharityPage() {
       {editing && (
         <div className="container1 charity-editor">
           <div className="card-header">
-            <h3>{editing === '__new__' ? 'New charity' : 'Edit charity target'}</h3>
+            <h3>{editing === '__new__' ? t('New charity') : t('Edit charity target')}</h3>
           </div>
           <div className="salah-form-grid">
             <div className="form-floating">
               <input
                 className="form-control"
                 value={draft.name}
-                placeholder="Zakat al-Fitr"
+                placeholder={t('Zakat al-Fitr')}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
-              <label>Charity name</label>
+              <label>{t('Charity name')}</label>
             </div>
             <div className="form-floating">
               <input
@@ -1252,11 +1249,11 @@ export default function CharityPage() {
                 placeholder="500"
                 onChange={(e) => setDraft({ ...draft, targetAmount: e.target.value })}
               />
-              <label>Target amount</label>
+              <label>{t('Target amount')}</label>
             </div>
             <FormSelect
               id="charity-period"
-              label="Target period"
+              label={t('Target period')}
               value={draft.period}
               onChange={(value) => setDraft({ ...draft, period: value })}
               options={periods.map((p) => ({ value: p.id, label: p.label }))}
@@ -1265,20 +1262,20 @@ export default function CharityPage() {
           <div className="new-task charity-editor-actions">
             <button type="button" className="btn btn-primary" onClick={submitEditor} disabled={saving}>
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
-              {editing === '__new__' ? 'Add charity' : 'Save target'}
+              {editing === '__new__' ? t('Add charity') : t('Save target')}
             </button>
-            <button type="button" className="btn btn-outline" onClick={closeEditor}>Cancel</button>
+            <button type="button" className="btn btn-outline" onClick={closeEditor}>{t('Cancel')}</button>
           </div>
         </div>
       )}
 
       {loading ? (
-        <Loader variant="inline" label="Loading charity" />
+        <Loader variant="inline" label={t('Loading charity')} />
       ) : charities.length === 0 ? (
         <div className="container1 charity-empty">
           <span className="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>
-          <h2>No charity targets yet</h2>
-          <p>Create one above, or work out what you owe with the Zakat calculator. You can choose whether a target resets daily, weekly, monthly or yearly, then keep a running total.</p>
+          <h2>{t('No charity targets yet')}</h2>
+          <p>{t('Create one above, or work out what you owe with the Zakat calculator. You can choose whether a target resets daily, weekly, monthly or yearly, then keep a running total.')}</p>
         </div>
       ) : (
         <div className="charity-list">

@@ -46,6 +46,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import { PostsPage, PostPage, ProfilePage } from './pages/PostsPage';
 import SurahPage from './pages/SurahPage';
 import NotFound from './pages/NotFound';
+import { t } from './i18n';
 
 // AudioProvider sits ABOVE <Routes> deliberately. It owns the single <audio>
 // element for the lifetime of the app, so navigating between pages cannot tear
@@ -325,7 +326,7 @@ function Shell() {
   // navbar never paints a signed-out flash and the page never paints the wrong
   // theme. The boot loader was removed after the first React paint, so this is
   // the same branded loader continuing, not a second one appearing.
-  if (!booted) return <Loader variant="fullPage" label="Loading" />;
+  if (!booted) return <Loader variant="fullPage" label={t('Loading')} />;
 
   // "/" is the public landing page. Signed-in readers have already chosen this
   // app, so they skip the marketing and continue to their configured home; a

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useSession } from '../hooks/useSession.jsx';
+import { t } from '../i18n';
 
 // The phone navigation: a fixed five-slot footer like the native apps this
 // shell replaces the drawer with. Four slots go straight to the busiest
@@ -9,22 +10,22 @@ import { useSession } from '../hooks/useSession.jsx';
 // screen is more than one tap away and nothing depends on a hamburger.
 
 const TABS = [
-  { to: '/challenges', path: '/challenges', icon: 'emoji_events', label: 'Challenges' },
-  { to: '/salah', path: '/salah', icon: 'checklist_rtl', label: 'Salah' },
-  { to: '/quran', path: '/quran', icon: 'auto_stories', label: 'Quran', center: true },
-  { to: '/posts', path: '/posts', icon: 'favorite', label: 'Posts' },
+  { to: '/challenges', path: '/challenges', icon: 'emoji_events', label: t('Challenges') },
+  { to: '/salah', path: '/salah', icon: 'checklist_rtl', label: t('Salah') },
+  { to: '/quran', path: '/quran', icon: 'auto_stories', label: t('Quran'), center: true },
+  { to: '/posts', path: '/posts', icon: 'favorite', label: t('Posts') },
 ];
 
 // Everything that did not earn a footer slot lives in the More sheet - one
 // single-line row of four. Timings is not here because it wears the clock
 // icon in the top bar beside the account.
 const MORE = [
-  { to: '/hadith', path: '/hadith', icon: 'library_books', label: 'Hadith' },
-  { to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: 'Dhikr & Dua' },
-  { to: '/masjids', path: '/masjids', icon: 'mosque', label: 'Masjids' },
-  { to: '/calendar', path: '/calendar', icon: 'calendar_month', label: 'Islamic Calendar' },
-  { to: '/charity', path: '/charity', icon: 'volunteer_activism', label: 'Charity' },
-  { to: '/stats', path: '/stats', icon: 'bar_chart', label: 'Stats' },
+  { to: '/hadith', path: '/hadith', icon: 'library_books', label: t('Hadith') },
+  { to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: t('Dhikr & Dua') },
+  { to: '/masjids', path: '/masjids', icon: 'mosque', label: t('Masjids') },
+  { to: '/calendar', path: '/calendar', icon: 'calendar_month', label: t('Islamic Calendar') },
+  { to: '/charity', path: '/charity', icon: 'volunteer_activism', label: t('Charity') },
+  { to: '/stats', path: '/stats', icon: 'bar_chart', label: t('Stats') },
 ];
 
 // Same rule as the sidebar: exact match, and reading a surah or a hadith
@@ -46,7 +47,7 @@ export default function TabBar() {
   // account granted the flag), so the portal stays invisible to everyone else
   // on a phone as well as the sidebar.
   const more = isAdmin
-    ? [...MORE, { to: '/admin', path: '/admin', icon: 'admin_panel_settings', label: 'Admin' }]
+    ? [...MORE, { to: '/admin', path: '/admin', icon: 'admin_panel_settings', label: t('Admin') }]
     : MORE;
 
   // A route change closes the sheet, the same contract the drawer had.
@@ -89,19 +90,19 @@ export default function TabBar() {
 
   return (
     <>
-      <nav className="tabbar" aria-label="App navigation">
+      <nav className="tabbar" aria-label={t('App navigation')}>
         {TABS.map((tab) => (
           tab.center ? (
             <div className="tabbar-center" key={tab.to}>
               <Link
                 to={tab.to}
                 className={`tabbar-center-btn${isActive(pathname, tab.path) ? ' is-active' : ''}`}
-                aria-label="Quran"
+                aria-label={t('Quran')}
                 aria-current={isActive(pathname, tab.path) ? 'page' : undefined}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">auto_stories</span>
               </Link>
-              <span className={`tabbar-label${isActive(pathname, tab.path) ? ' is-active' : ''}`}>Quran</span>
+              <span className={`tabbar-label${isActive(pathname, tab.path) ? ' is-active' : ''}`}>{t('Quran')}</span>
             </div>
           ) : item(tab)
         ))}
@@ -114,7 +115,7 @@ export default function TabBar() {
           onClick={() => setSheetOpen((open) => !open)}
         >
           <span className="tabbar-icon material-symbols-rounded" aria-hidden="true">more_horiz</span>
-          <span className="tabbar-label">More</span>
+          <span className="tabbar-label">{t('More')}</span>
         </button>
       </nav>
 
@@ -126,10 +127,10 @@ export default function TabBar() {
             className="tabbar-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label="More modules"
+            aria-label={t('More modules')}
           >
             <div className="tabbar-sheet-grip" aria-hidden="true" />
-            <div className="tabbar-sheet-title">More modules</div>
+            <div className="tabbar-sheet-title">{t('More modules')}</div>
             <div className="tabbar-sheet-grid">
               {more.map((tab) => (
                 <Link

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
+import { t } from '../i18n';
 
 // navigator.clipboard needs a secure context. The fallback matters on a plain
 // http:// dev host, where the share button would otherwise do nothing.
@@ -53,7 +54,7 @@ export default function HadithBookPage() {
     setError('');
     hadiths.collection(id)
       .then((data) => { if (!cancelled) setManifest(data); })
-      .catch((err) => { if (!cancelled) setError(err.message || 'Could not load this collection.'); });
+      .catch((err) => { if (!cancelled) setError(err.message || t('Could not load this collection.')); });
     return () => { cancelled = true; };
   }, [id]);
 
@@ -68,7 +69,7 @@ export default function HadithBookPage() {
     setError('');
     hadiths.section(id, sectionId, { page, lang })
       .then((data) => { if (!cancelled) setSection(data); })
-      .catch((err) => { if (!cancelled) setError(err.message || 'Could not load this section.'); });
+      .catch((err) => { if (!cancelled) setError(err.message || t('Could not load this section.')); });
     return () => { cancelled = true; };
   }, [manifest, id, sectionId, page, lang]);
 
@@ -167,8 +168,8 @@ export default function HadithBookPage() {
     return () => { cancelled = true; };
   }, [manifest, sharedNo, id, setParams]);
 
-  if (error && !manifest) return <><div className="page-header"><h1>Hadith</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
-  if (!manifest) return <Loader variant="page" label="Loading collection" />;
+  if (error && !manifest) return <><div className="page-header"><h1>{t('Hadith')}</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
+  if (!manifest) return <Loader variant="page" label={t('Loading collection')} />;
 
   const sections = manifest.sections || [];
   const current = sections.find((s) => String(s.id) === sectionId) || sections[0];
@@ -190,7 +191,7 @@ export default function HadithBookPage() {
     >
       <span className="surah-pager-direction">
         <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-        <span className="surah-pager-label">Previous page</span>
+        <span className="surah-pager-label">{t('Previous page')}</span>
       </span>
       <strong className="surah-pager-name">
         <span className="surah-pager-no">{targetPage ? String(targetPage) : '—'}</span>
@@ -208,7 +209,7 @@ export default function HadithBookPage() {
       aria-disabled={targetPage ? undefined : true}
     >
       <span className="surah-pager-direction">
-        <span className="surah-pager-label">Next page</span>
+        <span className="surah-pager-label">{t('Next page')}</span>
         <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
       </span>
       <strong className="surah-pager-name">
@@ -222,17 +223,17 @@ export default function HadithBookPage() {
     <>
       <Link to="/hadith" className="reader-back">
         <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
-        Hadith
+        {t('Hadith')}
       </Link>
 
       <header className="page-header reader-header">
-        <p className="surah-page-kicker">Hadith collection</p>
+        <p className="surah-page-kicker">{t('Hadith collection')}</p>
         <h1>{manifest.name}</h1>
         <p>{manifest.translator} · {manifest.total} hadiths</p>
       </header>
 
       <form className="hadith-jump" onSubmit={jumpToNumber}>
-        <label htmlFor="hadithJumpNo" className="hadith-jump-label">Go to Hadith №</label>
+        <label htmlFor="hadithJumpNo" className="hadith-jump-label">{t('Go to Hadith №')}</label>
         <div className="hadith-jump-row">
           <input
             id="hadithJumpNo"
@@ -246,15 +247,15 @@ export default function HadithBookPage() {
           />
           <button type="submit" className="btn btn-primary btn-sm">
             <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-            Go
+            {t('Go')}
           </button>
         </div>
         {jumpNotice && <p className="hadith-jump-notice">{jumpNotice}</p>}
       </form>
 
       {languages.length > 1 && (
-        <div className="hadith-langs" role="group" aria-label="Translation language">
-          <span className="hadith-langs-label">Translation</span>
+        <div className="hadith-langs" role="group" aria-label={t('Translation language')}>
+          <span className="hadith-langs-label">{t('Translation')}</span>
           {languages.map((l) => (
             <button
               key={l.code}
@@ -271,8 +272,8 @@ export default function HadithBookPage() {
 
       {sections.length > 1 && (
         <div className="hadith-sections">
-          <span className="hadith-langs-label">Category</span>
-          <div className="hadith-sections-chips" role="tablist" aria-label="Categories">
+          <span className="hadith-langs-label">{t('Category')}</span>
+          <div className="hadith-sections-chips" role="tablist" aria-label={t('Categories')}>
             {sections.map((s) => (
               <button
                 key={s.id}
@@ -291,7 +292,7 @@ export default function HadithBookPage() {
 
       {error && <div className="container1"><p className="post-empty">{error}</p></div>}
 
-      {!error && !section && <Loader variant="page" label="Loading hadiths" />}
+      {!error && !section && <Loader variant="page" label={t('Loading hadiths')} />}
 
       {section && (
         <>
@@ -318,7 +319,7 @@ export default function HadithBookPage() {
                       type="button"
                       className={`fav-btn ayah-share-btn${shared ? ` is-${shared}` : ''}`}
                       aria-label={shareLabel}
-                      title={shared === 'copied' ? 'Copied' : 'Share hadith'}
+                      title={shared === 'copied' ? t('Copied') : t('Share hadith')}
                       onClick={() => shareHadith(h)}
                     >
                       <span className="material-symbols-rounded">
@@ -329,7 +330,7 @@ export default function HadithBookPage() {
                       type="button"
                       className={`fav-btn bookmark-btn${on ? ' is-active' : ''}`}
                       aria-pressed={on}
-                      aria-label={on ? 'Remove bookmark' : 'Bookmark this hadith'}
+                      aria-label={on ? t('Remove bookmark') : t('Bookmark this hadith')}
                       onClick={() => toggleBookmark(id, h.number)}
                     >
                       <span className="material-symbols-rounded">{on ? 'bookmark' : 'bookmark_border'}</span>
@@ -358,11 +359,11 @@ export default function HadithBookPage() {
           })}
 
           {section.hadiths.length === 0 && (
-            <div className="container1"><p className="post-empty">No hadiths in this section.</p></div>
+            <div className="container1"><p className="post-empty">{t('No hadiths in this section.')}</p></div>
           )}
 
           {section.pages > 1 && (
-            <nav className="surah-pager" aria-label="Section pages">
+            <nav className="surah-pager" aria-label={t('Section pages')}>
               {page > 1 ? pagerLink(page - 1) : pagerLink(null)}
               {page < section.pages ? pagerLinkNext(page + 1) : pagerLinkNext(null)}
             </nav>

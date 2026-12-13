@@ -5,53 +5,54 @@ import { api } from '../services/api';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
 import Avatar from './Avatar';
+import { t } from '../i18n';
 
 // Emits the same markup and class names as views/navbar.ejs, so the shared
 // stylesheet applies unchanged. The first React version defined a parallel set
 // of class names, which is why it looked like a different site.
 
 const PRIMARY = [
-  { to: '/quran', path: '/quran', icon: 'auto_stories', label: 'Quran' },
-  { to: '/hadith', path: '/hadith', icon: 'library_books', label: 'Hadith' },
-  { to: '/salah', path: '/salah', icon: 'checklist_rtl', label: 'Salah Tracker' },
-  { to: '/salah-timings', path: '/salah-timings', icon: 'schedule', label: 'Salah Timings' },
-  { to: '/qibla', path: '/qibla', icon: 'explore', label: 'Qibla' },
-  { to: '/masjids', path: '/masjids', icon: 'mosque', label: 'Masjids Nearby' },
-  { to: '/calendar', path: '/calendar', icon: 'calendar_month', label: 'Islamic Calendar' },
-  { to: '/challenges', path: '/challenges', icon: 'emoji_events', label: 'Challenges' },
-  { to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: 'Dhikr & Dua' },
-  { to: '/charity', path: '/charity', icon: 'volunteer_activism', label: 'Charity' },
-  { to: '/stats', path: '/stats', icon: 'bar_chart', label: 'Stats' },
-  { to: '/posts', path: '/posts', icon: 'favorite', label: 'Posts' },
+  { to: '/quran', path: '/quran', icon: 'auto_stories', label: t('Quran') },
+  { to: '/hadith', path: '/hadith', icon: 'library_books', label: t('Hadith') },
+  { to: '/salah', path: '/salah', icon: 'checklist_rtl', label: t('Salah Tracker') },
+  { to: '/salah-timings', path: '/salah-timings', icon: 'schedule', label: t('Salah Timings') },
+  { to: '/qibla', path: '/qibla', icon: 'explore', label: t('Qibla') },
+  { to: '/masjids', path: '/masjids', icon: 'mosque', label: t('Masjids Nearby') },
+  { to: '/calendar', path: '/calendar', icon: 'calendar_month', label: t('Islamic Calendar') },
+  { to: '/challenges', path: '/challenges', icon: 'emoji_events', label: t('Challenges') },
+  { to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: t('Dhikr & Dua') },
+  { to: '/charity', path: '/charity', icon: 'volunteer_activism', label: t('Charity') },
+  { to: '/stats', path: '/stats', icon: 'bar_chart', label: t('Stats') },
+  { to: '/posts', path: '/posts', icon: 'favorite', label: t('Posts') },
 ];
 
 const ACCOUNT = [
-  { to: '/notifications', path: '/notifications', icon: 'notifications', label: 'Notifications' },
-  { to: '/account', path: '/account', icon: 'account_circle', label: 'Account' },
-  { to: '/settings', path: '/settings', icon: 'settings', label: 'Settings' },
+  { to: '/notifications', path: '/notifications', icon: 'notifications', label: t('Notifications') },
+  { to: '/account', path: '/account', icon: 'account_circle', label: t('Account') },
+  { to: '/settings', path: '/settings', icon: 'settings', label: t('Settings') },
 ];
 
 // Maps the current route to the short module name shown in the chrome in place
 // of the old "Pray · Track · Grow" tagline. The sidebar brand keeps its mosque
 // icon on the left; only the text swaps to the active module.
 const MODULE_NAMES = {
-  '/quran': 'Quran',
-  '/surah': 'Quran',
-  '/hadith': 'Hadith',
-  '/salah': 'Salah',
-  '/salah-timings': 'Salah Timings',
-  '/qibla': 'Qibla',
-  '/masjids': 'Masjids',
-  '/calendar': 'Calendar',
-  '/challenges': 'Challenges',
-  '/dhikr': 'Dhikr & Dua',
-  '/charity': 'Charity',
-  '/stats': 'Stats',
-  '/posts': 'Posts',
-  '/notifications': 'Notifications',
-  '/account': 'Account',
-  '/settings': 'Settings',
-  '/admin': 'Admin',
+  '/quran': t('Quran'),
+  '/surah': t('Quran'),
+  '/hadith': t('Hadith'),
+  '/salah': t('Salah'),
+  '/salah-timings': t('Salah Timings'),
+  '/qibla': t('Qibla'),
+  '/masjids': t('Masjids'),
+  '/calendar': t('Calendar'),
+  '/challenges': t('Challenges'),
+  '/dhikr': t('Dhikr & Dua'),
+  '/charity': t('Charity'),
+  '/stats': t('Stats'),
+  '/posts': t('Posts'),
+  '/notifications': t('Notifications'),
+  '/account': t('Account'),
+  '/settings': t('Settings'),
+  '/admin': t('Admin'),
 };
 
 function moduleName(pathname) {
@@ -117,6 +118,8 @@ export default function Navbar({ session }) {
   const inSettingsSection = pathname.startsWith('/settings/');
   const showModule = isMobile && (!showBrand || inSettingsSection);
   const displayTitle = showModule ? currentModule : 'Hasanath';
+  // The app's name and its tagline are the brand: they stay in English in
+  // every language.
   const displaySubtitle = showModule ? '' : 'Pray · Track · Grow';
 
   const handle = session.username || '';
@@ -174,7 +177,7 @@ export default function Navbar({ session }) {
         <span className="nav-icon material-symbols-rounded" data-icon={item.icon}>{item.icon}</span>
         <span className="nav-label">{item.label}</span>
         {item.to === '/notifications' && unread > 0 && (
-          <span className="nav-badge" aria-label={`${unread} unread`}>{badge}</span>
+          <span className="nav-badge" aria-label={t('{n} unread', { n: unread })}>{badge}</span>
         )}
       </Link>
       <span className="nav-tooltip">
@@ -207,16 +210,16 @@ export default function Navbar({ session }) {
         <div className="header-actions">
           {session.isLoggedIn ? (
             <>
-              <Link to="/qibla" className="header-action-btn" aria-label="Qibla direction">
+              <Link to="/qibla" className="header-action-btn" aria-label={t('Qibla direction')}>
                 <span className="material-symbols-rounded" aria-hidden="true">explore</span>
               </Link>
-              <Link to="/salah-timings" className="header-action-btn" aria-label="Salah timings">
+              <Link to="/salah-timings" className="header-action-btn" aria-label={t('Salah timings')}>
                 <span className="material-symbols-rounded" aria-hidden="true">schedule</span>
               </Link>
               <Link
                 to="/notifications"
                 className="header-action-btn"
-                aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+                aria-label={unread > 0 ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">notifications</span>
                 {unread > 0 && <span className="header-action-badge" aria-hidden="true">{badge}</span>}
@@ -226,7 +229,7 @@ export default function Navbar({ session }) {
               <button
                 type="button"
                 className="header-account-btn"
-                aria-label={`Account menu for ${name || 'your account'}`}
+                aria-label={name ? t('Account menu for {name}', { name }) : t('Account menu for your account')}
                 aria-expanded={accountOpen}
                 aria-haspopup="dialog"
                 onClick={() => setAccountOpen((open) => !open)}
@@ -235,8 +238,8 @@ export default function Navbar({ session }) {
               </button>
 
               {accountOpen && createPortal(
-                <div className="header-account-menu" ref={accountMenuRef} role="dialog" aria-label="Account menu">
-                  <Link to={profilePath} className="header-account-head" aria-label="Open your profile">
+                <div className="header-account-menu" ref={accountMenuRef} role="dialog" aria-label={t('Account menu')}>
+                  <Link to={profilePath} className="header-account-head" aria-label={t('Open your profile')}>
                     <Avatar className="nav-avatar" src={session.avatarUrl} name={name || '?'} />
                     <span className="header-account-identity">
                       <span className="header-account-title">{name}</span>
@@ -247,23 +250,23 @@ export default function Navbar({ session }) {
                   </Link>
                   <Link to="/account" className="header-account-item">
                     <span className="material-symbols-rounded" aria-hidden="true">account_circle</span>
-                    Account
+                    {t('Account')}
                   </Link>
                   <Link to="/settings" className="header-account-item">
                     <span className="material-symbols-rounded" aria-hidden="true">settings</span>
-                    Settings
+                    {t('Settings')}
                   </Link>
                   {session.isAdmin && (
                     // Phone users reach the portal from the footer's More
                     // sheet, so the top menu does not repeat that entry.
                     <Link to="/admin" className="header-account-item header-account-admin">
                       <span className="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>
-                      Admin
+                      {t('Admin')}
                     </Link>
                   )}
                   <button type="button" className="header-account-item" onClick={signOut}>
                     <span className="material-symbols-rounded" aria-hidden="true">logout</span>
-                    Sign out
+                    {t('Sign out')}
                   </button>
                 </div>,
                 document.body,
@@ -274,19 +277,19 @@ export default function Navbar({ session }) {
             <div className="header-guest">
               {/* Guests get the same two shortcuts as signed-in readers:
                   timings and qibla work without an account. */}
-              <Link to="/qibla" className="header-action-btn" aria-label="Qibla direction">
+              <Link to="/qibla" className="header-action-btn" aria-label={t('Qibla direction')}>
                 <span className="material-symbols-rounded" aria-hidden="true">explore</span>
               </Link>
-              <Link to="/salah-timings" className="header-action-btn" aria-label="Salah timings">
+              <Link to="/salah-timings" className="header-action-btn" aria-label={t('Salah timings')}>
                 <span className="material-symbols-rounded" aria-hidden="true">schedule</span>
               </Link>
               {/* Guests have no account menu, so Settings needs its own way in. */}
-              <Link to="/settings" className="header-action-btn" aria-label="Settings">
+              <Link to="/settings" className="header-action-btn" aria-label={t('Settings')}>
                 <span className="material-symbols-rounded" aria-hidden="true">settings</span>
               </Link>
               <a href="/login" className="header-guest-btn is-primary">
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                Sign in
+                {t('Sign in')}
               </a>
             </div>
           )}
@@ -294,25 +297,25 @@ export default function Navbar({ session }) {
       </header>
 
       <nav className="sidebar-nav">
-        <div className="nav-section-label">Main</div>
+        <div className="nav-section-label">{t('Main')}</div>
         <ul className="nav-list primary-nav">
           {PRIMARY.map(link)}
         </ul>
 
-        <div className="nav-section-label">Account</div>
+        <div className="nav-section-label">{t('Account')}</div>
         <ul className="nav-list secondary-nav">
           {(session.isAdmin
-            ? [...ACCOUNT, { to: '/admin', path: '/admin', icon: 'admin_panel_settings', label: 'Admin' }]
+            ? [...ACCOUNT, { to: '/admin', path: '/admin', icon: 'admin_panel_settings', label: t('Admin') }]
             : ACCOUNT).map(link)}
 
           {session.isLoggedIn ? (
             <>
               <li className="nav-item nav-user-chip">
-                <Link to={profilePath} className="nav-user" title={handle ? `@${handle}` : 'Open your profile'}>
+                <Link to={profilePath} className="nav-user" title={handle ? `@${handle}` : t('Open your profile')}>
                   <Avatar className="nav-avatar" src={session.avatarUrl} name={name || '?'} />
                   <span className="nav-label nav-user-name">{name}</span>
                 </Link>
-                <span className="nav-tooltip">{handle ? `@${handle}` : 'My profile'}</span>
+                <span className="nav-tooltip">{handle ? `@${handle}` : t('My profile')}</span>
               </li>
               {/* Posts to /api/auth/logout, not /logout. The frontend only
                   forwards /api/* to the backend, so a plain form action would
@@ -321,9 +324,9 @@ export default function Navbar({ session }) {
               <li className="nav-item">
                 <button type="button" className="nav-link nav-logout" onClick={signOut}>
                   <span className="nav-icon material-symbols-rounded">logout</span>
-                  <span className="nav-label">Sign out</span>
+                  <span className="nav-label">{t('Sign out')}</span>
                 </button>
-                <span className="nav-tooltip">Sign out</span>
+                <span className="nav-tooltip">{t('Sign out')}</span>
               </li>
             </>
           ) : (
@@ -331,16 +334,16 @@ export default function Navbar({ session }) {
               <li className="nav-item">
                 <a href="/login" className="nav-link" data-path="/login">
                   <span className="nav-icon material-symbols-rounded">login</span>
-                  <span className="nav-label">Sign in</span>
+                  <span className="nav-label">{t('Sign in')}</span>
                 </a>
-                <span className="nav-tooltip">Sign in</span>
+                <span className="nav-tooltip">{t('Sign in')}</span>
               </li>
               <li className="nav-item">
                 <a href="/register" className="nav-link" data-path="/register">
                   <span className="nav-icon material-symbols-rounded">person_add</span>
-                  <span className="nav-label">Create account</span>
+                  <span className="nav-label">{t('Create account')}</span>
                 </a>
-                <span className="nav-tooltip">Create account</span>
+                <span className="nav-tooltip">{t('Create account')}</span>
               </li>
             </>
           )}
@@ -350,7 +353,7 @@ export default function Navbar({ session }) {
       <button
         type="button"
         className="sidebar-toggler"
-        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
         aria-expanded={!sidebarCollapsed}
         onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
       >

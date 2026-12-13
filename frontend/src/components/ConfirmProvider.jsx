@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { t } from '../i18n';
 
 // In-app replacement for window.confirm. A browser alert is a poor fit for the
 // installed app: on Android it draws a bare system dialog outside the app's
@@ -15,9 +16,9 @@ export function ConfirmProvider({ children }) {
     return new Promise((resolve) => {
       resolver.current = resolve;
       setDialog({
-        title: (options && options.title) || 'Are you sure?',
+        title: (options && options.title) || t('Are you sure?'),
         message: (options && options.message) || '',
-        confirmLabel: (options && options.confirmLabel) || 'Confirm',
+        confirmLabel: (options && options.confirmLabel) || t('Confirm'),
         danger: !!(options && options.danger)
       });
     });
@@ -49,7 +50,7 @@ export function ConfirmProvider({ children }) {
             {dialog.message && <p className="confirm-message">{dialog.message}</p>}
             <div className="confirm-actions">
               <button type="button" className="btn btn-outline" onClick={() => settle(false)}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="button"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
+import { t } from '../i18n';
 
 // The Kaaba's coordinates - every Qibla bearing is the initial great-circle
 // bearing from the reader's spot to this point.
@@ -148,19 +149,19 @@ export default function QiblaPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Qibla Direction</h1>
+        <h1>{t('Qibla Direction')}</h1>
       </div>
       {state.status === 'locating' && (
         <div className="qibla-card">
-          <Loader variant="inline" label="Finding your location" />
+          <Loader variant="inline" label={t('Finding your location')} />
         </div>
       )}
       {state.status === 'needs-location' && (
         <div className="qibla-card">
-          <p className="post-empty">Choose a location to see the Qibla direction from where you are.</p>
+          <p className="post-empty">{t('Choose a location to see the Qibla direction from where you are.')}</p>
           <Link to="/salah-timings" className="btn">
             <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
-            Choose location
+            {t('Choose location')}
           </Link>
         </div>
       )}
@@ -208,20 +209,20 @@ export default function QiblaPage() {
             {/* Travelled since? One tap takes a new position. */}
             <button type="button" className="qibla-relocate" disabled={Boolean(state.locating)} onClick={() => locate(true)}>
               <span className="material-symbols-rounded" aria-hidden="true">my_location</span>
-              {state.locating ? 'Finding you…' : state.source === 'gps' ? 'Update my location' : 'Use my current location'}
+              {state.locating ? t('Finding you…') : state.source === 'gps' ? t('Update my location') : t('Use my current location')}
             </button>
           </div>
           {!live && onPhone && (
             <button type="button" className="btn qibla-compass-btn" onClick={enableCompass}>
               <span className="material-symbols-rounded" aria-hidden="true">explore</span>
-              Enable live compass
+              {t('Enable live compass')}
             </button>
           )}
           {live && (
             <p className={`qibla-note${aligned ? ' is-aligned' : ''}`}>
               {aligned
-                ? 'Facing the Kaaba mark - this edge is the Qibla.'
-                : 'Hold the phone flat and turn slowly until the mark glows.'}
+                ? t('Facing the Kaaba mark - this edge is the Qibla.')
+                : t('Hold the phone flat and turn slowly until the mark glows.')}
             </p>
           )}
           {note && <p className="qibla-note">{note}</p>}
