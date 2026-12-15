@@ -18,6 +18,8 @@ import * as offlineQuran from './offline/quran';
 import * as offlineHadith from './offline/hadith';
 import { storedTranslationIds, storedHadith } from './offline/downloads';
 import * as device from './device';
+import * as answers from './offline/answers';
+import { keepAgain } from './offline/ahead';
 import { t } from '../i18n';
 
 const BASE = '/api';
@@ -44,7 +46,7 @@ function failure(status, payload) {
   return new ApiError(message, status, payload);
 }
 
-async function request(path, { method = 'GET', body, formData, signal, retried = false, direct = false } = {}) {
+async function request(path, { method = 'GET', body, formData, signal, direct = false } = {}) {
   // In the Android app, with "Keep my data on this phone" on, the private
   // modules are answered from the phone and never reach the network. `direct`
   // is how the phone's own sync asks for the server.
@@ -61,6 +63,98 @@ async function request(path, { method = 'GET', body, formData, signal, retried =
     }
   }
 
+  // What the app reads is kept on this device as it arrives, and stands in
+  // when the server cannot be reached (services/offline/answers.js). Never for
+  // the phone's own sync, which must see the server or fail.
+  const kept = method === 'GET' && !direct && !formData && answers.keeps(path);
+  let payload;
+  let fromCopy = false;
+  if (kept) {
+    ({ payload, fromCopy } = await orKeptAnswer(path, signal, () => fromServer(path, { method, body, formData, signal })));
+  } else {
+    payload = await fromServer(path, { method, body, formData, signal });
+  }
+
+  // Any answer from the server means it can be reached again.
+  if (!direct && !fromCopy) answers.serverAnswered(kept ? path : null);
+
+  // Settings come from the server, except the salah customisation when the
+  // phone keeps the salah log: the prayers and values belong with the log.
+  if (!direct && method === 'GET' && path === '/settings' && payload && payload.salah && device.isOn()) {
+    try {
+      payload.salah = await device.salahCustomisation(payload.salah);
+    } catch (err) { /* the server's answer stands */ }
+  }
+
+  // In the Android app, prayer reminders are scheduled on the phone from the
+  // user's Salah Timings settings. A settings save or a sign-in/out can change
+  // the location, method or account, so let the app re-schedule them.
+  if (method !== 'GET' && (path.startsWith('/settings') || path.startsWith('/auth/'))) {
+    try {
+      const native = typeof window !== 'undefined' && window.HasanathAndroid;
+      if (native && typeof native.refreshPrayerReminders === 'function') native.refreshPrayerReminders();
+    } catch (err) { /* not in the app, or an older app version */ }
+  }
+
+  // A settings save can move the place, the method or the Hijri date: the days
+  // kept under the old ones would be wrong.
+  if (!direct && method !== 'GET' && path.startsWith('/settings')) {
+    answers.forget(['/salah-timings', '/calendar']).then(keepAgain);
+  }
+
+  return payload;
+}
+
+// A failure that says nothing about the request itself: no connection, or the
+// hosting platform between us and the server not answering.
+function unreachable(err, signal) {
+  if (signal && signal.aborted) return false;
+  if (err instanceof ApiError) return [502, 503, 504].includes(err.status);
+  return err instanceof TypeError;
+}
+
+// The server's answer; or, when it cannot be reached or stays silent, the
+// answer kept from last time, if there is one. Otherwise the failure stands.
+async function orKeptAnswer(path, signal, ask) {
+  const asked = ask();
+  const SILENT = {};
+  let timer;
+  const silence = new Promise((resolve) => { timer = setTimeout(() => resolve(SILENT), answers.SILENCE_MS); });
+  const showCopy = (copy) => {
+    answers.copyShown(path, copy.at);
+    return { payload: copy.payload, fromCopy: true };
+  };
+
+  try {
+    const first = await Promise.race([asked, silence]);
+    if (first !== SILENT) {
+      answers.keep(path, first);
+      return { payload: first, fromCopy: false };
+    }
+    // Silent for several seconds. With something kept, show that; the answer
+    // is still worth having when it does arrive, for next time.
+    const copy = await answers.find(path);
+    if (copy) {
+      asked.then((late) => {
+        answers.keep(path, late);
+        answers.serverAnswered(null);
+      }).catch(() => {});
+      return showCopy(copy);
+    }
+    const late = await asked;
+    answers.keep(path, late);
+    return { payload: late, fromCopy: false };
+  } catch (err) {
+    if (!unreachable(err, signal)) throw err;
+    const copy = await answers.find(path);
+    if (!copy) throw err;
+    return showCopy(copy);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fromServer(path, { method = 'GET', body, formData, signal, retried = false } = {}) {
   const response = await fetch(BASE + path, {
     method,
     // Explicit even though same-origin: it documents the requirement and keeps
@@ -99,28 +193,10 @@ async function request(path, { method = 'GET', body, formData, signal, retried =
     // slightly slower page. Writes are never retried: they may have landed.
     if (!retried && method === 'GET' && [502, 503, 504].includes(response.status)) {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      return request(path, { method, body, formData, signal, retried: true, direct });
+      return fromServer(path, { method, body, formData, signal, retried: true });
     }
 
     throw failure(response.status, payload);
-  }
-
-  // Settings come from the server, except the salah customisation when the
-  // phone keeps the salah log: the prayers and values belong with the log.
-  if (!direct && method === 'GET' && path === '/settings' && payload && payload.salah && device.isOn()) {
-    try {
-      payload.salah = await device.salahCustomisation(payload.salah);
-    } catch (err) { /* the server's answer stands */ }
-  }
-
-  // In the Android app, prayer reminders are scheduled on the phone from the
-  // user's Salah Timings settings. A settings save or a sign-in/out can change
-  // the location, method or account, so let the app re-schedule them.
-  if (method !== 'GET' && (path.startsWith('/settings') || path.startsWith('/auth/'))) {
-    try {
-      const native = typeof window !== 'undefined' && window.HasanathAndroid;
-      if (native && typeof native.refreshPrayerReminders === 'function') native.refreshPrayerReminders();
-    } catch (err) { /* not in the app, or an older app version */ }
   }
 
   return payload;

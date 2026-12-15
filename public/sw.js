@@ -6,7 +6,10 @@
   connection. It deliberately does NOT cache anything personal:
 
   - /api/* is never touched. Salah logs, sessions and posts always come from the
-    network, so a reader never sees someone else's (or a stale) record.
+    network, so a reader never sees someone else's (or a stale) record. (The
+    page keeps its own copy of what it last read, filed under the signed-in
+    account, for when there is no network: frontend/src/services/offline/
+    answers.js. That is not this file's business and must not become it.)
   - Pages are network-first. A fresh deploy is picked up on the next load; the
     cached shell is only a fallback when the network is unreachable.
   - Vite's hashed /assets/* files never change, so they are cache-first.

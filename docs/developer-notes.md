@@ -395,6 +395,50 @@ without a native reader's review, so treat wording fixes as expected.
   calculation methods, places), and content in its own language (a Qur'an
   translation, duas, posts).
 
+### Without a connection
+
+Four things together let the app open and be read with no network. Each one
+covers a different part, and a screen needs all the parts it uses.
+
+| What | Kept by | Covers |
+|---|---|---|
+| The app itself (page, script, styles, fonts, language files) | The service worker, `public/sw.js` | The app starting at all |
+| Who is signed in, theme, accent, fonts, menus | A copy of the start-up answer in `localStorage` (`App.jsx`) | The app starting as the same reader, looking the same |
+| The Qur'an, hadith and recitations | Settings > Downloads (`frontend/src/services/offline/`); the Android app carries the Qur'an | Reading and listening |
+| Everything else a screen reads | The last answer the server gave, `frontend/src/services/offline/answers.js` | Salah Timings, the Islamic calendar, Settings, the ayah of the day, "Continue Reading", and any other screen that has been opened |
+
+The last row works like this. Every answer to a read (a `GET`) is kept on the
+device as it arrives. When the server cannot be reached, or says nothing for
+eight seconds, the kept answer is shown instead, and a line above the page says
+so and when it was saved (`OfflineNotice.jsx`). When the connection returns the
+line offers a refresh.
+
+- **Whose it is.** The answers are filed under the signed-in account and
+  thrown away when a different account signs in or the reader signs out.
+- **What is never kept.** Who is signed in, admin screens, the phone's sync,
+  searches, the random ayah and polled counts (`NEVER` in `answers.js`).
+- **Prayer times stay right through the day.** The server says which prayer is
+  on "now" as of the moment it answered. A kept answer has that worked out
+  again from its times and the device's clock (`reclock()`), the same way
+  `api/services/prayerTimes.js` does it. If the server's rule changes, change
+  both.
+- **The week ahead.** In the Android app and the installed web app, once a
+  day, the Qur'an page, the calendar, the settings and the prayer times for
+  today and the next seven days are read quietly so they are there later
+  (`offline/ahead.js`). After the first run that is one or two requests a day.
+  A browser tab asks for nothing extra.
+- **A settings save** drops the kept prayer times and calendar, because the
+  place, the method or the Hijri adjustment may have changed, and keeps the
+  week again.
+- **Changes still need the server.** Marking a prayer or adding a charity
+  without a connection fails with a message, as before, unless "Keep my data
+  on this phone" is on, in which case the phone answers.
+- **A screen never opened** has nothing kept, apart from the four the week
+  ahead covers.
+
+When adding an icon, remember the icon font is a reduced set: a name missing
+from `scripts/icon-names.txt` is painted as a word.
+
 ### Data kept on the phone (Settings > Storage and sync)
 
 From app 1.10 a signed-in reader can keep the **private modules** on the

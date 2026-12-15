@@ -1411,6 +1411,12 @@ window.HASANATH_I18N = {
     "This account signs in with Google, so it has no password yet. Confirm it is you, then choose one. At least 8 characters.": "இந்தக் கணக்கு Google மூலம் உள்நுழைகிறது, அதனால் இதற்கு இன்னும் கடவுச்சொல் இல்லை. இது நீங்கள்தான் என்பதை உறுதிப்படுத்தி, பிறகு ஒன்றைத் தேர்ந்தெடுங்கள். குறைந்தது 8 எழுத்துகள்.",
     "Confirm it is you, then choose a new password. At least 8 characters.": "இது நீங்கள்தான் என்பதை உறுதிப்படுத்தி, பிறகு புதிய கடவுச்சொல்லைத் தேர்ந்தெடுங்கள். குறைந்தது 8 எழுத்துகள்.",
     "Set password": "கடவுச்சொல்லை அமை",
-    "Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.": "அனைத்தும் நீங்கும் - தொழுகை வரலாறு, சவால்கள், தர்மம், பதிவுகள். தொடர, இது நீங்கள்தான் என்பதை உறுதிப்படுத்துங்கள்."
+    "Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.": "அனைத்தும் நீங்கும் - தொழுகை வரலாறு, சவால்கள், தர்மம், பதிவுகள். தொடர, இது நீங்கள்தான் என்பதை உறுதிப்படுத்துங்கள்.",
+
+    // A saved screen shown without a connection
+    "The connection is back.": "இணைப்பு மீண்டும் வந்துவிட்டது.",
+    "Refresh": "புதுப்பி",
+    "No connection. Showing what this device saved today at {time}.": "இணைப்பு இல்லை. இந்தச் சாதனம் இன்று {time} மணிக்குச் சேமித்ததைக் காட்டுகிறது.",
+    "No connection. Showing what this device saved on {date} at {time}.": "இணைப்பு இல்லை. இந்தச் சாதனம் {date} அன்று {time} மணிக்குச் சேமித்ததைக் காட்டுகிறது."
   }
 };

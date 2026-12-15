@@ -8383,6 +8383,58 @@ body {
   margin-top: 1.25rem;
 }
 
+/* The line above a page that is showing what this device kept from last
+   time, not the server's answer (components/OfflineNotice.jsx). In the flow of
+   the page, so it never sits on top of the header or a sticky announcement. */
+.offline-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 980px;
+  margin: 0 auto 1rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.offline-notice .material-symbols-rounded {
+  flex: 0 0 auto;
+  font-size: 1.15rem;
+}
+
+.offline-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.offline-notice-back {
+  color: var(--color-text);
+}
+
+.offline-notice-back .material-symbols-rounded {
+  color: var(--color-primary);
+}
+
+.offline-notice-action {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .offline-notice-action {
+  color: var(--color-primary-light);
+}
+
 /* "Prove it is you" inside a confirm dialog: the password, or a code mailed to
    the account (components/OwnerProof.jsx). */
 .owner-proof {

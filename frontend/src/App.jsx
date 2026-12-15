@@ -20,6 +20,9 @@ import { ToastProvider } from './components/ToastProvider';
 import useShareHandler from './hooks/useShareHandler';
 import { api, banners as bannersApi } from './services/api';
 import * as deviceData from './services/device';
+import * as keptAnswers from './services/offline/answers';
+import { keepForLater } from './services/offline/ahead';
+import OfflineNotice from './components/OfflineNotice';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
 import { applyGlass } from './services/glass';
@@ -111,6 +114,9 @@ function Shell() {
       // they do, and the phone must already know whether it is the one
       // keeping that data (services/device).
       deviceData.setAccount(data.session);
+      // The answers kept for offline belong to one account; a different one
+      // (or signing out) throws them away before any page asks for them.
+      keptAnswers.setOwner(data.session);
       setMeta(data);
       // Kept in step with sign-in and sign-out, so an offline start never
       // shows someone who has signed out.
@@ -127,6 +133,7 @@ function Shell() {
       .then((data) => {
         if (cancelled) return;
         deviceData.setAccount(data.session);
+        keptAnswers.setOwner(data.session);
         setMeta(data);
         setBooted(true);
         try { localStorage.setItem(META_COPY_KEY, JSON.stringify(data)); } catch { /* full or private */ }
@@ -137,14 +144,18 @@ function Shell() {
         // the downloaded Qur'an and hadith open in the app they know; with no
         // copy, the guest defaults are what a signed-out visitor gets anyway.
         if (cancelled) return;
+        let session = null;
         try {
           const copy = JSON.parse(localStorage.getItem(META_COPY_KEY) || 'null');
           if (copy && typeof copy === 'object') {
             // Offline, the data kept on this phone still opens.
             deviceData.setAccount(copy.session);
+            session = copy.session;
             setMeta({ ...copy, offline: true });
           }
         } catch { /* no usable copy */ }
+        // The same account as last time: its kept answers open the screens.
+        keptAnswers.setOwner(session);
         setBooted(true);
       });
     return () => { cancelled = true; };
@@ -171,6 +182,21 @@ function Shell() {
   useEffect(() => {
     if (inAndroidApp()) importBundledQuran();
   }, []);
+
+  // In the Android app and the installed web app, once a day and only with a
+  // connection: keep what will be wanted later without one, even if those
+  // screens are not opened today (services/offline/ahead.js). A browser tab
+  // keeps what it shows and asks for nothing extra.
+  const online = Boolean(meta) && !meta.offline;
+  const who = meta && meta.session && meta.session.isLoggedIn ? String(meta.session.id || meta.session.username || '') : '';
+  useEffect(() => {
+    if (!booted || !online) return undefined;
+    const installed = inAndroidApp()
+      || (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches);
+    if (!installed) return undefined;
+    const timer = window.setTimeout(() => { keepForLater(api.get, who); }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [booted, online, who]);
 
   const quranEditions = meta && !meta.offline ? meta.quranEditions : null;
   const editionsKey = Array.isArray(quranEditions) ? quranEditions.join('|') : '';
@@ -355,6 +381,7 @@ function Shell() {
         <Navbar session={resolved} />
         <AnnouncementBanner />
         <div className="main-content">
+        <OfflineNotice />
         <Routes>
           <Route path="/quran" element={<QuranPage />} />
           <Route path="/hadith" element={<HadithPage />} />

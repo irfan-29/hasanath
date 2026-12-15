@@ -1409,6 +1409,12 @@ window.HASANATH_I18N = {
     "This account signs in with Google, so it has no password yet. Confirm it is you, then choose one. At least 8 characters.": "یہ اکاؤنٹ Google سے سائن ان ہوتا ہے، اس لیے ابھی اس کا کوئی پاس ورڈ نہیں۔ تصدیق کریں کہ یہ آپ ہی ہیں، پھر ایک پاس ورڈ منتخب کریں۔ کم از کم 8 حروف۔",
     "Confirm it is you, then choose a new password. At least 8 characters.": "تصدیق کریں کہ یہ آپ ہی ہیں، پھر نیا پاس ورڈ منتخب کریں۔ کم از کم 8 حروف۔",
     "Set password": "پاس ورڈ مقرر کریں",
-    "Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.": "سب کچھ ختم ہو جائے گا - نمازوں کا ریکارڈ، چیلنجز، صدقہ، پوسٹس۔ جاری رکھنے کے لیے تصدیق کریں کہ یہ آپ ہی ہیں۔"
+    "Everything goes - salah history, challenges, charity, posts. Confirm it is you to continue.": "سب کچھ ختم ہو جائے گا - نمازوں کا ریکارڈ، چیلنجز، صدقہ، پوسٹس۔ جاری رکھنے کے لیے تصدیق کریں کہ یہ آپ ہی ہیں۔",
+
+    // A saved screen shown without a connection
+    "The connection is back.": "کنکشن بحال ہو گیا ہے۔",
+    "Refresh": "تازہ کریں",
+    "No connection. Showing what this device saved today at {time}.": "کنکشن نہیں ہے۔ وہ دکھایا جا رہا ہے جو اس ڈیوائس نے آج {time} پر محفوظ کیا تھا۔",
+    "No connection. Showing what this device saved on {date} at {time}.": "کنکشن نہیں ہے۔ وہ دکھایا جا رہا ہے جو اس ڈیوائس نے {date} کو {time} پر محفوظ کیا تھا۔"
   }
 };

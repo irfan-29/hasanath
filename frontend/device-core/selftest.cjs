@@ -16,21 +16,27 @@ const { pathToFileURL } = require("url");
         if (!ok) failed += 1;
         console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + JSON.stringify(detail).slice(0, 400)));
     };
-    const call = (method, p, body) => engine.handle({ method, path: p, body }, user, "2026-12-12");
+    // Real dates, not fixed ones: the engine refuses days after today, so a
+    // date written into this file would start failing the morning after.
+    const dayKey = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const now = new Date();
+    const TODAY = dayKey(now);
+    const TOMORROW = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    const call = (method, p, body) => engine.handle({ method, path: p, body }, user, TODAY);
 
-    let r = await call("POST", "/api/salah", { date: "2026-12-12", name: "Fajr", value: "In Jamath" });
+    let r = await call("POST", "/api/salah", { date: TODAY, name: "Fajr", value: "In Jamath" });
     check("salah: a prayer is logged", r.status === 200 && r.body.values[0] === "In Jamath", r);
-    r = await call("POST", "/api/salah", { date: "2026-12-13", name: "Fajr", value: "In Jamath" });
+    r = await call("POST", "/api/salah", { date: TOMORROW, name: "Fajr", value: "In Jamath" });
     check("salah: tomorrow is refused", r.status === 400 && r.body.error === "future-date", r);
     r = await call("POST", "/api/salah/prayers", { action: "add", name: "Tahajjud" });
     check("salah: a custom prayer is added", r.status === 200 && r.body.prayers.length === 6, r);
-    r = await call("GET", "/api/salah?date=2026-12-12");
+    r = await call("GET", "/api/salah?date=" + TODAY);
     check("salah: the day reads back", r.status === 200 && r.body.prayers.length === 6 && r.body.values[0] === "In Jamath", r);
 
     r = await call("POST", "/api/challenges", { challenge: "Read one page" });
     check("challenge: created", r.status === 201 && r.body.challenges.length === 1, r);
     const challengeId = r.body.challenges[0]._id;
-    r = await call("POST", "/api/challenges/" + challengeId + "/checkin", { date: "2026-12-12" });
+    r = await call("POST", "/api/challenges/" + challengeId + "/checkin", { date: TODAY });
     check("challenge: checked in", r.status === 200 && r.body.checkedIn === true && r.body.challenge.currentStreak === 1, r);
     r = await call("GET", "/api/challenges");
     check("challenge: listed with its id as text", r.status === 200 && typeof r.body.challenges[0]._id === "string", r);
@@ -38,7 +44,7 @@ const { pathToFileURL } = require("url");
     r = await call("POST", "/api/charity", { name: "Masjid fund", targetAmount: 1000, period: "monthly" });
     check("charity: created", r.status === 201 && r.body.charity.name === "Masjid fund", r);
     const charityId = r.body.charity.id;
-    r = await call("POST", "/api/charity/" + charityId + "/donate", { amount: 250, date: "2026-12-12", note: "Friday" });
+    r = await call("POST", "/api/charity/" + charityId + "/donate", { amount: 250, date: TODAY, note: "Friday" });
     check("charity: donation recorded", r.status === 200 && r.body.charity.donations.length === 1, r);
     r = await call("GET", "/api/charity");
     check("charity: list carries the limit", r.status === 200 && r.body.maxCharities === 3 && r.body.canAdd === true, r);
@@ -48,12 +54,12 @@ const { pathToFileURL } = require("url");
     r = await call("GET", "/api/duas/bookmarks");
     check("dua: bookmark listed", r.status === 200 && r.body.ids.length === 1 && Number(r.body.ids[0]) === 12, r);
 
-    r = await call("GET", "/api/stats?days=7&today=2026-12-12");
+    r = await call("GET", "/api/stats?days=7&today=" + TODAY);
     check("stats: built from the phone's copy", r.status === 200 && r.body.salah && r.body.challenges && r.body.charity, Object.keys(r.body || {}));
 
     // As after the app is closed and opened again.
     user = engine.open(stored, (next) => { stored = next; saves += 1; });
-    r = await call("GET", "/api/salah?date=2026-12-12");
+    r = await call("GET", "/api/salah?date=" + TODAY);
     check("reopened from what was stored", r.body.values[0] === "In Jamath" && user.challenges.length === 1 && user.charities[0].donations.length === 1, r);
 
     const copy = engine.snapshot.read(user);
@@ -64,7 +70,7 @@ const { pathToFileURL } = require("url");
         JSON.stringify(engine.snapshot.read(other)) === JSON.stringify(copy), { a: engine.snapshot.read(other), b: copy });
 
     check("routes: knows which requests are its own",
-        engine.handles("GET", "/api/salah?date=2026-12-12") && engine.handles("DELETE", "/api/charity/abc")
+        engine.handles("GET", "/api/salah?date=" + TODAY) && engine.handles("DELETE", "/api/charity/abc")
         && !engine.handles("GET", "/api/settings") && !engine.handles("GET", "/api/friend-challenges"), null);
 
     console.log(failed ? failed + " FAILED" : "all passed (" + saves + " saves, " + JSON.stringify(stored).length + " bytes stored)");
