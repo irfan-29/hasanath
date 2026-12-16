@@ -119,6 +119,19 @@ The choices live on the phone (`Notifier.settings`): `before`, `at`, `after`,
 are read. `PrayerReminders.upcoming` turns the choices into alarms, up to
 `MAX_ALARMS` ahead.
 
+## Notifications from the app's list
+
+`NotificationPoller` reads `/api/notifications` as the signed-in reader and
+posts what is new and unread: friend requests, challenge invitations and
+replies, new posts (on the "Friends & challenges" switch) and announcements.
+Android runs it about every 15 minutes, each prayer alarm asks for one more
+run, and from 1.2.0 (versionCode 12) every opening of the app runs one too (`checkOnOpen`, at
+most once a minute), so what a sleeping phone held back is shown when the app
+is opened. A check made while the app is on screen posts like any other; up
+to 1.10 it dropped what it found. Which posts a reader is told about
+(everyone, friends only, off) is an account choice the server applies when a
+post is published, so the app has nothing to decide there.
+
 ## App Links
 
 Only hosts that serve `/.well-known/assetlinks.json` themselves are declared

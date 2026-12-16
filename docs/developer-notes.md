@@ -298,7 +298,7 @@ Full steps are in `docs/android-releases.md`. The essentials:
 - The signing key (`hasanath-release.jks`) and its password are **not** in the
   repo and must never be. It is the Play upload key, so without it no update
   can be published. Keep a backup outside the repo.
-- The current app is **1.10** (versionCode 11); 1.1 was the first Google Play build. It
+- The current app is **1.2.0** (versionCode 12, the release after 1.10); 1.1 was the first Google Play build. It
   has no in-app updater (Play does not allow one). 1.0 phones, installed from
   the website, are offered the website APK once through `public/android/version.json`.
 - Every release must raise the versionCode (3, 4, ...). The versionName can be

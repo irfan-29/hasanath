@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "1.10",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.10.apk",
-  "sha256": "58c65d4b040089f1e9c38685b42c9ba4c31dd07df588cf1aa0a97b21bc770f35",
-  "notes": "Keep your Salah log, challenges and charity on your phone, with optional Cloud sync",
+  "versionCode": 12,
+  "versionName": "1.2.0",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.0.apk",
+  "sha256": "7f77502f3cd630641b27fd76f09e14f80db9d9159fe06e1f00e711df5537a87f",
+  "notes": "Notifications you missed are shown as soon as you open the app",
   "minSupportedVersionCode": 1
 }

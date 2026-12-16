@@ -1108,6 +1108,9 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visible = true;
+        // Anything that arrived while the phone held the background check
+        // back is shown now, instead of waiting for the next one.
+        NotificationPoller.checkOnOpen(this);
         // Back after a long time away: start again from the opening screen.
         // The page left behind is stale by then (old prayer times, an old
         // feed), and reopening it showed its own loaders one after another

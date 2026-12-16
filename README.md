@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.10.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.2.0.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -272,6 +272,15 @@ living spec; update this file when a requirement changes.
   changes from other devices. Both are off until the reader turns them on;
   with the first on and the second off, nothing private leaves the phone.
   See "Data kept on the phone" in `docs/developer-notes.md`.
+- [x] Android 1.2.0 (versionCode 12; it follows 1.10, and is not the 1.2 of
+  versionCode 3): notifications that were missed are shown when the app is
+  opened. The background check (`NotificationPoller`) can be
+  held back for hours by a phone's battery saving, and a check made while the
+  app was on screen used to drop what it found; now each opening of the app
+  runs a check (`checkOnOpen`, at most once a minute) and nothing unread is
+  skipped. New posts arrive through the same list
+  (`api/services/postNotifications.js`), with the choice of everyone, friends
+  only or off in Settings > Notifications.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.
