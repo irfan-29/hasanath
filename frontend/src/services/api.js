@@ -613,17 +613,39 @@ export const banners = {
 
 // ---- Friends, notifications and shared challenges ----
 //
+// A request or an invitation can be answered from more than one page (the
+// notifications, Friends, a profile, the challenge itself). Once the server
+// has taken the answer, the copy of the notifications this device keeps for
+// offline loses that row too, so a saved list never shows a request that has
+// already been answered. Passes the server's answer through unchanged.
+function answered(type, field, id) {
+  return (result) => {
+    answers.patch('/notifications', (kept) => {
+      if (!kept || !Array.isArray(kept.items)) return kept;
+      const items = kept.items.filter(
+        (row) => !(row.type === type && row.data && String(row.data[field]) === String(id)),
+      );
+      const gone = kept.items.filter((row) => !items.includes(row) && !row.read).length;
+      return { ...kept, items, unread: Math.max(0, (Number(kept.unread) || 0) - gone) };
+    });
+    return result;
+  };
+}
+
 export const friends = {
   list: () => api.get('/friends'),
   // People you may know: friends of friends first, then new accounts.
   suggestions: () => api.get('/friends/suggestions'),
   search: (q) => api.get(`/users/search?q=${encodeURIComponent(q)}`),
   request: (username) => api.post('/friends/requests', { username }),
-  accept: (friendshipId) => api.post(`/friends/requests/${friendshipId}/accept`, {}),
-  decline: (friendshipId) => api.post(`/friends/requests/${friendshipId}/decline`, {}),
+  accept: (friendshipId) => api.post(`/friends/requests/${friendshipId}/accept`, {})
+    .then(answered('friend_request', 'friendshipId', friendshipId)),
+  decline: (friendshipId) => api.post(`/friends/requests/${friendshipId}/decline`, {})
+    .then(answered('friend_request', 'friendshipId', friendshipId)),
   remove: (username) => api.request(`/friends/${encodeURIComponent(username)}`, { method: 'DELETE' }),
   respondChallenge: (challengeId, action) =>
-    api.post(`/friend-challenges/${challengeId}/respond`, { action }),
+    api.post(`/friend-challenges/${challengeId}/respond`, { action })
+      .then(answered('challenge_invite', 'challengeId', challengeId)),
 };
 
 export const notifications = {
@@ -636,7 +658,8 @@ export const notifications = {
 export const friendChallenges = {
   list: () => api.get('/friend-challenges'),
   create: (payload) => api.post('/friend-challenges', payload),
-  respond: (id, action) => api.post(`/friend-challenges/${id}/respond`, { action }),
+  respond: (id, action) => api.post(`/friend-challenges/${id}/respond`, { action })
+    .then(answered('challenge_invite', 'challengeId', id)),
   // Creator-only. `friends` adds new invitees; existing participants are left
   // alone, so the caller only needs to send the newly picked usernames.
   update: (id, payload) => api.request(`/friend-challenges/${id}`, { method: 'PATCH', body: payload }),

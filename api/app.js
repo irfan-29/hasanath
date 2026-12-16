@@ -2043,6 +2043,11 @@ app.post("/api/users/:id/block", requireLogin, async function(req, res){
                 { requester: target._id, recipient: req.user._id }
             ]
         });
+        // The request that friendship came from, and the news that it was
+        // accepted, would otherwise stay in both people's notifications: one
+        // with buttons for a request that is gone, the other with a link to
+        // a profile that is now closed to them.
+        await appNotifications.removeBetween(req.user._id, target._id, ["friend_request", "friend_accepted"]);
         res.json({ ok: true, blocked: true });
     } catch (err) {
         console.error("api/users/:id/block:", err.message);
@@ -2817,10 +2822,12 @@ app.get("/api/notifications", requireLogin, async function(req, res){
         // answered elsewhere) are cleared before the list is read, so nobody
         // is shown Accept and Decline for something that is gone. A failure
         // here must not cost the reader their notifications.
+        // The same for friend requests already answered or withdrawn.
         try {
             await friendChallengesService.dropDeadInvitations(req.user._id);
+            await friendsService.dropDeadRequests(req.user._id);
         } catch (err) {
-            console.error("api/notifications dead invitations:", err.message);
+            console.error("api/notifications dead rows:", err.message);
         }
         const [items, unread] = await Promise.all([
             appNotifications.listFor(req.user._id),
@@ -3255,6 +3262,13 @@ app.delete("/api/account", requireLogin, async function(req, res){
             { $pull: { participants: { user: user._id } } }
         );
         await appNotifications.removeForUser(user._id);
+        // And what this account left in other people's lists: requests and
+        // invitations nobody can answer now, and links to a profile that will
+        // not exist. Messages from an admin are not touched.
+        await appNotifications.removeCausedBy(user._id, [
+            "friend_request", "friend_accepted",
+            "challenge_invite", "challenge_accepted", "challenge_declined"
+        ]);
 
         // The photo lives outside Mongo; without this the object would stay in
         // the bucket forever with no account pointing at it.

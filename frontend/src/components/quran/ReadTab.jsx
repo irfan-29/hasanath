@@ -182,13 +182,14 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
     <div className="quran-tab-panel" data-tab-panel="read">
       {shown && (
         <div className="container1 is-flat">
-          <div className="featured-head">
-            <div className="featured-label">{isRandom ? t('Random Ayah') : t('Ayah of the Day')}</div>
-
-            {/* The actions sit on the label row rather than under the verse:
-                share, open in the reader and show another verse stay reachable
-                without reading to the bottom of a long ayah. */}
-            <div className="featured-ayah-actions">
+          {/* One card: the label and the three actions on its first row,
+              then the meaning, centred, and the reference under it. A large
+              quotation mark sits faintly in the far bottom corner, behind the
+              words. */}
+          <div className="daily-ayah">
+            <div className="daily-ayah-top">
+              <span className="daily-ayah-label">{isRandom ? t('Random Ayah') : t('Ayah of the Day')}</span>
+              <div className="featured-ayah-actions daily-ayah-actions">
               {/* Back to the daily ayah, first in the icon row so it lines up
                   with the other controls instead of pushing the label aside. */}
               {isRandom && (
@@ -229,33 +230,21 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               >
                 <span className={`material-symbols-rounded${randomLoading ? ' is-spinning' : ''}`}>refresh</span>
               </button>
+              </div>
             </div>
-          </div>
-
-          {/* No link around the whole block any more: reading it should not
-              navigate away by accident. The header buttons do the things the
-              card used to imply - share, open in the reader, and show another
-              verse. */}
-          <div className="featured-surah">
-            {/* One compact reference line - the surah name and the verse
-                number together - instead of a heading plus a second line for
-                the Arabic name. */}
-            <div className="featured-ayah-ref">
-              <p className="featured-ayah-cite">{shown.surahName} {shown.surahNo}:{shown.ayahNo}</p>
-            </div>
-            {shown.arabicText && (
-              <p className="featured-ayah-arabic" dir="rtl" lang="ar" style={{ fontFamily: `'${favoriteFont}', serif` }}>
+            <span className="daily-ayah-mark" aria-hidden="true">&ldquo;</span>
+            {/* The meaning only, in the reader's own translation; the Arabic
+                is one tap away in the reader. With no translation to show,
+                the Arabic is shown instead. `dir="auto"` lets an Urdu
+                translation read right to left whatever the app language. */}
+            {shown.translationText ? (
+              <p className="daily-ayah-text" dir="auto">{shown.translationText}</p>
+            ) : (
+              <p className="daily-ayah-text daily-ayah-arabic" dir="rtl" lang="ar" style={{ fontFamily: `'${favoriteFont}', serif` }}>
                 {shown.arabicText}
               </p>
             )}
-            {shown.translationText && (
-              <>
-                {shown.translationLabel && (
-                  <p className="featured-ayah-edition">{shown.translationLabel}</p>
-                )}
-                <p className="featured-ayah-translation">{shown.translationText}</p>
-              </>
-            )}
+            <p className="daily-ayah-cite">{shown.surahName} {shown.surahNo}:{shown.ayahNo}</p>
           </div>
         </div>
       )}

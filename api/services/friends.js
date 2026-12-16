@@ -257,6 +257,33 @@ async function removeFriend(viewerId, rawUsername) {
     return { ok: true };
 }
 
+// Friend requests this account can no longer answer: already accepted or
+// declined (on another device, or from the Friends page), withdrawn by the
+// sender, or gone with a block or a deleted account. Each of those removes
+// the notification when it happens; this clears any that slipped through, and
+// the ones left from before, each time the notifications are opened, so
+// nobody is shown Accept and Decline for a request that is not there. One
+// small query, and none for an account with no request notifications.
+async function dropDeadRequests(viewerId) {
+    const all = await appNotifications.requestedFriendshipIds(viewerId);
+    if (!all.length) return 0;
+    const ids = all.filter((id) => /^[a-f0-9]{24}$/i.test(id));
+
+    const open = ids.length
+        ? await Friendship.find({ _id: { $in: ids }, recipient: viewerId, status: "pending" })
+            .select("_id").lean()
+        : [];
+    const alive = new Set(open.map((row) => String(row._id)));
+    const dead = all.filter((id) => !alive.has(id));
+    if (!dead.length) return 0;
+
+    await appNotifications.removeRelated(viewerId, {
+        type: "friend_request",
+        "data.friendshipId": { $in: dead }
+    });
+    return dead.length;
+}
+
 async function friendCount(userId) {
     if (!userId) return 0;
     return Friendship.countDocuments({
@@ -385,6 +412,7 @@ module.exports = {
     incomingRequests,
     outgoingRequests,
     removeFriend,
+    dropDeadRequests,
     friendCount,
     search,
     suggestions

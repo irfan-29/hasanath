@@ -47,7 +47,9 @@ export default function NotificationsPage() {
   const { refresh: refreshBadge } = useUnreadNotifications();
   const toast = useToast();
 
-  const [feed, setFeed] = useState({ loading: true, items: [], unread: 0 });
+  // `saved` is true when the list is what this device kept from last time
+  // (no connection): it can be read, but nothing on it can be answered.
+  const [feed, setFeed] = useState({ loading: true, items: [], unread: 0, saved: false });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
@@ -59,6 +61,7 @@ export default function NotificationsPage() {
         loading: false,
         items: data.items || [],
         unread: Number(data.unread) || 0,
+        saved: Boolean(data.fromKeptAnswer),
       });
     } catch (err) {
       setFeed((current) => ({ ...current, loading: false }));
@@ -83,9 +86,17 @@ export default function NotificationsPage() {
       if (success) toast(success);
       return true;
     } catch (err) {
-      setError(err && err.status === 404
-        ? t('That request is no longer available.')
-        : t('That action could not be completed.'));
+      if (err && err.status === 404) {
+        // Already answered somewhere else, withdrawn, or deleted. Reading
+        // the list again takes the row away (the server clears what can no
+        // longer be answered), so say so once instead of leaving it there
+        // with buttons that only fail.
+        await load();
+        await refreshBadge();
+        toast(t('That request is no longer available.'));
+      } else {
+        setError(t('That action could not be completed.'));
+      }
       return false;
     } finally {
       setBusy('');
@@ -260,7 +271,7 @@ export default function NotificationsPage() {
                     )}
                   </div>
 
-                  {(isFriendRequest || isChallengeInvite) && (
+                  {(isFriendRequest || isChallengeInvite) && !feed.saved && (
                     <div className="notif-actions">
                       {isFriendRequest ? (
                         <>

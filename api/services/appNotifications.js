@@ -4,6 +4,7 @@
 // never disagree about what "unread" means or which rows are actionable.
 
 const AppNotification = require("../models/AppNotification.js");
+const User = require("../models/User.js");
 
 const MAX_ITEMS = 50;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -62,7 +63,27 @@ async function listFor(userId, { limit = MAX_ITEMS } = {}) {
         .sort({ createdAt: -1, _id: -1 })
         .limit(limit)
         .lean();
-    return items.map(present);
+    return withCurrentNames(items.map(present));
+}
+
+// A row keeps the name its actor had when it was written, and "View" on a
+// friend request or an acceptance opens that person's profile by username. If
+// they have changed their username since, the old address leads nowhere. The
+// rows whose link is their actor's profile get the username the account has
+// now. One query, and none when no row has such a link.
+async function withCurrentNames(rows) {
+    const profile = (row) => row.actor && row.actor.id && row.link === `/u/${row.actor.username}`;
+    const ids = [...new Set(rows.filter(profile).map((row) => row.actor.id))];
+    if (!ids.length) return rows;
+
+    const users = await User.find({ _id: { $in: ids } }).select("username").lean();
+    const now = new Map(users.map((user) => [String(user._id), user.username]));
+    return rows.map((row) => {
+        if (!profile(row)) return row;
+        const username = now.get(row.actor.id);
+        if (!username || username === row.actor.username) return row;
+        return { ...row, link: `/u/${username}`, actor: { ...row.actor, username } };
+    });
 }
 
 async function unreadCount(userId) {
@@ -103,13 +124,38 @@ async function removeEverywhere(filter) {
     await AppNotification.deleteMany(filter);
 }
 
-// The challenges this account still holds an invitation notification for.
-async function invitedChallengeIds(userId) {
+// The ids this account's notifications of one kind point at: the challenges
+// it holds invitations to, or the friend requests it has been sent.
+async function pointedAt(userId, type, field) {
     if (!userId) return [];
-    const rows = await AppNotification.find({ user: userId, type: "challenge_invite" })
-        .select("data.challengeId")
+    const rows = await AppNotification.find({ user: userId, type })
+        .select(`data.${field}`)
         .lean();
-    return [...new Set(rows.map((row) => String((row.data && row.data.challengeId) || "")).filter(Boolean))];
+    return [...new Set(rows.map((row) => String((row.data && row.data[field]) || "")).filter(Boolean))];
+}
+
+const invitedChallengeIds = (userId) => pointedAt(userId, "challenge_invite", "challengeId");
+const requestedFriendshipIds = (userId) => pointedAt(userId, "friend_request", "friendshipId");
+
+// The notifications two accounts have caused in each other's lists, of the
+// given kinds. For when one blocks the other.
+async function removeBetween(a, b, types) {
+    if (!a || !b || !Array.isArray(types) || !types.length) return;
+    await AppNotification.deleteMany({
+        type: { $in: types },
+        $or: [
+            { user: a, "actor.id": b },
+            { user: b, "actor.id": a }
+        ]
+    });
+}
+
+// Everything an account caused in other people's lists, of the given kinds.
+// For when the account is deleted: a request nobody can answer, a "View" that
+// opens a profile that no longer exists.
+async function removeCausedBy(actorId, types) {
+    if (!actorId || !Array.isArray(types) || !types.length) return;
+    await AppNotification.deleteMany({ type: { $in: types }, "actor.id": actorId });
 }
 
 async function removeForUser(userId) {
@@ -121,7 +167,10 @@ module.exports = {
     present,
     push,
     removeEverywhere,
+    removeBetween,
+    removeCausedBy,
     invitedChallengeIds,
+    requestedFriendshipIds,
     listFor,
     unreadCount,
     markRead,
