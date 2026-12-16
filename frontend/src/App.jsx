@@ -25,6 +25,8 @@ import { keepForLater } from './services/offline/ahead';
 import * as outbox from './services/offline/outbox';
 import OfflineNotice from './components/OfflineNotice';
 import StoragePrompt from './components/StoragePrompt';
+import Welcome from './components/Welcome';
+import { retryPendingTranslation } from './services/readingLanguage';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
 import { applyGlass } from './services/glass';
@@ -208,7 +210,11 @@ function Shell() {
   // whenever the device says the network is back.
   useEffect(() => {
     if (!booted) return undefined;
-    const send = () => { outbox.whenLoaded().then(flushWaiting); };
+    const send = () => {
+      outbox.whenLoaded().then(flushWaiting);
+      // A language chosen offline still has its Qur'an translation to match.
+      retryPendingTranslation();
+    };
     if (online) send();
     window.addEventListener('online', send);
     return () => window.removeEventListener('online', send);
@@ -322,6 +328,20 @@ function Shell() {
     });
   }, [metaFont, metaAppSize, metaQuranSize, metaTranslationSize, applyTypography]);
 
+  // The first-time welcome (components/Welcome.jsx): due until the account has
+  // been through it, closed here the moment it ends so it does not flash back
+  // while the session is being read again. The tour alone can be reopened
+  // from Settings, which asks for it with this event.
+  const [welcomeClosed, setWelcomeClosed] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setTourOpen(true);
+    window.addEventListener('hasanath:tour', open);
+    return () => window.removeEventListener('hasanath:tour', open);
+  }, []);
+  const session = meta && meta.session ? meta.session : null;
+  const welcomeDue = Boolean(session && session.isLoggedIn && session.welcome && !meta.offline && !welcomeClosed);
+
   const resolved = useMemo(() => ({
     isLoggedIn: meta && meta.session ? meta.session.isLoggedIn : null,
     username: meta && meta.session ? meta.session.username : null,
@@ -433,8 +453,22 @@ function Shell() {
       {/* The phone footer: fixed five-slot navigation. Lives beside the player
           so the dock can stack on top of it, exactly like a native app. */}
       <TabBar />
-      {/* Once per account on a phone: whether to keep Cloud sync on. */}
-      <StoragePrompt />
+      {/* Once per account on a phone: whether to keep Cloud sync on. It waits
+          for the welcome, so a new reader is asked one thing at a time. */}
+      <StoragePrompt hold={welcomeDue || tourOpen} />
+      {(welcomeDue || tourOpen) && (
+        <Welcome
+          session={session || {}}
+          tourOnly={!welcomeDue}
+          onDone={() => {
+            setWelcomeClosed(true);
+            setTourOpen(false);
+            // The name may have changed, and the account is now marked as
+            // welcomed: read the session again.
+            if (welcomeDue) refresh();
+          }}
+        />
+      )}
       </ConfirmProvider>
       </ToastProvider>
       </NotificationProvider>

@@ -585,6 +585,20 @@ export default function SettingsPage() {
         </div>
         <div className="settings-nav-wrap">
           <SettingsLinks entries={sections} />
+          {/* The short tour of what the app has, shown once after the first
+              sign-in, for anyone who wants to see it again. The app shell
+              opens it (App.jsx). */}
+          <div className="settings-nav">
+            <button type="button" className="settings-nav-row settings-nav-button"
+                    onClick={() => window.dispatchEvent(new Event('hasanath:tour'))}>
+              <span className="settings-nav-icon material-symbols-rounded" aria-hidden="true">explore</span>
+              <span className="settings-nav-text">
+                <span className="settings-nav-label">{t('App tour')}</span>
+                <span className="settings-nav-hint">{t('A short look at what Hasanath has and where to find it.')}</span>
+              </span>
+              <span className="settings-nav-chevron material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
+            </button>
+          </div>
           <AndroidAppVersion />
         </div>
       </>

@@ -11,7 +11,8 @@ import { t } from '../i18n';
 // rather than the app's confirm box because both answers are real choices:
 // tapping outside it decides nothing, and it comes back on the next start
 // until one of the two buttons has been pressed.
-export default function StoragePrompt() {
+// `hold` keeps it back while something else is asking the reader a question.
+export default function StoragePrompt({ hold = false }) {
   const toast = useToast();
   const [status, setStatus] = useState(device.status());
   const [busy, setBusy] = useState(false);
@@ -19,7 +20,7 @@ export default function StoragePrompt() {
 
   useEffect(() => device.subscribe(() => setStatus(device.status())), []);
 
-  if (!status.ask || later) return null;
+  if (!status.ask || later || hold) return null;
 
   async function answer(keepOn) {
     setBusy(true);

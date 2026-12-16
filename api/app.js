@@ -31,6 +31,7 @@ const avatarUpload = require("./utils/avatarUpload.js");
 const emailService = require("./services/email.js");
 const googleAuth = require("./services/googleAuth.js");
 const ownerProof = require("./services/ownerProof.js");
+const languageEditions = require("./services/languageEditions.js");
 const passwordUtil = require("./utils/password.js");
 const favourites = require("./services/favourites.js");
 const statsService = require("./services/stats.js");
@@ -1335,6 +1336,32 @@ app.get("/api/quran/reciters", async function(req, res){
     });
 });
 
+// The reader chose an app language: the main translation follows it (see
+// services/languageEditions.js). Called from Settings > Language, where the
+// language's edition is added and made primary and nothing else is touched,
+// and from the first-time setup (`fresh`), where a reader who has never
+// changed their editions ends up with just that one. Guests have settings
+// too, so this is not limited to accounts.
+app.post("/api/quran/translation-language", async function(req, res){
+    try {
+        const body = req.body || {};
+        const settings = await userData.getSettings(req);
+        const next = languageEditions.chosen({
+            current: getFavoriteEditions(settings),
+            language: String(body.language || ""),
+            fresh: body.fresh === true,
+            defaultEdition: DEFAULT_TRANSLATION
+        });
+        if (!next) return res.status(400).json({ error: "unknown-language" });
+
+        await userData.updateSettings(req, next);
+        res.json({ ok: true, ...next });
+    } catch (err) {
+        console.error("api/quran/translation-language:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
 app.post("/api/quran/reciter", async function(req, res){
     const reciter = String(req.body.reciter || "");
     // Rejected here rather than persisted: an unknown id would silently break
@@ -1399,18 +1426,26 @@ app.get("/api/app/meta", async function(req, res){
     // write path on every navigation: a boot within five minutes of the last
     // one is already represented in lastSeenAt. Fire-and-forget - a boot must
     // not fail or slow down because a statistics write did.
+    //
+    // Which of the two it was opened in, the Android app or a browser, is kept
+    // beside it. The app says so itself (X-Hasanath-Client); a request without
+    // the header is an older copy of the site, which could only be a browser.
     const userId = isLoggedIn && req.user ? req.user._id : null;
     if (userId) {
         const staleBefore = new Date(Date.now() - 5 * 60 * 1000);
+        const seenIn = String(req.get("x-hasanath-client") || "").toLowerCase() === "android"
+            ? "lastSeenAndroidAt"
+            : "lastSeenWebAt";
+        const now = new Date();
         User.updateOne(
             {
                 _id: userId,
                 $or: [
-                    { lastSeenAt: null },
-                    { lastSeenAt: { $lt: staleBefore } }
+                    { [seenIn]: null },
+                    { [seenIn]: { $lt: staleBefore } }
                 ]
             },
-            { $set: { lastSeenAt: new Date() } }
+            { $set: { lastSeenAt: now, [seenIn]: now } }
         ).catch((err) => console.error("api/app/meta lastSeen:", err.message));
     }
 
@@ -1431,6 +1466,9 @@ app.get("/api/app/meta", async function(req, res){
             // phone under it, so two accounts on one phone never mix and a
             // changed username does not orphan anything.
             id: isLoggedIn && req.user ? String(req.user._id) : null,
+            // True until the account has been through the first-time welcome
+            // (components/Welcome.jsx). Never for a guest.
+            welcome: Boolean(isLoggedIn && req.user && !req.user.welcomedAt),
             username: (isLoggedIn && req.user.username) || null,
             // The friendly name shown in the chrome and account menu. Resolved
             // server-side so a browser never has to choose between name,
@@ -2992,6 +3030,20 @@ app.post("/api/account/confirm-code", requireLogin, otpIpLimiter, function(req, 
 // not unique, it does not appear in /u/<handle>, and changing it breaks no
 // links. So it does not need the password re-proof the username route asks for.
 // An empty value is allowed and falls back to the username for display.
+// The first-time welcome is over for this account, finished or skipped, so it
+// is not offered again on this device or any other.
+app.post("/api/account/welcomed", requireLogin, async function(req, res){
+    try {
+        const now = new Date();
+        await User.updateOne({ _id: req.user._id }, { $set: { welcomedAt: now } });
+        if (req.user) req.user.welcomedAt = now;
+        res.json({ ok: true });
+    } catch (err) {
+        console.error("api/account/welcomed POST:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
 app.post("/api/account/display-name", requireLogin, async function(req, res){
     try {
         const raw = String(req.body.name == null ? "" : req.body.name);

@@ -229,6 +229,10 @@ async function fromServer(path, { method = 'GET', body, formData, signal, retrie
     // unparseable on the server.
     headers: {
       'X-Local-Day': localDateKey(),
+      // Which of the two the reader is using: the Android app adds an object
+      // to the page that a browser does not have. The admin's users list
+      // shows it; nothing is decided by it.
+      'X-Hasanath-Client': typeof window !== 'undefined' && window.HasanathAndroid ? 'android' : 'web',
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: formData || (body ? JSON.stringify(body) : undefined),

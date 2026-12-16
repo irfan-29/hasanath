@@ -8379,6 +8379,242 @@ body {
   margin-top: 1.25rem;
 }
 
+/* A Settings row that does something instead of going somewhere. */
+.settings-nav-button {
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The first-time welcome and the app tour (components/Welcome.jsx): one card
+   over the whole app, one question or one thing to know at a time. */
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(10, 25, 24, 0.6);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+}
+
+.welcome-card {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 1.1rem 1.4rem 1.4rem;
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+
+.welcome-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2rem;
+  margin-bottom: 0.9rem;
+}
+
+.welcome-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.welcome-dot {
+  width: 1.4rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.welcome-dot.is-done {
+  background: var(--color-primary);
+}
+
+.welcome-skip {
+  margin-inline-start: auto;
+  padding: 0.25rem 0.1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.welcome-skip:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.welcome-mark,
+.welcome-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin-bottom: 0.9rem;
+  border-radius: 20px;
+  background: var(--color-primary-glow);
+  color: var(--color-primary);
+}
+
+.welcome-icon .material-symbols-rounded {
+  font-size: 2.2rem;
+}
+
+.welcome-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+
+.welcome-text {
+  margin: 0 auto;
+  max-width: 34ch;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.welcome-input {
+  margin-top: 1.1rem;
+  text-align: center;
+}
+
+.welcome-error {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+.welcome-caption {
+  margin-top: 1.1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.welcome-caption + .welcome-choices {
+  margin-top: 0.5rem;
+}
+
+.welcome-note {
+  margin: 0.8rem auto 0;
+  max-width: 36ch;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.welcome-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+}
+
+.welcome-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.welcome-choice.is-chosen {
+  border-color: var(--color-primary);
+  background: var(--color-primary-glow);
+}
+
+/* The label takes the room, which puts the tick at the far end in either
+   direction. (An icon is always left-to-right in itself, so "start" on the
+   icon would mean left even in Urdu.) */
+.welcome-choice-label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.welcome-choice-name {
+  font-weight: 700;
+}
+
+.welcome-choice-note {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.welcome-choice-check {
+  flex: 0 0 auto;
+  font-size: 1.3rem;
+  color: var(--color-text-muted);
+}
+
+.welcome-choice.is-chosen .welcome-choice-check {
+  color: var(--color-primary);
+}
+
+.welcome-place {
+  margin-top: 1.1rem;
+  text-align: start;
+}
+
+.welcome-pages {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 1.1rem;
+}
+
+.welcome-page {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.welcome-page.is-on {
+  width: 1.1rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+
+.welcome-actions .btn {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+/* Back is the smaller of the pair, so Next keeps its place under the thumb. */
+.welcome-actions-pair .btn-outline {
+  flex: 0 0 auto;
+}
+
 /* Two answers that are both real choices, one above the other at full width,
    so neither label wraps however long the language makes it. */
 .confirm-actions.confirm-actions-stack {
@@ -16115,6 +16351,11 @@ a.leaderboard-player:hover .leaderboard-name {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.3rem;
+}
+
+/* "Android app" stays on one line in its narrow column. */
+.admin-uses .admin-status {
+  white-space: nowrap;
 }
 
 .admin-role-btn {

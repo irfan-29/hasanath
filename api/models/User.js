@@ -213,6 +213,15 @@ const userSchema = new mongoose.Schema({
     // few minutes by /api/app/meta, which is what the admin "active users"
     // figures are based on.
     lastSeenAt: { type: Date, default: null, index: true },
+    // When the account was last opened in the Android app, and in a browser.
+    // Either can be absent: never used that way, or not since this was added.
+    // Told by the app itself in a request header, for the admin's users list.
+    lastSeenAndroidAt: { type: Date },
+    lastSeenWebAt: { type: Date },
+    // When the account finished (or skipped) the first-time welcome: name,
+    // language, place, then a short tour. Absent until then, which is what
+    // makes the app offer it, once per account whichever device it is on.
+    welcomedAt: { type: Date },
     // Public handle, derived from the email local-part at signup and used in
     // /u/<username>. Unique because two people may share a local-part across
     // different providers (irfan@gmail.com vs irfan@yahoo.com) - the collision

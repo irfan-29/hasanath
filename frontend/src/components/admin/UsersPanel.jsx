@@ -24,6 +24,18 @@ function shortDate(value) {
   return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+// The Android app and the website, whichever the account has been opened in,
+// the more recent first.
+function usedIn(user) {
+  const seen = user.seenIn || {};
+  return [
+    { label: 'Android app', at: seen.android },
+    { label: 'Web', at: seen.web },
+  ]
+    .filter((entry) => entry.at)
+    .sort((a, b) => new Date(b.at) - new Date(a.at));
+}
+
 export default function UsersPanel() {
   const { username: viewer } = useSession();
   const toast = useToast();
@@ -187,6 +199,7 @@ export default function UsersPanel() {
                   <th>Email</th>
                   <th>Joined</th>
                   <th>Last active</th>
+                  <th>Uses</th>
                   <th>Posts</th>
                   <th>Access</th>
                   <th>Telegram</th>
@@ -208,6 +221,19 @@ export default function UsersPanel() {
                     <td className="admin-cell-muted" data-label="Email">{user.email || '—'}</td>
                     <td className="admin-cell-muted" data-label="Joined">{when(user.joinedAt)}</td>
                     <td className="admin-cell-muted" data-label="Last active">{shortDate(user.lastSeenAt)}</td>
+                    <td data-label="Uses">
+                      {/* Where the account has been opened, most recent first.
+                          Recorded from the day this column was added, so an
+                          account not opened since then shows a dash. */}
+                      <div className="admin-role admin-uses">
+                        {usedIn(user).map((entry) => (
+                          <span className="admin-status is-live" key={entry.label} title={`Last opened ${shortDate(entry.at)}`}>
+                            {entry.label}
+                          </span>
+                        ))}
+                        {usedIn(user).length === 0 && <span className="admin-cell-muted">—</span>}
+                      </div>
+                    </td>
                     <td data-label="Posts">
                       {Number(user.posts).toLocaleString()}
                       {user.posts !== user.published && (

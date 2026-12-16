@@ -395,6 +395,45 @@ without a native reader's review, so treat wording fixes as expected.
   calculation methods, places), and content in its own language (a Qur'an
   translation, duas, posts).
 
+### The first sign-in: welcome, tour, and the translation that follows the language
+
+- **Welcome** (`frontend/src/components/Welcome.jsx`). The first time an
+  account opens the app it is asked its language, its name and where it prays,
+  then shown six cards on what the app has and where to change things. The
+  language is the first page, with each language in its own words, and a tap
+  switches the app at once, so the rest is in a language the reader can read.
+  Once
+  per account, on whichever device: the server keeps `User.welcomedAt`
+  (`POST /api/account/welcomed`) and sends `session.welcome` with the start-up
+  answer. Accounts made before this exists have no `welcomedAt`, so they see
+  it once too. Never for a guest. "Skip" ends it for good. Choosing a language
+  reloads the app, so the step reached is kept on the device
+  (`localStorage['hasanath-welcome']`) and the welcome carries on from there.
+  Settings > App tour opens the six cards alone.
+- **When the tour's facts change, change the cards.** They name tabs, icons
+  and Settings sections ("the clock at the top", "under More", "Settings >
+  Downloads"). Move one of those and the card is wrong.
+- **In the Android app** the "keep a backup?" question (`StoragePrompt.jsx`)
+  waits until the welcome is over.
+- **The translation follows the app language**
+  (`api/services/languageEditions.js`, `POST /api/quran/translation-language`,
+  `frontend/src/services/readingLanguage.js`): English is Abdullah Yusuf Ali,
+  Tamil is Abdulhameed Baqavi, Urdu is Fateh Muhammad Jalandhry. From
+  Settings > Language the language's edition is added if missing and made
+  primary; nothing is removed. From the welcome, a reader who has never
+  changed their editions is left with just that one. A language chosen
+  without a connection has its translation matched at the next start with
+  one. To offer a different edition for a language, change the one line in
+  `languageEditions.js`; the value must be exactly `id:Language:Author` as the
+  editions list names it.
+- **Admin > Users, "Uses".** Every request says whether it comes from the
+  Android app or a browser (`X-Hasanath-Client`, set in `services/api.js` from
+  the object the app adds to the page). The start-up request records it as
+  `User.lastSeenAndroidAt` / `lastSeenWebAt`, at most every five minutes. It
+  is recorded from the day it was added, so an account not opened since shows
+  a dash. It is the app's own word, good for a list, not for deciding
+  anything.
+
 ### Without a connection
 
 Four things together let the app open and be read with no network. Each one

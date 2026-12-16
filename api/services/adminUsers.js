@@ -42,7 +42,7 @@ async function list({ query = "", page = 1, limit = DEFAULT_LIMIT } = {}) {
 
     const [users, total] = await Promise.all([
         User.find(filter)
-            .select("username name email avatarUrl createdAt lastSeenAt telegram.enabled isAdmin suspended suspendedAt suspendedReason")
+            .select("username name email avatarUrl createdAt lastSeenAt lastSeenAndroidAt lastSeenWebAt telegram.enabled isAdmin suspended suspendedAt suspendedReason")
             .sort({ lastSeenAt: -1, _id: -1 })
             .skip((safePage - 1) * safeLimit)
             .limit(safeLimit)
@@ -93,6 +93,12 @@ async function list({ query = "", page = 1, limit = DEFAULT_LIMIT } = {}) {
                 suspendedReason: user.suspendedReason || "",
                 joinedAt: joinedAt(user),
                 lastSeenAt: user.lastSeenAt || null,
+                // Where the account has been opened: the Android app, a
+                // browser, or both, each with when it last was.
+                seenIn: {
+                    android: user.lastSeenAndroidAt || null,
+                    web: user.lastSeenWebAt || null
+                },
                 posts: stats.posts || 0,
                 published: stats.published || 0
             };
