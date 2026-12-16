@@ -435,7 +435,7 @@ line offers a refresh.
   | The change | Offline |
   |---|---|
   | Where the reader stopped in a surah (and opening one), favourite ayahs, hadith and dua bookmarks, the recitation's position and reciter | Kept on the device, shown at once, and sent in order when the connection returns (`offline/outbox.js`) |
-  | Salah, challenges, charity, stats | Work when "Keep my data on this phone" is on (the Android app): the phone runs the server's own rules. Otherwise they fail with a message |
+  | Salah, challenges, charity, stats | Work in the Android app, where the phone holds this data and runs the server's own rules (see "Data kept on the phone"). In a browser they fail with a message |
   | Posts, friends, settings, account, sign-in, Telegram | Need the server |
 
   A change may join the first row only if the page does not need anything
@@ -454,22 +454,32 @@ from `scripts/icon-names.txt` is painted as a word.
 
 ### Data kept on the phone (Settings > Storage and sync)
 
-From app 1.10 a signed-in reader can keep the **private modules** on the
-phone: the salah log and its customisation, personal challenges, charity,
-stats and dua bookmarks. Everything shared (friends, friends' challenges,
-posts, notifications) and every other setting stays on the server. Two
-switches, both off by default:
+In the Android app (1.10 and later) a signed-in reader's **private modules**
+live on the phone: the salah log and its customisation, personal challenges,
+charity, stats and dua bookmarks. That is what lets them work without a
+connection. Everything shared (friends, friends' challenges, posts,
+notifications) and every other setting stays on the server.
 
-- **Keep my data on this phone.** The phone takes one copy of the account's
-  private data and from then on answers those requests itself. With Cloud
-  sync off, **nothing private is sent to the server and the phone holds the
-  only copy.** Uninstalling the app, clearing its data or losing the phone
-  loses it; the page says so before it is turned on. Turning the switch off
-  uploads the phone's copy to the account and removes it from the phone.
-- **Cloud sync.** A copy goes to the account two minutes after the last
-  change (five at most after the first), or at once when the app goes to the
-  background, and changes made on another device or on the website are
-  brought in when the app is opened.
+- **It is not a setting.** The first time an account is used on a phone the
+  app takes one copy of the account's private data (one request, so it needs a
+  connection once) and from then on answers those requests itself. Until the
+  copy is made the server answers, as it always did; a private request made in
+  that moment waits for the copy. If it cannot be made it is tried again every
+  minute and when the network returns, and Settings > Storage and sync says
+  so. It used to be a switch ("Keep my data on this phone", off by default);
+  a copy made then keeps the sync choice its owner made.
+- **Cloud sync is the one switch, and it starts on.** A copy goes to the
+  account two minutes after the last change (five at most after the first), or
+  at once when the app goes to the background, and changes made on another
+  device or on the website are brought in when the app is opened. It is also
+  the backup.
+- **The reader is asked once**, after the first copy, whether to keep Cloud
+  sync on (`components/StoragePrompt.jsx`). Tapping outside the question
+  decides nothing, and it returns at the next start until answered.
+- **With Cloud sync off, nothing private is sent to the server and the phone
+  holds the only copy.** Uninstalling the app, clearing its data or losing the
+  phone loses it; the Storage page says so for as long as it is off.
+- A browser, and an app older than 1.10, are unchanged: the server answers.
 
 How it works:
 
@@ -495,7 +505,7 @@ How it works:
   forced to the disk, and only then replaces the old one, which is kept as a
   fallback. `frontend/src/services/device/index.js` decides what is in it.
 - **Which requests.** `services/api.js` hands `/challenges`, `/charity`,
-  `/salah`, `/stats` and `/duas/bookmarks` to the phone when the switch is on.
+  `/salah`, `/stats` and `/duas/bookmarks` to the phone once it has its copy.
   `/settings` still comes from the server, except its `salah` part.
 - **The cloud copy.** `GET` and `PUT /api/device/snapshot`
   (`api/routes/privateSync.js`, `api/services/privateSnapshot.js`).
@@ -506,16 +516,17 @@ How it works:
   changes (it keeps a list while sync is on) on top of that and uploads
   again. If sync was off while both sides changed, there is no such list, and
   the reader is asked which copy to keep.
-- **The website** always uses the server. A reader with the switch on and
-  sync off sees, in a browser, the copy the account had when they turned it
-  on.
+- **The website** always uses the server. A reader who has turned Cloud sync
+  off sees, in a browser, the copy the account had when they turned it off.
 
 Known limits:
 
 - **Telegram** messages that the server sends at the moment of a change (the
   prayer-log message, the streak update) are not sent for changes made on the
-  phone, because the server does not see them happen. Scheduled messages read
-  the cloud copy, which is current only with Cloud sync on.
+  phone, because the server does not see them happen. Now that the phone
+  always holds the data, that is every change made in the Android app.
+  Scheduled messages read the cloud copy, which is current only with Cloud
+  sync on.
 - Android's own backup is off for this app (`android:allowBackup="false"`),
   so the file is not included in a phone's Google backup.
 - A saved settings change raises `privateRev` too (settings are saved as a

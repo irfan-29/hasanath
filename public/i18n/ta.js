@@ -1417,6 +1417,14 @@ window.HASANATH_I18N = {
     "The connection is back.": "இணைப்பு மீண்டும் வந்துவிட்டது.",
     "Refresh": "புதுப்பி",
     "No connection. Showing what this device saved today at {time}.": "இணைப்பு இல்லை. இந்தச் சாதனம் இன்று {time} மணிக்குச் சேமித்ததைக் காட்டுகிறது.",
-    "No connection. Showing what this device saved on {date} at {time}.": "இணைப்பு இல்லை. இந்தச் சாதனம் {date} அன்று {time} மணிக்குச் சேமித்ததைக் காட்டுகிறது."
+    "No connection. Showing what this device saved on {date} at {time}.": "இணைப்பு இல்லை. இந்தச் சாதனம் {date} அன்று {time} மணிக்குச் சேமித்ததைக் காட்டுகிறது.",
+
+    // Data always on the phone, and the one-time backup question
+    "Keep a backup in your account?": "உங்கள் கணக்கில் ஒரு காப்புப் பிரதியை வைத்திருக்கவா?",
+    "Your Salah log, personal challenges, charity and dua bookmarks are now saved on this phone, so they work without a connection. Cloud sync also keeps a copy in your account, so they are not lost if you change or lose your phone.": "உங்கள் தொழுகைப் பதிவு, தனிப்பட்ட சவால்கள், தர்மம், துஆ புக்மார்க்குகள் இப்போது இந்தப் போனில் சேமிக்கப்படுகின்றன; அதனால் இணைப்பு இல்லாமலும் அவை இயங்கும். கிளவுட் ஒத்திசைவு உங்கள் கணக்கிலும் ஒரு பிரதியை வைத்திருக்கும்; போனை மாற்றினாலும் தொலைத்தாலும் அவை இழக்கப்படாது.",
+    "You can change this later in Settings > Storage and sync.": "இதைப் பின்னர் அமைப்புகள் > சேமிப்பும் ஒத்திசைவும் என்பதில் மாற்றலாம்.",
+    "Keep Cloud sync on": "கிளவுட் ஒத்திசைவை இயக்கத்தில் வை",
+    "Turn Cloud sync off": "கிளவுட் ஒத்திசைவை நிறுத்து",
+    "Your data will be copied to this phone when there is a connection.": "இணைப்பு கிடைத்ததும் உங்கள் தரவு இந்தப் போனுக்கு நகலெடுக்கப்படும்."
   }
 };

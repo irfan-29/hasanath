@@ -24,6 +24,7 @@ import * as keptAnswers from './services/offline/answers';
 import { keepForLater } from './services/offline/ahead';
 import * as outbox from './services/offline/outbox';
 import OfflineNotice from './components/OfflineNotice';
+import StoragePrompt from './components/StoragePrompt';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
 import { applyGlass } from './services/glass';
@@ -432,6 +433,8 @@ function Shell() {
       {/* The phone footer: fixed five-slot navigation. Lives beside the player
           so the dock can stack on top of it, exactly like a native app. */}
       <TabBar />
+      {/* Once per account on a phone: whether to keep Cloud sync on. */}
+      <StoragePrompt />
       </ConfirmProvider>
       </ToastProvider>
       </NotificationProvider>

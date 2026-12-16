@@ -48,9 +48,14 @@ function failure(status, payload) {
 }
 
 async function request(path, { method = 'GET', body, formData, signal, direct = false } = {}) {
-  // In the Android app, with "Keep my data on this phone" on, the private
-  // modules are answered from the phone and never reach the network. `direct`
-  // is how the phone's own sync asks for the server.
+  // In the Android app the private modules are answered from the phone and
+  // never reach the network (services/device). `direct` is how the phone's own
+  // sync asks for the server.
+  // In the moment the phone is taking its first copy of the account's private
+  // data, a private request waits for it, so that whoever answers this one
+  // goes on holding the data.
+  if (!direct && !formData && device.isPrivate(path)) await device.whenStarted();
+
   if (!direct && !formData && device.handles(method, path)) {
     let local;
     try {

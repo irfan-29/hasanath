@@ -1415,6 +1415,14 @@ window.HASANATH_I18N = {
     "The connection is back.": "کنکشن بحال ہو گیا ہے۔",
     "Refresh": "تازہ کریں",
     "No connection. Showing what this device saved today at {time}.": "کنکشن نہیں ہے۔ وہ دکھایا جا رہا ہے جو اس ڈیوائس نے آج {time} پر محفوظ کیا تھا۔",
-    "No connection. Showing what this device saved on {date} at {time}.": "کنکشن نہیں ہے۔ وہ دکھایا جا رہا ہے جو اس ڈیوائس نے {date} کو {time} پر محفوظ کیا تھا۔"
+    "No connection. Showing what this device saved on {date} at {time}.": "کنکشن نہیں ہے۔ وہ دکھایا جا رہا ہے جو اس ڈیوائس نے {date} کو {time} پر محفوظ کیا تھا۔",
+
+    // Data always on the phone, and the one-time backup question
+    "Keep a backup in your account?": "اپنے اکاؤنٹ میں بیک اپ رکھیں؟",
+    "Your Salah log, personal challenges, charity and dua bookmarks are now saved on this phone, so they work without a connection. Cloud sync also keeps a copy in your account, so they are not lost if you change or lose your phone.": "آپ کی نمازوں کا ریکارڈ، ذاتی چیلنجز، صدقہ اور دعا کے بک مارکس اب اس فون میں محفوظ ہوتے ہیں، اس لیے یہ کنکشن کے بغیر بھی کام کرتے ہیں۔ کلاؤڈ سنک آپ کے اکاؤنٹ میں بھی ایک نقل رکھتا ہے، تاکہ فون بدلنے یا گم ہونے پر یہ ضائع نہ ہوں۔",
+    "You can change this later in Settings > Storage and sync.": "آپ اسے بعد میں ترتیبات > اسٹوریج اور سنک میں بدل سکتے ہیں۔",
+    "Keep Cloud sync on": "کلاؤڈ سنک آن رکھیں",
+    "Turn Cloud sync off": "کلاؤڈ سنک بند کریں",
+    "Your data will be copied to this phone when there is a connection.": "کنکشن ملتے ہی آپ کا ڈیٹا اس فون میں نقل ہو جائے گا۔"
   }
 };

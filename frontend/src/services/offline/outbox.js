@@ -10,8 +10,8 @@
 // What may NOT wait, and why:
 //   - anything whose answer the page needs from the server (a streak, a total,
 //     a new record's id): salah, challenges and charity. Those work offline
-//     when the Android app keeps the data on the phone (services/device),
-//     which runs the server's own rules there.
+//     in the Android app, which keeps that data on the phone and runs the
+//     server's own rules there (services/device).
 //   - anything involving other people or the account itself: posts, friends,
 //     sign-in, passwords, settings. Sent late they could fail or surprise.
 //

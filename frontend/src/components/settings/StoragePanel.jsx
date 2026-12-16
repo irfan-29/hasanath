@@ -8,16 +8,14 @@ import { t, tn } from '../../i18n';
 // Whole sentences go to t(), never pieces of one: "Synced 5 minutes ago." is
 // one sentence because another language orders those words differently.
 //
-// Two switches, both off until the reader turns them on:
+// In the app the private modules are always saved on the phone, which is what
+// lets them work without a connection; that is not a choice the page offers.
+// The one switch is Cloud sync: a copy also goes to the account, a few minutes
+// after each change. It starts on.
 //
-//   Keep my data on this phone   the private modules are saved on the phone
-//                                and work without a connection
-//   Cloud sync                   a copy also goes to the account, a few
-//                                minutes after each change
-//
-// With the first on and the second off, nothing private is sent anywhere, and
-// the phone holds the only copy. The page says so plainly, because that is the
-// one thing a reader must know before choosing it.
+// With Cloud sync off nothing private is sent anywhere and the phone holds the
+// only copy. The page says so plainly, because that is the one thing a reader
+// must know before turning it off.
 
 function ago(time) {
   if (!time) return '';
@@ -35,6 +33,14 @@ function problem(err) {
   if (err && err.message === 'storage') return t('Could not save on this phone. Free some storage and try again.');
   if (err && err.message === 'engine') return t('Could not load this part of the app. Check your connection and try again.');
   return t('Could not reach your account. Check your connection and try again.');
+}
+
+// Why the first copy to this phone has not been made yet.
+function startProblem(reason) {
+  if (reason === 'signin') return t('Sign in again, then try once more.');
+  if (reason === 'storage') return t('Could not save on this phone. Free some storage and try again.');
+  if (reason === 'engine') return t('Could not load this part of the app. Check your connection and try again.');
+  return t('Your data will be copied to this phone when there is a connection.');
 }
 
 export default function StoragePanel({ toast }) {
@@ -82,26 +88,6 @@ export default function StoragePanel({ toast }) {
     }
   }
 
-  async function toggleDevice(on) {
-    if (on) {
-      const yes = await ask({
-        title: t('Keep your data on this phone?'),
-        message: t('Your Salah log, personal challenges, charity and dua bookmarks will be saved on this phone and will work without a connection. They will not be backed up unless you also turn on Cloud sync: if you uninstall the app, clear its data or lose this phone, they are lost.'),
-        confirmLabel: t('Keep on this phone'),
-      });
-      if (!yes) return;
-      await run('on', async () => { await device.turnOn(); return 'done'; }, t('Your data is now kept on this phone'));
-      return;
-    }
-    const yes = await ask({
-      title: t('Move your data back to your account?'),
-      message: t('What is on this phone will be uploaded to your account and kept there, as before.'),
-      confirmLabel: t('Move to my account'),
-    });
-    if (!yes) return;
-    await run('off', () => device.turnOff(), t('Your data is back in your account'));
-  }
-
   async function toggleSync(on) {
     await run('sync', () => device.setSync(on), on ? t('Cloud sync is on') : t('Cloud sync is off'));
   }
@@ -122,8 +108,7 @@ export default function StoragePanel({ toast }) {
       });
     if (!yes) return;
     const doing = choiceFor || 'now';
-    if (doing === 'off') await run('off', () => device.turnOff(keep), t('Your data is back in your account'));
-    else if (doing === 'sync') await run('sync', () => device.setSync(true, keep), t('Cloud sync is on'));
+    if (doing === 'sync') await run('sync', () => device.setSync(true, keep), t('Cloud sync is on'));
     else await run('now', () => device.syncNow(keep), t('Synced'));
   }
 
@@ -141,23 +126,24 @@ export default function StoragePanel({ toast }) {
     <>
       <div className="form-section-title">{t('On this phone')}</div>
 
-      <div className="tg-row tg-row-head">
-        <div>
-          <div className="tg-title">{t('Keep my data on this phone')}</div>
-          <div className="tg-sub">
-            {t('Your Salah log, personal challenges, charity and dua bookmarks are saved on this phone and work without a connection. Friends’ challenges and posts stay online.')}
-          </div>
-        </div>
-        <label className="tg-switch">
-          <input type="checkbox" checked={status.on} disabled={Boolean(busy)}
-                 onChange={(e) => toggleDevice(e.target.checked)}
-                 aria-label={t('Keep my data on this phone')} />
-          <span className="tg-slider"></span>
-        </label>
-      </div>
+      <p className="tg-sub storage-note">
+        {t('Your Salah log, personal challenges, charity and dua bookmarks are saved on this phone and work without a connection. Friends’ challenges and posts stay online.')}
+      </p>
 
-      {busy === 'on' && <p className="tg-sub storage-note">{t('Copying your data to this phone…')}</p>}
-      {busy === 'off' && <p className="tg-sub storage-note">{t('Moving your data to your account…')}</p>}
+      {!status.on && (
+        status.starting ? (
+          <p className="tg-sub storage-note">{t('Copying your data to this phone…')}</p>
+        ) : (
+          <div className="wa-status wa-status-bad">
+            <span className="material-symbols-rounded">info</span>
+            <span>{startProblem(status.startError)}</span>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => device.retryStart()}>
+              <span className="material-symbols-rounded" aria-hidden="true">refresh</span>
+              {t('Try again')}
+            </button>
+          </div>
+        )
+      )}
 
       {status.on && (
         <>

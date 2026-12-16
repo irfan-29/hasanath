@@ -1,8 +1,8 @@
 // The cloud copy of one person's private data, for the Android app.
 //
-// When "Keep my data on this phone" is on, the phone answers the private
-// routes itself (api/routes/privateData.js runs there). These two routes are
-// the only way that data then reaches the server:
+// The app keeps that data on the phone and answers the private routes itself
+// (api/routes/privateData.js runs there). These two routes are the only way
+// the data then reaches the server:
 //
 //   GET  /api/device/snapshot   the phone takes a copy
 //   PUT  /api/device/snapshot   the phone sends its copy back (Cloud sync, or

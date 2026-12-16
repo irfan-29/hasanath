@@ -1,9 +1,15 @@
 // A person's private data, kept on the phone.
 //
-// In the Android app, with "Keep my data on this phone" on (Settings > Storage
-// and sync), the private modules are answered here instead of by the server:
-// the salah log and its customisation, personal challenges, charity, stats and
-// dua bookmarks. Anything shared with other people still goes to the server.
+// In the Android app the private modules are answered here instead of by the
+// server: the salah log and its customisation, personal challenges, charity,
+// stats and dua bookmarks. That is what lets them work without a connection.
+// Anything shared with other people still goes to the server.
+//
+// It is not a setting. The first time an account is used on a phone, its data
+// is copied from the account to the phone (one request, so it needs a
+// connection once); until that has happened the server answers as it always
+// did. A browser, and an older app without the storage bridge, never come
+// here.
 //
 // The answers come from the server's own code (device-core/core.gen.js, built from api/ by
 // scripts/build-device-core.cjs), so a page cannot tell the difference. What
@@ -11,11 +17,15 @@
 //
 //   - The account's private data is one JSON file in the app's own storage,
 //     written through the Android bridge after every change.
-//   - With Cloud sync off, nothing is sent to the server. The file is the only
+//   - With Cloud sync on (it starts on), a copy is uploaded a couple of
+//     minutes after the last change (or as the app goes to the background),
+//     and changes made on another device are brought in when the app is
+//     opened. This is also the backup: without it the phone holds the only
 //     copy.
-//   - With Cloud sync on, a copy is uploaded a couple of minutes after the
-//     last change (or as the app goes to the background), and changes made on
-//     another device are brought in when the app is opened.
+//   - With Cloud sync off, nothing is sent to the server.
+//
+// The reader is asked once, after the first copy, whether to keep Cloud sync
+// on (components/StoragePrompt.jsx).
 //
 // If the cloud copy has moved on by the time this phone uploads, the phone
 // takes the newer copy and re-applies its own changes on top of it. It can do
@@ -35,6 +45,11 @@ const NETWORK_TIMEOUT_MS = 25 * 1000;
 // Far more changes than anyone makes between two syncs. Past this the phone
 // stops listing them and, if the cloud has changed too, asks which to keep.
 const JOURNAL_MAX = 4000;
+// A new copy on a phone starts with Cloud sync on: the data is backed up, and
+// the website and Telegram keep seeing it, unless the reader says otherwise.
+const SYNC_BY_DEFAULT = true;
+// How soon to try the first copy again after it could not be made.
+const START_RETRY_MS = 60 * 1000;
 
 // The requests this module answers, without the /api prefix.
 const PRIVATE = /^\/(challenges|charity|salah|stats|duas\/bookmarks)(\/|\?|$)/;
@@ -49,6 +64,9 @@ let chain = Promise.resolve();
 let timer = null;
 let syncing = null;
 let lastError = '';
+let starting = null;    // the first copy being made, while it is
+let startError = '';    // why the last attempt failed: offline | signin | storage | engine
+let startTimer = null;
 const listeners = new Set();
 
 // ---- The phone's storage ---------------------------------------------------
@@ -177,6 +195,11 @@ export function isOn() {
 
 export function handles(method, path) {
   return isOn() && PRIVATE.test(path);
+}
+
+// Whether a request is one of the private kind, whoever ends up answering it.
+export function isPrivate(path) {
+  return PRIVATE.test(path);
 }
 
 // Answer one request from the phone's copy. Resolves to { status, body }, or to
@@ -493,30 +516,36 @@ export function syncNow(keep) {
   return syncing;
 }
 
-// ---- The switches ----------------------------------------------------------
+// ---- Starting, and the one switch ------------------------------------------
 
-// Start keeping this account's private data on the phone. Needs a connection
-// once, to take a copy of what the account holds.
-export async function turnOn() {
+// Take a copy of what the account holds and keep it on the phone from here
+// on. Needs a connection, once.
+async function turnOn() {
   if (!available()) throw new Error('unavailable');
   if (isOn()) return;
+  const forId = account.id;
   await loadEngine();
   const remote = await ask('GET', '/device/snapshot');
+  // Somebody else signed in (or out) while that was in the air.
+  if (!account || account.id !== forId) throw new Error('changed');
   await inTurn(async () => {
+    if (isOn()) return;
     state = {
       v: FILE_VERSION,
       id: account.id,
       on: true,
-      sync: false,
+      sync: SYNC_BY_DEFAULT,
+      // Not yet asked whether to keep Cloud sync on.
+      asked: false,
       doc: null,
       baseRev: remote.rev,
       changed: false,
       changedAt: 0,
       firstChangeAt: 0,
       journal: [],
-      journalComplete: false,
+      journalComplete: SYNC_BY_DEFAULT,
       needsChoice: false,
-      syncedAt: 0,
+      syncedAt: SYNC_BY_DEFAULT ? Date.now() : 0,
       startedAt: Date.now(),
       limits: remote.limits || null,
     };
@@ -531,26 +560,61 @@ export async function turnOn() {
     }
     openUser();
   });
-  emit();
 }
 
-// Go back to keeping the data in the account. The phone's copy is uploaded
-// first; only then is it removed from the phone. Returns 'done' or 'choice'.
-export async function turnOff(keep) {
-  if (!isOn()) return 'done';
-  const outcome = await reconcile(keep);
-  if (outcome !== 'done') return outcome;
-  await inTurn(async () => {
-    if (timer) { clearTimeout(timer); timer = null; }
-    const native = bridge();
-    if (typeof native.privateDelete === 'function') native.privateDelete(fileName(account.id));
-    else native.privateWrite(fileName(account.id), '');
-    state = null;
-    user = null;
-  });
-  lastError = '';
+// Make the first copy, if this account does not have one on the phone yet.
+// Called when the app learns who is signed in, when the network returns, and
+// on a timer after a failure; a call while one is running joins it.
+function begin() {
+  if (starting) return starting;
+  if (isOn() || !available() || !network) return Promise.resolve();
+  if (startTimer) { clearTimeout(startTimer); startTimer = null; }
+  const forId = account.id;
+  starting = turnOn()
+    .then(() => { startError = ''; })
+    .catch((err) => {
+      if (!account || account.id !== forId) return;
+      if (err && err.status === 401) startError = 'signin';
+      else if (err && (err.message === 'storage' || err.message === 'engine')) startError = err.message;
+      else startError = 'offline';
+      // Signed out on the server: nothing to retry until somebody signs in.
+      if (startError !== 'signin') startTimer = setTimeout(() => { begin(); }, START_RETRY_MS);
+    })
+    .finally(() => {
+      starting = null;
+      emit();
+    });
   emit();
-  return 'done';
+  return starting;
+}
+
+export function retryStart() {
+  return begin();
+}
+
+// For a request of the private kind made in the moment the first copy is
+// being taken: wait for it (not for long), so the request is answered by
+// whoever will hold the data, and no change slips in between the copy being
+// read and the phone taking over.
+export function whenStarted(patience = 8000) {
+  if (!starting) return Promise.resolve();
+  return Promise.race([
+    starting.catch(() => {}),
+    new Promise((resolve) => { setTimeout(resolve, patience); }),
+  ]);
+}
+
+// The reader's answer to "keep Cloud sync on?", asked once per account on a
+// phone. Returns 'done' or 'choice' like setSync.
+export async function answerAsk(keepOn) {
+  if (!isOn()) return 'done';
+  await inTurn(async () => {
+    state.asked = true;
+    writeFile();
+  });
+  emit();
+  if (keepOn) return 'done';
+  return setSync(false);
 }
 
 // Turn Cloud sync on or off. Turning it on brings the two copies together
@@ -588,6 +652,11 @@ export function status() {
   return {
     available: available(),
     on: isOn(),
+    // The first copy: being made now, or why it could not be made.
+    starting: Boolean(starting),
+    startError: isOn() ? '' : startError,
+    // The reader has not yet been asked whether to keep Cloud sync on.
+    ask: Boolean(state && state.on && state.asked === false),
     sync: Boolean(state && state.sync),
     changed: Boolean(state && state.changed),
     needsChoice: Boolean(state && state.needsChoice),
@@ -619,22 +688,34 @@ export function setAccount(session) {
   const id = session && session.isLoggedIn && session.id ? String(session.id) : null;
   if (account && account.id === id) {
     if (account && session) account.username = session.username || account.username;
+    // The same account, still without its copy on this phone (the last try
+    // failed, or the session had run out): try again now.
+    if (id && bridge() && !isOn()) begin();
     return;
   }
   if (timer) { clearTimeout(timer); timer = null; }
+  if (startTimer) { clearTimeout(startTimer); startTimer = null; }
   account = id ? { id, username: (session && session.username) || '' } : null;
   state = null;
   user = null;
   lastError = '';
+  startError = '';
   if (id && bridge()) {
     const stored = readFile(id);
     if (stored && stored.on && stored.doc) {
       state = stored;
       if (!Array.isArray(state.journal)) state.journal = [];
+      // A copy made when this was still a switch: its owner chose how it
+      // syncs then, so they are not asked now.
+      if (state.asked === undefined) state.asked = true;
       // Fetch the engine now rather than on the first tap, and while there is
       // a connection to fetch it with.
       loadEngine().catch(() => {});
       if (state.sync) setTimeout(() => { syncNow().catch(() => {}); }, 2500);
+    } else {
+      // No copy on this phone yet: make it now. Until it is made the server
+      // answers, as it always did.
+      begin();
     }
   }
   emit();
@@ -653,5 +734,7 @@ if (typeof document !== 'undefined') {
   });
   window.addEventListener('online', () => {
     if (isOn() && state.sync && state.changed) syncNow().catch(() => {});
+    // The first copy could not be made without a connection: now it can.
+    if (!isOn() && available()) begin();
   });
 }

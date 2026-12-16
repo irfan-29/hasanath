@@ -8383,6 +8383,18 @@ body {
   margin-top: 1.25rem;
 }
 
+/* Two answers that are both real choices, one above the other at full width,
+   so neither label wraps however long the language makes it. */
+.confirm-actions.confirm-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.confirm-actions.confirm-actions-stack .btn {
+  width: 100%;
+  justify-content: center;
+}
+
 /* The line above a page that is showing what this device kept from last
    time, not the server's answer (components/OfflineNotice.jsx). In the flow of
    the page, so it never sits on top of the header or a sticky announcement. */
