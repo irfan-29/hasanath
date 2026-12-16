@@ -73,7 +73,9 @@ const HIJRI_ADJUSTMENTS = [
 // The heading list shared by the Settings index and each section page's
 // "Other settings" footer. Every row is a link, so the browser handles the
 // history and a phone gets its usual back gesture for free.
-function SettingsLinks({ entries }) {
+// `children` are extra rows for the same list, drawn after the sections, so
+// they share its spacing.
+function SettingsLinks({ entries, children = null }) {
   return (
     <div className="settings-nav">
       {entries.map((entry) => (
@@ -86,6 +88,7 @@ function SettingsLinks({ entries }) {
           <span className="settings-nav-chevron material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
         </Link>
       ))}
+      {children}
     </div>
   );
 }
@@ -584,11 +587,11 @@ export default function SettingsPage() {
           <p>{t('Customise your experience')}</p>
         </div>
         <div className="settings-nav-wrap">
-          <SettingsLinks entries={sections} />
-          {/* The short tour of what the app has, shown once after the first
-              sign-in, for anyone who wants to see it again. The app shell
-              opens it (App.jsx). */}
-          <div className="settings-nav">
+          <SettingsLinks entries={sections}>
+            {/* The short tour of what the app has, shown once after the first
+                sign-in, for anyone who wants to see it again. The app shell
+                opens it (App.jsx). A row of the same list, so it keeps the
+                list's spacing. */}
             <button type="button" className="settings-nav-row settings-nav-button"
                     onClick={() => window.dispatchEvent(new Event('hasanath:tour'))}>
               <span className="settings-nav-icon material-symbols-rounded" aria-hidden="true">explore</span>
@@ -598,7 +601,7 @@ export default function SettingsPage() {
               </span>
               <span className="settings-nav-chevron material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
             </button>
-          </div>
+          </SettingsLinks>
           <AndroidAppVersion />
         </div>
       </>

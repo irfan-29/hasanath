@@ -2813,6 +2813,15 @@ app.delete("/api/friends/:username", requireLogin, async function(req, res){
 
 app.get("/api/notifications", requireLogin, async function(req, res){
     try {
+        // Invitations to challenges that have since been deleted (or already
+        // answered elsewhere) are cleared before the list is read, so nobody
+        // is shown Accept and Decline for something that is gone. A failure
+        // here must not cost the reader their notifications.
+        try {
+            await friendChallengesService.dropDeadInvitations(req.user._id);
+        } catch (err) {
+            console.error("api/notifications dead invitations:", err.message);
+        }
         const [items, unread] = await Promise.all([
             appNotifications.listFor(req.user._id),
             appNotifications.unreadCount(req.user._id)

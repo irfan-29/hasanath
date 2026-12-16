@@ -95,6 +95,23 @@ async function removeRelated(userId, filter) {
     await AppNotification.deleteMany({ user: userId, ...filter });
 }
 
+// The same notification, for everybody who has it. An invitation to a
+// challenge that has been deleted is nobody's to answer any more. The filter
+// must name what to remove: an empty one would remove everything.
+async function removeEverywhere(filter) {
+    if (!filter || !filter.type) return;
+    await AppNotification.deleteMany(filter);
+}
+
+// The challenges this account still holds an invitation notification for.
+async function invitedChallengeIds(userId) {
+    if (!userId) return [];
+    const rows = await AppNotification.find({ user: userId, type: "challenge_invite" })
+        .select("data.challengeId")
+        .lean();
+    return [...new Set(rows.map((row) => String((row.data && row.data.challengeId) || "")).filter(Boolean))];
+}
+
 async function removeForUser(userId) {
     if (!userId) return;
     await AppNotification.deleteMany({ user: userId });
@@ -103,6 +120,8 @@ async function removeForUser(userId) {
 module.exports = {
     present,
     push,
+    removeEverywhere,
+    invitedChallengeIds,
     listFor,
     unreadCount,
     markRead,

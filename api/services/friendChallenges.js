@@ -549,6 +549,12 @@ async function removeOrLeave(viewer, challengeId) {
 
     if (String(challenge.creator) === String(viewer._id)) {
         await FriendChallenge.deleteOne({ _id: challenge._id });
+        // Everyone still holding an invitation to it would be left with
+        // Accept and Decline buttons for a challenge that no longer exists.
+        await appNotifications.removeEverywhere({
+            type: "challenge_invite",
+            "data.challengeId": String(challenge._id)
+        });
         return { ok: true, deleted: true };
     }
 
@@ -559,7 +565,37 @@ async function removeOrLeave(viewer, challengeId) {
     return { ok: true, left: true };
 }
 
+// Invitations this account can no longer answer: the challenge was deleted,
+// or the account is no longer waiting to answer it (removed from it, or it
+// answered on another device). Deleting a challenge removes its invitations
+// from now on (removeOrLeave); this clears the ones left from before, and any
+// other way one could be stranded, each time the notifications are opened.
+// Costs one small query, and nothing at all for an account with no
+// invitations.
+async function dropDeadInvitations(viewerId) {
+    const all = await appNotifications.invitedChallengeIds(viewerId);
+    if (!all.length) return 0;
+    const ids = all.filter((id) => /^[a-f0-9]{24}$/i.test(id));
+
+    const open = ids.length
+        ? await FriendChallenge.find({
+            _id: { $in: ids },
+            participants: { $elemMatch: { user: viewerId, status: "pending" } }
+        }).select("_id").lean()
+        : [];
+    const alive = new Set(open.map((row) => String(row._id)));
+    const dead = all.filter((id) => !alive.has(id));
+    if (!dead.length) return 0;
+
+    await appNotifications.removeRelated(viewerId, {
+        type: "challenge_invite",
+        "data.challengeId": { $in: dead }
+    });
+    return dead.length;
+}
+
 module.exports = {
+    dropDeadInvitations,
     isoDay,
     computeStreak,
     bestRunFrom,
