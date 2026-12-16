@@ -1462,6 +1462,8 @@ window.HASANATH_I18N = {
     "This changes the app’s menus and messages, and makes the main Qur’an translation one in that language. Your other translations are kept, and you can change them in Settings > Quran.": "இது செயலியின் மெனுக்களையும் செய்திகளையும் மாற்றும்; முதன்மைக் குர்ஆன் மொழிபெயர்ப்பையும் அந்த மொழியிலான ஒன்றாக மாற்றும். உங்கள் மற்ற மொழிபெயர்ப்புகள் அப்படியே இருக்கும்; அவற்றை அமைப்புகள் > குர்ஆன் என்பதில் மாற்றலாம்.",
     "App tour": "செயலி அறிமுகம்",
     "A short look at what Hasanath has and where to find it.": "Hasanath-இல் என்னென்ன உள்ளது, அவை எங்கே உள்ளன என்பதற்கான சுருக்கமான பார்வை.",
-    "Welcome to Hasanath. Choose your language to begin.": "Hasanath-க்கு வரவேற்கிறோம். தொடங்க, உங்கள் மொழியைத் தேர்ந்தெடுங்கள்."
+    "Welcome to Hasanath. Choose your language to begin.": "Hasanath-க்கு வரவேற்கிறோம். தொடங்க, உங்கள் மொழியைத் தேர்ந்தெடுங்கள்.",
+    "Turn Cloud sync on": "கிளவுட் ஒத்திசைவை இயக்கு",
+    "Keep Cloud sync off": "கிளவுட் ஒத்திசைவை நிறுத்தியே வை"
   }
 };

@@ -1460,6 +1460,8 @@ window.HASANATH_I18N = {
     "This changes the app’s menus and messages, and makes the main Qur’an translation one in that language. Your other translations are kept, and you can change them in Settings > Quran.": "اس سے ایپ کے مینو اور پیغامات بدل جاتے ہیں، اور قرآن کا بنیادی ترجمہ بھی اسی زبان کا ہو جاتا ہے۔ آپ کے باقی ترجمے برقرار رہتے ہیں، اور آپ انہیں ترتیبات > قرآن میں بدل سکتے ہیں۔",
     "App tour": "ایپ کا تعارف",
     "A short look at what Hasanath has and where to find it.": "ایک مختصر نظر کہ Hasanath میں کیا ہے اور کہاں ملتا ہے۔",
-    "Welcome to Hasanath. Choose your language to begin.": "Hasanath میں خوش آمدید۔ شروع کرنے کے لیے اپنی زبان منتخب کریں۔"
+    "Welcome to Hasanath. Choose your language to begin.": "Hasanath میں خوش آمدید۔ شروع کرنے کے لیے اپنی زبان منتخب کریں۔",
+    "Turn Cloud sync on": "کلاؤڈ سنک آن کریں",
+    "Keep Cloud sync off": "کلاؤڈ سنک بند رہنے دیں"
   }
 };

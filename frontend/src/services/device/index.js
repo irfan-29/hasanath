@@ -604,17 +604,22 @@ export function whenStarted(patience = 8000) {
   ]);
 }
 
-// The reader's answer to "keep Cloud sync on?", asked once per account on a
-// phone. Returns 'done' or 'choice' like setSync.
-export async function answerAsk(keepOn) {
+// The reader's answer to "keep a backup in your account?", asked once per
+// account on a phone: whether they want Cloud sync on. Returns 'done', or
+// 'choice' when turning it on found the phone and the account holding
+// different data and the reader has to say which to keep (Settings > Storage
+// and sync shows that). Turning it on needs the server; if that fails the
+// error is thrown and the question stays unanswered, to be asked again.
+export async function answerAsk(wantSync) {
   if (!isOn()) return 'done';
+  let outcome = 'done';
+  if (Boolean(wantSync) !== Boolean(state.sync)) outcome = await setSync(Boolean(wantSync));
   await inTurn(async () => {
     state.asked = true;
     writeFile();
   });
   emit();
-  if (keepOn) return 'done';
-  return setSync(false);
+  return outcome;
 }
 
 // Turn Cloud sync on or off. Turning it on brings the two copies together
@@ -705,9 +710,11 @@ export function setAccount(session) {
     if (stored && stored.on && stored.doc) {
       state = stored;
       if (!Array.isArray(state.journal)) state.journal = [];
-      // A copy made when this was still a switch: its owner chose how it
-      // syncs then, so they are not asked now.
-      if (state.asked === undefined) state.asked = true;
+      // A copy made when this was still a switch has no record of the
+      // question. With Cloud sync on there is nothing to ask. With it off the
+      // phone holds the only copy, which is exactly what the question is
+      // about, so its owner is asked once like everybody else.
+      if (state.asked === undefined) state.asked = Boolean(state.sync);
       // Fetch the engine now rather than on the first tap, and while there is
       // a connection to fetch it with.
       loadEngine().catch(() => {});

@@ -506,15 +506,20 @@ notifications) and every other setting stays on the server.
   that moment waits for the copy. If it cannot be made it is tried again every
   minute and when the network returns, and Settings > Storage and sync says
   so. It used to be a switch ("Keep my data on this phone", off by default);
-  a copy made then keeps the sync choice its owner made.
+  a copy made then keeps the sync choice its owner made, and if that choice
+  was off its owner is asked the backup question once, like everybody else.
 - **Cloud sync is the one switch, and it starts on.** A copy goes to the
   account two minutes after the last change (five at most after the first), or
   at once when the app goes to the background, and changes made on another
   device or on the website are brought in when the app is opened. It is also
   the backup.
-- **The reader is asked once**, after the first copy, whether to keep Cloud
-  sync on (`components/StoragePrompt.jsx`). Tapping outside the question
-  decides nothing, and it returns at the next start until answered.
+- **The reader is asked once**, after the first copy, whether to keep a
+  backup in their account (`components/StoragePrompt.jsx`): "Keep Cloud sync
+  on" or "Turn Cloud sync off" for a new copy, "Turn Cloud sync on" or "Keep
+  Cloud sync off" for an older copy that has it off. Tapping outside the
+  question decides nothing, and it returns at the next start until answered.
+  Turning it on needs a connection; if the phone and the account hold
+  different data the Storage page then asks which to keep.
 - **With Cloud sync off, nothing private is sent to the server and the phone
   holds the only copy.** Uninstalling the app, clearing its data or losing the
   phone loses it; the Storage page says so for as long as it is off.
