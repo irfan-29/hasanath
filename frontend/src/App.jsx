@@ -339,6 +339,11 @@ function Shell() {
     window.addEventListener('hasanath:tour', open);
     return () => window.removeEventListener('hasanath:tour', open);
   }, []);
+  // In the Android app, whether the backup question is waiting to be answered
+  // (components/StoragePrompt.jsx). The announcement popup waits for it.
+  const [backupAsked, setBackupAsked] = useState(() => deviceData.status().ask);
+  useEffect(() => deviceData.subscribe(() => setBackupAsked(deviceData.status().ask)), []);
+
   const session = meta && meta.session ? meta.session : null;
   const welcomeDue = Boolean(session && session.isLoggedIn && session.welcome && !meta.offline && !welcomeClosed);
 
@@ -415,7 +420,7 @@ function Shell() {
       <ToastProvider>
       <ConfirmProvider>
         <Navbar session={resolved} />
-        <AnnouncementBanner />
+        <AnnouncementBanner holdPopup={welcomeDue || tourOpen || backupAsked} />
         <div className="main-content">
         <OfflineNotice />
         <Routes>

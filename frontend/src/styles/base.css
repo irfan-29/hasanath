@@ -19131,7 +19131,8 @@ html[data-glass="on"] :where(
   .salah-settings-more-menu,
   .stats-module-filter-menu,
   .surah-dropdown,
-  .surah-sticky-bar
+  .surah-sticky-bar,
+  .welcome-card
 ) {
   background: var(--glass-float);
   border-color: var(--glass-line);

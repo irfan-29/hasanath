@@ -60,10 +60,14 @@ function Cta({ banner, className, onInternal }) {
   );
 }
 
-export default function AnnouncementBanner() {
+// `holdPopup` keeps the one-time popup back while the app is asking the
+// reader something of its own (the first-time welcome, the backup question),
+// so two dialogs are never on top of each other. It is shown as soon as that
+// is over; nothing is dismissed by waiting.
+export default function AnnouncementBanner({ holdPopup = false }) {
   const { banners, dismissOtb } = useSession();
   const sticky = banners && banners.sticky ? banners.sticky[0] : null;
-  const otb = banners ? banners.otb : null;
+  const otb = banners && !holdPopup ? banners.otb : null;
   const [dismissedSticky, setDismissedSticky] = useState(readDismissed);
   const [stickyExpanded, setStickyExpanded] = useState(false);
   const [stickyOverflows, setStickyOverflows] = useState(false);
