@@ -3693,6 +3693,10 @@ hr {
   margin: 0;
 }
 
+/* A choice with no "Send now" button beside it keeps no room for one, so its
+   hint can use the whole row (and, right to left, its check sits at the edge). */
+.tg-row-module.tg-row-wide { padding-right: 0; }
+
 .tg-send-btn {
   position: absolute;
   top: 50%;
@@ -8317,8 +8321,8 @@ body {
 
 .daily-ayah-mark {
   position: absolute;
-  inset-inline-end: 0.6rem;
-  bottom: -2.6rem;
+  inset-inline-end: 1.5rem;
+  bottom: -5.2rem;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 11rem;
   line-height: 1;
@@ -8329,16 +8333,12 @@ body {
 
 [data-theme="dark"] .daily-ayah-mark { color: rgba(255, 255, 255, 0.06); }
 
-/* The meaning is set in the same face as a translation in the reader
-   (.ayah-translation-text), and grows with Settings > Appearance >
-   Translation size like it. */
+/* The meaning is a translation exactly as the surah page shows one: the
+   element also carries .ayah-translation-text, which gives it the reader's
+   face, size, weight and line height (and Settings > Appearance >
+   Translation size). Only the centring is the card's own. */
 .daily-ayah-text {
   margin: 0;
-  font-family: 'Mukta Malar', sans-serif;
-  font-size: calc(1.2rem * var(--translation-font-scale, 1));
-  line-height: 1.6;
-  font-weight: 500;
-  color: var(--color-text);
   text-align: center;
 }
 
@@ -8348,6 +8348,7 @@ body {
   font-size: var(--arabic-size);
   line-height: 2;
   font-weight: 400;
+  color: var(--color-text);
 }
 
 .daily-ayah-cite {

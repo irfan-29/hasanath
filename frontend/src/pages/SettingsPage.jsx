@@ -6,6 +6,7 @@ import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
+import PostNotificationsPanel from '../components/settings/PostNotificationsPanel';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
 import SalahPanel from '../components/settings/SalahPanel';
 import StoragePanel from '../components/settings/StoragePanel';
@@ -1151,6 +1152,9 @@ export default function SettingsPage() {
       <div className="settings-tabpanel">
       {/* ---- Phone notifications (Android app only; renders nothing elsewhere) ---- */}
       <PhoneNotifications toast={toast} />
+
+      {/* ---- New posts: whose are announced (an account choice, any device) ---- */}
+      {isLoggedIn && <PostNotificationsPanel toast={toast} />}
 
       {/* ---- Telegram ---- */}
       <div className="form-section-title">{t('Telegram Notifications')}</div>

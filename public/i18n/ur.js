@@ -1462,6 +1462,16 @@ window.HASANATH_I18N = {
     "A short look at what Hasanath has and where to find it.": "ایک مختصر نظر کہ Hasanath میں کیا ہے اور کہاں ملتا ہے۔",
     "Welcome to Hasanath. Choose your language to begin.": "Hasanath میں خوش آمدید۔ شروع کرنے کے لیے اپنی زبان منتخب کریں۔",
     "Turn Cloud sync on": "کلاؤڈ سنک آن کریں",
-    "Keep Cloud sync off": "کلاؤڈ سنک بند رہنے دیں"
+    "Keep Cloud sync off": "کلاؤڈ سنک بند رہنے دیں",
+
+    // frontend/src/components/settings/PostNotificationsPanel.jsx
+    "From everyone": "سب کی طرف سے",
+    "Any post or video shared in Hasanath": "Hasanath میں شیئر کی گئی کوئی بھی پوسٹ یا ویڈیو",
+    "Only from my friends": "صرف میرے دوستوں کی طرف سے",
+    "Posts and videos shared by your friends": "آپ کے دوستوں کی شیئر کی ہوئی پوسٹس اور ویڈیوز",
+    "No notifications about new posts": "نئی پوسٹس کی کوئی اطلاع نہیں",
+    "Post Notifications": "پوسٹ کی اطلاعات",
+    "New posts": "نئی پوسٹس",
+    "Choose whose new posts and videos you are told about.": "منتخب کریں کہ کس کی نئی پوسٹس اور ویڈیوز کی اطلاع آپ کو دی جائے۔"
   }
 };

@@ -18,6 +18,8 @@ const appNotificationSchema = new mongoose.Schema({
             "challenge_invite",
             "challenge_accepted",
             "challenge_declined",
+            // Someone shared a post (services/postNotifications.js).
+            "new_post",
             // A message from the admin portal, fanned out to every account.
             "admin_announcement",
             // An admin reply to a contact-admin message.

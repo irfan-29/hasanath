@@ -236,9 +236,11 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
             {/* The meaning only, in the reader's own translation; the Arabic
                 is one tap away in the reader. With no translation to show,
                 the Arabic is shown instead. `dir="auto"` lets an Urdu
-                translation read right to left whatever the app language. */}
+                translation read right to left whatever the app language.
+                It carries the surah page's own translation class, so the
+                face, size and weight are the reader's, not a copy of them. */}
             {shown.translationText ? (
-              <p className="daily-ayah-text" dir="auto">{shown.translationText}</p>
+              <p className="ayah-translation-text daily-ayah-text" dir="auto">{shown.translationText}</p>
             ) : (
               <p className="daily-ayah-text daily-ayah-arabic" dir="rtl" lang="ar" style={{ fontFamily: `'${favoriteFont}', serif` }}>
                 {shown.arabicText}

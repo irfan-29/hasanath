@@ -43,6 +43,7 @@ const friendChallengesService = require("./services/friendChallenges.js");
 const prayerTimes = require("./services/prayerTimes.js");
 const challengeDays = require("./utils/challengeDays.js");
 const appNotifications = require("./services/appNotifications.js");
+const postNotifications = require("./services/postNotifications.js");
 const bannersService = require("./services/banners.js");
 const broadcastsService = require("./services/broadcasts.js");
 const adminStatsService = require("./services/adminStats.js");
@@ -1766,8 +1767,20 @@ app.post("/api/posts", requireLogin, requireCanPost, postAccountLimiter, async f
         // subscriber; a younger account's post is in the feed but is not pushed
         // to people's phones.
         const waits = await limits.postingWaits();
-        if (postModeration.mayBroadcast(req.user, waits.broadcastMs)) {
+        const established = postModeration.mayBroadcast(req.user, waits.broadcastMs);
+        if (established) {
             broadcastNewPost(post).catch((err) => console.error("notify: new post -", err.message));
+        }
+
+        // The notifications inside the app (and so on people's phones): to
+        // everyone who has not narrowed or turned them off, or, from a younger
+        // account, to its friends only. Waited for, because the server may be
+        // paused the moment the answer is sent; a failure costs the post
+        // nothing.
+        try {
+            await postNotifications.announce(post, req.user, { toEveryone: established });
+        } catch (err) {
+            console.error("notify: new post rows -", err.message);
         }
 
         res.status(201).json({ post: presentPost(post, req) });
@@ -1869,6 +1882,8 @@ app.delete("/api/posts/:id", requireLogin, async function(req, res){
         // The reports pointed at a post that no longer exists. Leaving them
         // would keep deleted content in the moderation queue.
         await PostReport.deleteMany({ post: post._id });
+        // And nobody keeps a notification that opens a post that is gone.
+        await postNotifications.retract(post._id);
         res.json({ ok: true });
     } catch (err) {
         console.error("api/posts/:id DELETE:", err.message);
@@ -1926,6 +1941,7 @@ app.post("/api/posts/:id/report", requireLogin, async function(req, res){
             post.statusReason = "reported";
             // Reported posts do not auto-publish: a person has to look at them.
             await post.save();
+            await postNotifications.retract(post._id);
             hidden = true;
         }
 
@@ -2048,6 +2064,9 @@ app.post("/api/users/:id/block", requireLogin, async function(req, res){
         // with buttons for a request that is gone, the other with a link to
         // a profile that is now closed to them.
         await appNotifications.removeBetween(req.user._id, target._id, ["friend_request", "friend_accepted"]);
+        // Their posts are hidden from this person from now on; so are the
+        // notifications about them. (Nothing changes for the other account.)
+        await postNotifications.retractFor(req.user._id, target._id);
         res.json({ ok: true, blocked: true });
     } catch (err) {
         console.error("api/users/:id/block:", err.message);
@@ -2206,6 +2225,7 @@ app.post("/api/admin/posts/:id/reject", requireLogin, requireAdmin, async functi
         post.reviewedAt = new Date();
         post.reviewedBy = req.user._id;
         await post.save();
+        await postNotifications.retract(post._id);
 
         await PostReport.updateMany(
             { post: post._id, status: "open" },
@@ -2482,7 +2502,11 @@ app.patch("/api/admin/users/:id", requireLogin, requireAdmin, async function(req
             // Their posts are hidden (or shown again) in the same step, and a
             // suspended account is signed out everywhere at once.
             await Posts.updateMany({ author: target._id }, { $set: { authorSuspended: body.suspended } });
-            if (body.suspended) await endSessionsFor(target.email);
+            if (body.suspended) {
+                await endSessionsFor(target.email);
+                // Their posts are hidden, so the notifications about them go.
+                await postNotifications.retractAuthor(target._id);
+            }
             console.log("admin: " + (req.user.username || req.user.email) + (body.suspended ? " suspended " : " restored ") + (target.username || target.email));
 
             return res.json({
@@ -2826,6 +2850,8 @@ app.get("/api/notifications", requireLogin, async function(req, res){
         try {
             await friendChallengesService.dropDeadInvitations(req.user._id);
             await friendsService.dropDeadRequests(req.user._id);
+            // And for posts this person can no longer open.
+            await postNotifications.dropDead(req.user._id, Posts, postModeration.visibleFilter(req.user));
         } catch (err) {
             console.error("api/notifications dead rows:", err.message);
         }
@@ -2836,6 +2862,25 @@ app.get("/api/notifications", requireLogin, async function(req, res){
         res.json({ items, unread });
     } catch (err) {
         console.error("api/notifications:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Whose posts this account is told about: "everyone" (the default),
+// "friends" or "off". Kept on the account, not on the device, because the
+// server decides who gets a notification when a post is published.
+app.get("/api/notifications/preferences", requireLogin, function(req, res){
+    res.json({ posts: postNotifications.choiceOf(req.user), choices: postNotifications.CHOICES });
+});
+
+app.post("/api/notifications/preferences", requireLogin, async function(req, res){
+    const posts = String((req.body && req.body.posts) || "");
+    if (!postNotifications.CHOICES.includes(posts)) return res.status(400).json({ error: "invalid-choice" });
+    try {
+        await User.updateOne({ _id: req.user._id }, { $set: { postNotifications: posts } });
+        res.json({ posts, choices: postNotifications.CHOICES });
+    } catch (err) {
+        console.error("api/notifications/preferences:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });
@@ -3246,6 +3291,7 @@ app.delete("/api/account", requireLogin, async function(req, res){
             $or: [{ reporter: user._id }, { postAuthor: user._id }]
         });
         await Posts.deleteMany({ author: user._id });
+        await postNotifications.retractAuthor(user._id);
         // Posts by others keep their like counts honest: remove this user from
         // every like list rather than deleting the posts.
         await Posts.updateMany({ likedBy: user._id }, { $pull: { likedBy: user._id } });

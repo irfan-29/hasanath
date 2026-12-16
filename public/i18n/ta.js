@@ -1464,6 +1464,16 @@ window.HASANATH_I18N = {
     "A short look at what Hasanath has and where to find it.": "Hasanath-இல் என்னென்ன உள்ளது, அவை எங்கே உள்ளன என்பதற்கான சுருக்கமான பார்வை.",
     "Welcome to Hasanath. Choose your language to begin.": "Hasanath-க்கு வரவேற்கிறோம். தொடங்க, உங்கள் மொழியைத் தேர்ந்தெடுங்கள்.",
     "Turn Cloud sync on": "கிளவுட் ஒத்திசைவை இயக்கு",
-    "Keep Cloud sync off": "கிளவுட் ஒத்திசைவை நிறுத்தியே வை"
+    "Keep Cloud sync off": "கிளவுட் ஒத்திசைவை நிறுத்தியே வை",
+
+    // frontend/src/components/settings/PostNotificationsPanel.jsx
+    "From everyone": "அனைவரிடமிருந்தும்",
+    "Any post or video shared in Hasanath": "Hasanath-இல் பகிரப்படும் எந்தப் பதிவும் வீடியோவும்",
+    "Only from my friends": "என் நண்பர்களிடமிருந்து மட்டும்",
+    "Posts and videos shared by your friends": "உங்கள் நண்பர்கள் பகிரும் பதிவுகளும் வீடியோக்களும்",
+    "No notifications about new posts": "புதிய பதிவுகள் பற்றிய அறிவிப்புகள் இல்லை",
+    "Post Notifications": "பதிவு அறிவிப்புகள்",
+    "New posts": "புதிய பதிவுகள்",
+    "Choose whose new posts and videos you are told about.": "யாருடைய புதிய பதிவுகள், வீடியோக்கள் பற்றி உங்களுக்கு அறிவிக்க வேண்டும் என்பதைத் தேர்ந்தெடுங்கள்."
   }
 };

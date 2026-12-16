@@ -21,6 +21,7 @@ const ICONS = {
   challenge_invite: 'emoji_events',
   challenge_accepted: 'local_fire_department',
   challenge_declined: 'close',
+  new_post: 'edit_note',
   admin_announcement: 'campaign',
   admin_reply: 'reply',
 };
