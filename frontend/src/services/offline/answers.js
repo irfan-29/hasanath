@@ -165,6 +165,42 @@ export async function find(path) {
   return null;
 }
 
+// A kept answer as it stands, or null. Unlike find() it is not announced as
+// "on show" and nothing is recalculated.
+export async function peek(path) {
+  if (owner === undefined) return null;
+  await ready;
+  try {
+    const record = await read(path);
+    return record ? record.payload : null;
+  } catch {
+    return null;
+  }
+}
+
+// Change a kept answer in place, so it shows what the reader has just done
+// before the server has been asked again (services/offline/outbox.js).
+// `change` gets the kept payload and may alter it or return a new one. With
+// nothing kept for the path there is nothing to change.
+export function patch(path, change) {
+  if (owner === undefined) return Promise.resolve(false);
+  const mine = owner;
+  return ready.then(() => inTurn(async () => {
+    if (owner !== mine) return false;
+    const record = await read(path);
+    if (!record) return false;
+    const next = change(record.payload);
+    await db.put(STORE, key(path), { at: record.at, payload: next === undefined ? record.payload : next });
+    return true;
+  })).catch(() => false);
+}
+
+// Who the kept answers belong to: "u:<id>", "guest", or undefined before the
+// app has said.
+export function ownerKey() {
+  return owner;
+}
+
 // Whether an answer is already kept, without reading it.
 export async function has(path) {
   if (owner === undefined) return false;

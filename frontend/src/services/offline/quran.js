@@ -46,7 +46,10 @@ export async function translationsFor(no, wanted) {
 
 // `state` is the reader-specific part (favourites, last read, sign-in) from
 // the server, or null when the server cannot be reached.
-export async function localSurah(no, translations, state) {
+// `remembered` stands in for the reader's own part when the server could not
+// be asked: what this device last knew of their favourites and where they
+// stopped (see rememberedState in services/api.js).
+export async function localSurah(no, translations, state, remembered = null) {
   const surah = await db.get('quran', Number(no));
   if (!surah) return null;
   const p = await prefs();
@@ -62,9 +65,9 @@ export async function localSurah(no, translations, state) {
     translations,
     primaryTranslationId: (state && state.primaryTranslationId) || p.primaryTranslationId || (translations[0] ? translations[0].id : null),
     favoriteFont: (state && state.favoriteFont) || p.favoriteFont || 'QPC-Hafs',
-    favouriteKeys: (state && state.favouriteKeys) || [],
-    isLoggedIn: Boolean(state && state.isLoggedIn),
-    lastRead: state ? state.lastRead : null,
+    favouriteKeys: (state && state.favouriteKeys) || (remembered && remembered.favouriteKeys) || [],
+    isLoggedIn: Boolean(state ? state.isLoggedIn : remembered && remembered.isLoggedIn),
+    lastRead: state ? state.lastRead : (remembered ? remembered.lastRead : null),
     previousSurah: surah.surahNo > 1 ? neighbour(index, surah.surahNo - 1) : null,
     nextSurah: surah.surahNo < 114 ? neighbour(index, surah.surahNo + 1) : null,
     offline: !state,

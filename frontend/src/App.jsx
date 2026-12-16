@@ -18,10 +18,11 @@ import { NotificationProvider } from './hooks/useNotifications.jsx';
 import { ConfirmProvider } from './components/ConfirmProvider';
 import { ToastProvider } from './components/ToastProvider';
 import useShareHandler from './hooks/useShareHandler';
-import { api, banners as bannersApi } from './services/api';
+import { api, banners as bannersApi, flushWaiting } from './services/api';
 import * as deviceData from './services/device';
 import * as keptAnswers from './services/offline/answers';
 import { keepForLater } from './services/offline/ahead';
+import * as outbox from './services/offline/outbox';
 import OfflineNotice from './components/OfflineNotice';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
@@ -117,6 +118,7 @@ function Shell() {
       // The answers kept for offline belong to one account; a different one
       // (or signing out) throws them away before any page asks for them.
       keptAnswers.setOwner(data.session);
+      outbox.load();
       setMeta(data);
       // Kept in step with sign-in and sign-out, so an offline start never
       // shows someone who has signed out.
@@ -134,6 +136,7 @@ function Shell() {
         if (cancelled) return;
         deviceData.setAccount(data.session);
         keptAnswers.setOwner(data.session);
+        outbox.load();
         setMeta(data);
         setBooted(true);
         try { localStorage.setItem(META_COPY_KEY, JSON.stringify(data)); } catch { /* full or private */ }
@@ -156,6 +159,7 @@ function Shell() {
         } catch { /* no usable copy */ }
         // The same account as last time: its kept answers open the screens.
         keptAnswers.setOwner(session);
+        outbox.load();
         setBooted(true);
       });
     return () => { cancelled = true; };
@@ -196,6 +200,17 @@ function Shell() {
     if (!installed) return undefined;
     const timer = window.setTimeout(() => { keepForLater(api.get, who); }, 9000);
     return () => window.clearTimeout(timer);
+  }, [booted, online, who]);
+
+  // What was changed without a connection (where the reader stopped, a
+  // favourite, a bookmark) is sent as soon as there is one: at the start, and
+  // whenever the device says the network is back.
+  useEffect(() => {
+    if (!booted) return undefined;
+    const send = () => { outbox.whenLoaded().then(flushWaiting); };
+    if (online) send();
+    window.addEventListener('online', send);
+    return () => window.removeEventListener('online', send);
   }, [booted, online, who]);
 
   const quranEditions = meta && !meta.offline ? meta.quranEditions : null;

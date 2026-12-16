@@ -20,6 +20,7 @@ import { storedTranslationIds, storedHadith } from './offline/downloads';
 import * as device from './device';
 import * as answers from './offline/answers';
 import { keepAgain } from './offline/ahead';
+import * as outbox from './offline/outbox';
 import { t } from '../i18n';
 
 const BASE = '/api';
@@ -66,7 +67,21 @@ async function request(path, { method = 'GET', body, formData, signal, direct = 
   // What the app reads is kept on this device as it arrives, and stands in
   // when the server cannot be reached (services/offline/answers.js). Never for
   // the phone's own sync, which must see the server or fail.
+  // A change that is the reader's own and safe to send late (where they
+  // stopped reading, a favourite, a bookmark) does not fail for want of a
+  // connection: it is kept and sent later (services/offline/outbox.js).
+  const mayWait = !direct && !formData && method !== 'GET' ? outbox.ruleFor(method, path, body) : null;
+  if (mayWait) return orWait(mayWait, path, { method, body, signal });
+
   const kept = method === 'GET' && !direct && !formData && answers.keeps(path);
+
+  // What was changed offline goes first, so this answer includes it. Never
+  // for long: with no connection the kept answer is shown anyway.
+  if (kept) {
+    await outbox.whenLoaded();
+    if (outbox.count()) await outbox.settle(sendWaiting, unreachable);
+  }
+
   let payload;
   let fromCopy = false;
   if (kept) {
@@ -76,7 +91,10 @@ async function request(path, { method = 'GET', body, formData, signal, direct = 
   }
 
   // Any answer from the server means it can be reached again.
-  if (!direct && !fromCopy) answers.serverAnswered(kept ? path : null);
+  if (!direct && !fromCopy) {
+    answers.serverAnswered(kept ? path : null);
+    if (outbox.count()) flushWaiting();
+  }
 
   // Settings come from the server, except the salah customisation when the
   // phone keeps the salah log: the prayers and values belong with the log.
@@ -105,6 +123,38 @@ async function request(path, { method = 'GET', body, formData, signal, direct = 
   return payload;
 }
 
+// One waiting change, sent as it was made.
+function sendWaiting(item) {
+  return fromServer(item.path, { method: item.method, body: item.body || undefined });
+}
+
+// Send whatever is waiting; safe to call at any time and as often as wanted.
+export function flushWaiting() {
+  return outbox.flush(sendWaiting, unreachable).catch(() => {});
+}
+
+// A change that may wait. With a connection it goes to the server as always.
+// Without one (or with earlier changes still waiting, which must arrive
+// first) it joins the waiting list. Either way the answers kept on this
+// device are changed to match, and the page gets the answer the server gives.
+async function orWait(rule, path, { method, body, signal }) {
+  if (!outbox.count()) {
+    try {
+      const payload = await fromServer(path, { method, body, signal });
+      answers.serverAnswered(null);
+      await rule.local(payload);
+      return payload;
+    } catch (err) {
+      if (!unreachable(err, signal)) throw err;
+    }
+  }
+  await outbox.add(rule, method, path, body);
+  const answer = await rule.local();
+  flushWaiting();
+  if (!answer) throw new ApiError('offline', 0, null);
+  return answer;
+}
+
 // A failure that says nothing about the request itself: no connection, or the
 // hosting platform between us and the server not answering.
 function unreachable(err, signal) {
@@ -122,6 +172,11 @@ async function orKeptAnswer(path, signal, ask) {
   const silence = new Promise((resolve) => { timer = setTimeout(() => resolve(SILENT), answers.SILENCE_MS); });
   const showCopy = (copy) => {
     answers.copyShown(path, copy.at);
+    // Marked (invisibly to JSON, so it is never stored or sent) for the few
+    // callers that must know the server did not see this request.
+    if (copy.payload && typeof copy.payload === 'object') {
+      Object.defineProperty(copy.payload, 'fromKeptAnswer', { value: true, enumerable: false });
+    }
     return { payload: copy.payload, fromCopy: true };
   };
 
@@ -228,8 +283,32 @@ function withTimeout(promise, ms) {
   });
 }
 
+// Opening a surah is itself a visit: the server moves it to the front of
+// "Continue Reading" when it answers. When it did not (no connection: the
+// text came from the phone or from a kept answer), the visit is recorded
+// here instead, at the verse already saved for that surah, and sent later.
+function recordVisit(no, lastRead) {
+  const ayahNo = lastRead && Number(lastRead.ayahNo) >= 1 ? Number(lastRead.ayahNo) : 1;
+  api.post('/quran/last-read', { surahNo: Number(no), ayahNo }).catch(() => {});
+}
+
+// What this device remembers of the reader's own part of a surah, for a
+// surah opened from the phone when the server has never been asked about it.
+async function rememberedState(no) {
+  const [index, list] = await Promise.all([answers.peek('/quran/index'), answers.peek('/quran/favourites')]);
+  const row = index && Array.isArray(index.lastReadHistory)
+    ? index.lastReadHistory.find((entry) => Number(entry.surahNo) === Number(no) && entry.ayahNo)
+    : null;
+  return {
+    lastRead: row ? { surahNo: Number(row.surahNo), ayahNo: Number(row.ayahNo) } : null,
+    favouriteKeys: list && Array.isArray(list.entries) ? list.entries.map((entry) => `${entry.surahNo}:${entry.ayahNo}`) : [],
+    isLoggedIn: String(answers.ownerKey() || '').startsWith('u:'),
+  };
+}
+
 async function surahFromServer(no) {
   const data = await api.get(`/quran/surah/${no}`);
+  if (data && data.fromKeptAnswer) recordVisit(no, data.lastRead);
   offlineQuran.savePrefs({
     primaryTranslationId: data.primaryTranslationId || null,
     favoriteFont: data.favoriteFont || 'QPC-Hafs',
@@ -258,6 +337,7 @@ async function surah(no) {
     const translations = await offlineQuran.translationsFor(n, editionIds);
     // A translation added on another device, not on this phone yet.
     if (!translations) return surahFromServer(n);
+    if (state.fromKeptAnswer) recordVisit(n, state.lastRead);
     return offlineQuran.localSurah(n, translations, state);
   }
 
@@ -265,7 +345,9 @@ async function surah(no) {
   const stored = await storedTranslationIds();
   const ids = (Array.isArray(remembered) ? remembered : stored).filter((id) => stored.includes(id));
   const translations = (await offlineQuran.translationsFor(n, ids)) || [];
-  return offlineQuran.localSurah(n, translations, null);
+  const own = await rememberedState(n);
+  recordVisit(n, own.lastRead);
+  return offlineQuran.localSurah(n, translations, null, own);
 }
 
 async function quranIndex() {

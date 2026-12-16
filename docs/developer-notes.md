@@ -430,9 +430,22 @@ line offers a refresh.
 - **A settings save** drops the kept prayer times and calendar, because the
   place, the method or the Hijri adjustment may have changed, and keeps the
   week again.
-- **Changes still need the server.** Marking a prayer or adding a charity
-  without a connection fails with a message, as before, unless "Keep my data
-  on this phone" is on, in which case the phone answers.
+- **Changes made without a connection** go one of three ways:
+
+  | The change | Offline |
+  |---|---|
+  | Where the reader stopped in a surah (and opening one), favourite ayahs, hadith and dua bookmarks, the recitation's position and reciter | Kept on the device, shown at once, and sent in order when the connection returns (`offline/outbox.js`) |
+  | Salah, challenges, charity, stats | Work when "Keep my data on this phone" is on (the Android app): the phone runs the server's own rules. Otherwise they fail with a message |
+  | Posts, friends, settings, account, sign-in, Telegram | Need the server |
+
+  A change may join the first row only if the page does not need anything
+  back from the server that the device cannot work out (a streak, a total, a
+  new record's id), and sending it late cannot surprise anybody. Each rule in
+  `outbox.js` says how the kept answers change meanwhile, so the screens show
+  it. A toggle tapped twice while waiting cancels itself. Before a page reads
+  from the server, whatever is waiting is sent first, so the answer includes
+  it. The waiting list belongs to one account and is dropped, unsent, when a
+  different one signs in.
 - **A screen never opened** has nothing kept, apart from the four the week
   ahead covers.
 
