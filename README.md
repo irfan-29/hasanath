@@ -287,6 +287,11 @@ living spec; update this file when a requirement changes.
   (`HasanathAndroid.nightMode()`), and the app tells the page when the phone
   switches while it is open (`hasanath:device-theme`). See
   `frontend/src/services/theme.js`.
+- [ ] Next Android build: the file picker hands the page every file chosen
+  (`pickedFiles`, `HasanathAndroid.canPickMany()`). Up to 1.2.1 choosing
+  several returned none, so until then a several-files field in the app
+  takes one at a time (see `canPickMany` in `admin/BannersPanel.jsx`). The
+  source already has the fix; it ships with the next version bump.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

@@ -452,6 +452,14 @@ public class MainActivity extends Activity {
         public String appVersion() { return versionName(MainActivity.this); }
 
         /**
+         * This build can hand the page several files from one visit to the
+         * picker (see pickedFiles). Earlier builds could not, so the page
+         * asks before offering a field that takes several.
+         */
+        @JavascriptInterface
+        public String canPickMany() { return "true"; }
+
+        /**
          * Whether the phone itself is in dark mode: "true" or "false". For the
          * "System" theme. The page cannot see this for itself: this window is
          * a light one, and that is what the WebView reports as the colour
@@ -1046,7 +1054,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_CHOOSER_REQUEST && fileCallback != null) {
-            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            fileCallback.onReceiveValue(pickedFiles(resultCode, data));
             fileCallback = null;
             return;
         }
@@ -1261,6 +1269,23 @@ public class MainActivity extends Activity {
         leftAt = android.os.SystemClock.elapsedRealtime();
         saveSessionCookie();
         CookieManager.getInstance().flush();
+    }
+
+    /**
+     * What the file picker returned, for the page. Several files chosen at
+     * once arrive as clip data, which FileChooserParams.parseResult does not
+     * read: it answered "nothing chosen", so a field that allows several
+     * pictures silently received none.
+     */
+    private static Uri[] pickedFiles(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null) return null;
+        android.content.ClipData clip = data.getClipData();
+        if (clip != null && clip.getItemCount() > 0) {
+            Uri[] many = new Uri[clip.getItemCount()];
+            for (int i = 0; i < many.length; i++) many[i] = clip.getItemAt(i).getUri();
+            return many;
+        }
+        return WebChromeClient.FileChooserParams.parseResult(resultCode, data);
     }
 
     /**

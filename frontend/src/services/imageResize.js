@@ -5,7 +5,8 @@
 // upload under the server's request limit, the popup quick to open, and the
 // storage small. The shape is kept: nothing is cropped.
 
-const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+// Types that may be see-through, and so must not be flattened to a JPEG.
+const KEEPS_ALPHA = ['image/png', 'image/webp'];
 
 function load(file) {
   return new Promise((resolve, reject) => {
@@ -25,8 +26,13 @@ function toBlob(canvas, type, quality) {
 // already inside it is re-encoded at its own size. A photo comes back as a
 // JPEG; a PNG or WebP (which may be see-through) keeps its transparency.
 export async function resizeImage(file, { maxSide = 1400, quality = 0.85 } = {}) {
-  if (!file || !TYPES.includes(file.type)) throw new Error('invalid-type');
-  const image = await load(file);
+  if (!file) throw new Error('invalid-type');
+  // Whether it is a picture is decided by whether the browser can read it,
+  // not by the type the file claims: a file picked inside the Android app
+  // often arrives with no type at all. (A format the browser cannot read,
+  // such as HEIC, fails here.)
+  const image = await load(file).catch(() => { throw new Error('invalid-type'); });
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error('invalid-type');
   const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
   const height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -37,7 +43,7 @@ export async function resizeImage(file, { maxSide = 1400, quality = 0.85 } = {})
   canvas.getContext('2d').drawImage(image, 0, 0, width, height);
 
   let blob = null;
-  if (file.type === 'image/jpeg') {
+  if (!KEEPS_ALPHA.includes(file.type) && !/\.(png|webp)$/i.test(file.name || '')) {
     blob = await toBlob(canvas, 'image/jpeg', quality);
   } else {
     // WebP where the browser can write it (much smaller), PNG where it cannot.

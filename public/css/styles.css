@@ -17005,6 +17005,13 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
 
 .admin-image-add { align-self: flex-start; }
 
+.admin-image-note {
+  margin: 0.5rem 0 0;
+  color: var(--color-danger, #dc2626);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .otb-kicker {
   display: block;
   margin-bottom: 0.35rem;

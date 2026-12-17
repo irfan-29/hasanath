@@ -32,6 +32,19 @@ const EMPTY = {
 
 const MAX_IMAGES = 5;
 
+// Can several pictures be chosen in one go? In a browser, yes. In the Android
+// app only from the build that hands them all over; before that, choosing
+// several returned none at all, so there the field takes one at a time.
+function canPickMany() {
+  const app = typeof window !== 'undefined' ? window.HasanathAndroid : null;
+  if (!app) return true;
+  try {
+    return typeof app.canPickMany === 'function' && String(app.canPickMany()) === 'true';
+  } catch (err) {
+    return false;
+  }
+}
+
 function when(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -82,16 +95,23 @@ export default function BannersPanel() {
   }
 
   const fileInput = useRef(null);
+  // What went wrong with a picked picture, shown beside the field itself.
+  const [imageNote, setImageNote] = useState('');
+  const many = canPickMany();
   const shownImages = form.images.filter((image) => !form.removed.includes(image.id));
   const imageCount = shownImages.length + form.added.length;
 
   async function pick(event) {
     const files = Array.from(event.target.files || []);
     event.target.value = '';
-    if (!files.length) return;
+    if (!files.length) {
+      // The picker closed with nothing. Say so: on a phone the form's own
+      // message area is far above this field.
+      setImageNote('No picture was chosen.');
+      return;
+    }
     const room = MAX_IMAGES - imageCount;
-    if (files.length > room) setError(`A popup can have up to ${MAX_IMAGES} images.`);
-    else setError('');
+    let note = files.length > room ? `A popup can have up to ${MAX_IMAGES} images.` : '';
     setBusy('images');
     const ready = [];
     for (const file of files.slice(0, Math.max(room, 0))) {
@@ -99,10 +119,11 @@ export default function BannersPanel() {
         const image = await resizeImage(file);
         ready.push({ ...image, preview: URL.createObjectURL(image.blob) });
       } catch (err) {
-        setError(`“${file.name}” is not a JPG, PNG or WebP picture.`);
+        note = `“${file.name || 'That file'}” could not be read as a picture. Use a JPG, PNG or WebP.`;
       }
     }
     setForm((current) => ({ ...current, added: [...current.added, ...ready] }));
+    setImageNote(note);
     setBusy('');
   }
 
@@ -424,7 +445,7 @@ export default function BannersPanel() {
                   ))}
                 </ul>
               )}
-              <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={pick} />
+              <input ref={fileInput} type="file" accept="image/*" multiple={many} hidden onChange={pick} />
               <button
                 type="button"
                 className="btn btn-outline btn-sm admin-image-add"
@@ -432,8 +453,9 @@ export default function BannersPanel() {
                 onClick={() => fileInput.current && fileInput.current.click()}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">add</span>
-                {busy === 'images' ? 'Preparing…' : 'Add images'}
+                {busy === 'images' ? 'Preparing…' : many ? 'Add images' : 'Add an image'}
               </button>
+              {imageNote && <p className="admin-image-note" role="alert">{imageNote}</p>}
             </div>
           )}
 
