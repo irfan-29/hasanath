@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.2.0.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.2.1.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -281,6 +281,12 @@ living spec; update this file when a requirement changes.
   skipped. New posts arrive through the same list
   (`api/services/postNotifications.js`), with the choice of everyone, friends
   only or off in Settings > Notifications.
+- [x] Android 1.2.1 (versionCode 13): the "System" theme can follow the
+  phone. The app's window is a light one, so the WebView reports a light
+  colour scheme whatever the phone is set to; the page now asks the app
+  (`HasanathAndroid.nightMode()`), and the app tells the page when the phone
+  switches while it is open (`hasanath:device-theme`). See
+  `frontend/src/services/theme.js`.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

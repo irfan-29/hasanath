@@ -38,6 +38,11 @@ export function AudioProvider({ children }) {
 
   const [track, setTrack] = useState(null);
   const [playing, setPlaying] = useState(false);
+  // True from the moment a recitation is asked for until sound can actually
+  // come out (and again whenever the network makes it wait). A long surah can
+  // take seconds to start; without this the player just sat there, looking
+  // broken.
+  const [buffering, setBuffering] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -160,6 +165,7 @@ export function AudioProvider({ children }) {
     audio.defaultPlaybackRate = rateRef.current;
     audio.playbackRate = rateRef.current;
     audio.src = next.url;
+    setBuffering(true);
     if (changed) {
       audio.currentTime = Number(next.startAt) || 0;
       // A different surah gets the full repeat allowance again: the armed
@@ -172,6 +178,9 @@ export function AudioProvider({ children }) {
     } catch (err) {
       // Autoplay can be refused when play() is not the direct result of a user
       // gesture. The UI stays correct either way - it simply shows paused.
+      // (A newer play() replacing this one also lands here; then the element
+      // is not paused and is still loading.)
+      if (audio.paused) setBuffering(false);
     }
   }, [audio, track]);
 
@@ -358,6 +367,17 @@ export function AudioProvider({ children }) {
       savePosition(true);
     };
 
+    // Waiting for data: only ever fired while trying to play, so restoring a
+    // paused track on page load does not count as loading.
+    const onWaiting = () => setBuffering(true);
+    const onReady = () => setBuffering(false);
+    // Changing the source of a playing element reports a pause for the old
+    // recitation while the new one is already on its way: not a real pause.
+    const onStopped = () => { if (audio.paused) setBuffering(false); };
+    audio.addEventListener('waiting', onWaiting);
+    ['playing', 'canplay', 'error', 'ended'].forEach((e) => audio.addEventListener(e, onReady));
+    audio.addEventListener('pause', onStopped);
+
     audio.addEventListener('loadedmetadata', onLoaded);
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('play', onPlay);
@@ -375,6 +395,9 @@ export function AudioProvider({ children }) {
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('waiting', onWaiting);
+      ['playing', 'canplay', 'error', 'ended'].forEach((e) => audio.removeEventListener(e, onReady));
+      audio.removeEventListener('pause', onStopped);
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onHide);
     };
@@ -529,7 +552,7 @@ export function AudioProvider({ children }) {
   }, [audio, track, playing, duration]);
 
   const value = useMemo(() => ({
-    track, playing, position, duration,
+    track, playing, buffering, position, duration,
     play, load, toggle, pause, seek, close, savePosition, skip, changeReciter,
     loop, loopsLeft, cycleLoop, setLoopCount,
     rate, changeRate,
@@ -537,7 +560,7 @@ export function AudioProvider({ children }) {
     hasTrack: Boolean(track),
     canSkipBack: Boolean(track) && Number(track.surahNo) > 1,
     canSkipForward: Boolean(track) && Number(track.surahNo) < 114,
-  }), [track, playing, position, duration, play, load, toggle, pause, seek, close, savePosition, skip, changeReciter, loop, loopsLeft, cycleLoop, setLoopCount, rate, changeRate, sleepMode, sleepRemaining, chooseSleep, clearSleep]);
+  }), [track, playing, buffering, position, duration, play, load, toggle, pause, seek, close, savePosition, skip, changeReciter, loop, loopsLeft, cycleLoop, setLoopCount, rate, changeRate, sleepMode, sleepRemaining, chooseSleep, clearSleep]);
 
   return <AudioContext.Provider value={value}>{children}</AudioContext.Provider>;
 }

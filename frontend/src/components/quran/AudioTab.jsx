@@ -5,6 +5,7 @@ import { prefs } from '../../services/offline/quran';
 import { audioJob, downloadAudio, removeAudio, storedAudio } from '../../services/offline/downloads';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
+import { useAudio } from '../AudioProvider';
 import { t, tx } from '../../i18n';
 
 // Class names mirror views/quran-audio.ejs.
@@ -16,6 +17,9 @@ export default function AudioTab({ surahs, onPlaySurah }) {
   const [term, setTerm] = useState('');
   const [loading, setLoading] = useState(null);
   const [status, setStatus] = useState('');
+  // What the player is doing, so the surah that is playing shows a pause
+  // button here too (and a spinner while it loads) instead of "play" again.
+  const player = useAudio();
 
   // "Make available offline": each surah's recitation, in the reader's chosen
   // voice, can be kept on the phone and then plays with no connection.
@@ -77,6 +81,11 @@ export default function AudioTab({ surahs, onPlaySurah }) {
   }, [surahs, surahIndex, term]);
 
   async function play(no) {
+    // The surah already in the player: this button pauses and resumes it.
+    if (player.track && Number(player.track.surahNo) === no) {
+      player.toggle();
+      return;
+    }
     setLoading(no);
     setStatus('');
     try {
@@ -104,6 +113,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
             onChange={(e) => setTerm(e.target.value)}
           />
         </div>
+        <p className="audio-list-note">{t('Tap a surah to play it. The download button keeps it on this phone for listening offline.')}</p>
         <div className="surah-list">
           {filtered.map((surah) => {
             const no = surahs.indexOf(surah) + 1;
@@ -112,18 +122,35 @@ export default function AudioTab({ surahs, onPlaySurah }) {
             const downloading = job && job.status === 'running';
             const isSaved = saved.has(`${voice}:${no}`);
             const pct = downloading ? percentOf(job) : null;
+            const current = Boolean(player.track) && Number(player.track.surahNo) === no;
+            const waiting = loading === no || (current && player.buffering);
+            const sounding = current && player.playing && !waiting;
             return (
-              <div key={no} className="audio-surah-row">
+              // One row, one shape: the name and its play button, then the
+              // offline button inside the same row. Playing needs no
+              // download; the download is only for listening without a
+              // connection.
+              <div key={no} className={`audio-surah-row${current ? ' is-current' : ''}`}>
                 <button
                   type="button"
                   className="surah-option audio-surah-option"
                   disabled={loading === no}
+                  aria-busy={waiting}
+                  aria-label={waiting
+                    ? t('Loading {surahName}', { surahName: surah.surahName })
+                    : sounding
+                      ? t('Pause {surahName}', { surahName: surah.surahName })
+                      : t('Play {surahName}', { surahName: surah.surahName })}
                   onClick={() => play(no)}
                 >
                   <span>{no}. {surah.surahName}</span>
-                  <span className="material-symbols-rounded audio-option-icon">
-                    {loading === no ? 'hourglass_top' : 'play_circle'}
-                  </span>
+                  {waiting ? (
+                    <span className="audio-spinner audio-option-spinner" aria-hidden="true" />
+                  ) : (
+                    <span className={`material-symbols-rounded audio-option-icon${sounding ? ' is-pause' : ''}`} aria-hidden="true">
+                      {sounding ? 'pause' : 'play_circle'}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"

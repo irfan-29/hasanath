@@ -29,6 +29,7 @@ import Welcome from './components/Welcome';
 import { retryPendingTranslation } from './services/readingLanguage';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
+import { themeChoice, resolveTheme, watchDevice } from './services/theme';
 import { applyGlass } from './services/glass';
 import QuranPage from './pages/QuranPage';
 import HadithPage from './pages/HadithPage';
@@ -250,9 +251,12 @@ function Shell() {
   // Apply a theme and remember it for the next first paint. The inline script in
   // index.html reads the same key before any bundle downloads, so a dark-mode
   // reader does not get a white flash while React boots.
+  //
+  // `value` is the choice: light, dark or system. What is painted is the
+  // choice resolved against the device; what is remembered is the choice.
   const setTheme = useCallback((value) => {
-    const next = value === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', next);
+    const next = themeChoice(value);
+    document.documentElement.setAttribute('data-theme', resolveTheme(next));
     // The browser chrome is themed from the accent's chrome pair, so a theme
     // switch also moves the address-bar colour.
     syncThemeColor();
@@ -272,6 +276,19 @@ function Shell() {
   useEffect(() => {
     if (metaTheme) setTheme(metaTheme);
   }, [metaTheme, setTheme]);
+
+  // "System": repaint when the device switches between light and dark.
+  useEffect(() => {
+    if (metaTheme !== 'system') return undefined;
+    return watchDevice(() => {
+      const painted = document.documentElement.getAttribute('data-theme');
+      const wanted = resolveTheme('system');
+      if (painted !== wanted) {
+        document.documentElement.setAttribute('data-theme', wanted);
+        syncThemeColor();
+      }
+    });
+  }, [metaTheme]);
 
   // Apply an accent and remember it for the next first paint, the same
   // contract setTheme has. The palette lives in CSS; only the id is written.

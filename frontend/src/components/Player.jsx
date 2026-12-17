@@ -32,7 +32,7 @@ const MENU_SIZE = {
 // renders it identically. The difference is where it lives: here it is mounted
 // above the router, which is why playback survives navigation.
 export default function Player() {
-  const { track, playing, position, duration, toggle, seek, close, load, hasTrack,
+  const { track, playing, buffering, position, duration, toggle, seek, close, load, hasTrack,
           skip, canSkipBack, canSkipForward, loop, loopsLeft, cycleLoop,
           rate, changeRate, sleepMode, sleepRemaining, chooseSleep, changeReciter } = useAudio();
   const [restored, setRestored] = useState(false);
@@ -222,6 +222,7 @@ export default function Player() {
               <span className="audio-track-title-text">{track.surahNo}. {track.surahName}</span>
             </div>
             <div className="reciter-line">
+              {buffering && <span className="audio-loading-note" role="status">{t('Loading…')}</span>}
               <button
                 ref={reciterBtnRef}
                 type="button"
@@ -247,8 +248,15 @@ export default function Player() {
                     disabled={!canSkipBack} aria-label={t('Previous surah')}>
               <span className="material-symbols-rounded">skip_previous</span>
             </button>
-            <button type="button" className="audio-btn audio-btn-play" onClick={toggle} aria-label={playing ? t('Pause') : t('Play')}>
-              <span className="material-symbols-rounded">{playing ? 'pause' : 'play_arrow'}</span>
+            {/* While the recitation is still on its way the button turns into
+                a spinner, so a slow start reads as loading, not as a fault.
+                It still pauses: a tap during loading cancels the start. */}
+            <button type="button" className={`audio-btn audio-btn-play${buffering ? ' is-loading' : ''}`} onClick={toggle}
+                    aria-busy={buffering}
+                    aria-label={buffering ? t('Loading the recitation. Pause') : (playing ? t('Pause') : t('Play'))}>
+              {buffering
+                ? <span className="audio-spinner" aria-hidden="true" />
+                : <span className="material-symbols-rounded">{playing ? 'pause' : 'play_arrow'}</span>}
             </button>
             <button type="button" className="audio-btn" onClick={() => skip(1)}
                     disabled={!canSkipForward} aria-label={t('Next surah')}>

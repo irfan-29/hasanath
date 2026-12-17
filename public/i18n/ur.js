@@ -1502,6 +1502,15 @@ window.HASANATH_I18N = {
     "Page navigation": "صفحات کی نیویگیشن",
     "What each ayah shows": "ہر آیت میں کیا دکھایا جائے",
     "Arabic and translation": "عربی اور ترجمہ",
-    "Translation only": "صرف ترجمہ"
+    "Translation only": "صرف ترجمہ",
+
+    // Reader bar, audio list and System theme
+    "Loading the recitation. Pause": "تلاوت لوڈ ہو رہی ہے۔ روکیں",
+    "Tap a surah to play it. The download button keeps it on this phone for listening offline.": "سورہ چلانے کے لیے اس پر ٹیپ کریں۔ ڈاؤن لوڈ کا بٹن اسے آف لائن سننے کے لیے اس فون میں محفوظ کرتا ہے۔",
+    "Loading {surahName}": "{surahName} لوڈ ہو رہی ہے",
+    "Pause {surahName}": "{surahName} روکیں",
+    "Play {surahName}": "{surahName} چلائیں",
+    "System": "سسٹم",
+    "Go to another surah": "کسی اور سورہ پر جائیں"
   }
 };

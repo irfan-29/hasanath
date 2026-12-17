@@ -1504,7 +1504,9 @@ app.get("/api/app/meta", async function(req, res){
             // whether the link is worth rendering.
             isAdmin: isLoggedIn ? postModeration.isAdmin(req.user) : false
         },
-        theme: settings.theme === "dark" ? "dark" : "light",
+        // "system" follows the device's own light or dark setting; the page
+        // resolves it (frontend/src/services/theme.js).
+        theme: ["dark", "system"].includes(settings.theme) ? settings.theme : "light",
         // Accent palette id. The shell writes it to <html data-accent>; an
         // unknown/absent value is the stylesheet's default teal.
         accent: settings.accent || "green",
@@ -3483,7 +3485,10 @@ app.post("/api/settings", async function(req, res){
     const body = req.body || {};
     const patch = {};
 
-    if (body.theme !== undefined) patch.theme = String(body.theme);
+    if (body.theme !== undefined) {
+        const theme = String(body.theme);
+        patch.theme = ["light", "dark", "system"].includes(theme) ? theme : "light";
+    }
     // Accent is validated against the stylesheet's palette ids in userData;
     // this route only forwards the name.
     if (body.accent !== undefined) patch.accent = String(body.accent);

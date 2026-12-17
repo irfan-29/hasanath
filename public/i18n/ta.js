@@ -1504,6 +1504,15 @@ window.HASANATH_I18N = {
     "Page navigation": "பக்க வழிசெலுத்தல்",
     "What each ayah shows": "ஒவ்வொரு வசனத்திலும் காட்டப்படுவது",
     "Arabic and translation": "அரபு மற்றும் மொழிபெயர்ப்பு",
-    "Translation only": "மொழிபெயர்ப்பு மட்டும்"
+    "Translation only": "மொழிபெயர்ப்பு மட்டும்",
+
+    // Reader bar, audio list and System theme
+    "Loading the recitation. Pause": "ஓதல் ஏற்றப்படுகிறது. இடைநிறுத்து",
+    "Tap a surah to play it. The download button keeps it on this phone for listening offline.": "ஒரு ஸூராவைத் தட்டினால் அது இயங்கும். பதிவிறக்கப் பொத்தான், இணைப்பு இல்லாமல் கேட்க அதை இந்தத் தொலைபேசியில் சேமிக்கும்.",
+    "Loading {surahName}": "{surahName} ஏற்றப்படுகிறது",
+    "Pause {surahName}": "{surahName} இடைநிறுத்து",
+    "Play {surahName}": "{surahName} இயக்கு",
+    "System": "சாதன அமைப்பு",
+    "Go to another surah": "வேறொரு ஸூராவுக்குச் செல்"
   }
 };

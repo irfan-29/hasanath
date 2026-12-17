@@ -451,6 +451,19 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String appVersion() { return versionName(MainActivity.this); }
 
+        /**
+         * Whether the phone itself is in dark mode: "true" or "false". For the
+         * "System" theme. The page cannot see this for itself: this window is
+         * a light one, and that is what the WebView reports as the colour
+         * scheme whatever the phone is set to.
+         */
+        @JavascriptInterface
+        public String nightMode() {
+            int mode = getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            return mode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "true" : "false";
+        }
+
         // ---- Phone notifications (Settings -> Phone Notifications) ----
 
         @JavascriptInterface
@@ -1248,6 +1261,20 @@ public class MainActivity extends Activity {
         leftAt = android.os.SystemClock.elapsedRealtime();
         saveSessionCookie();
         CookieManager.getInstance().flush();
+    }
+
+    /**
+     * The phone switched between light and dark while the app is open (uiMode
+     * is in configChanges, so the activity is not rebuilt). Tell the page, so
+     * the "System" theme follows at once.
+     */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "window.dispatchEvent(new Event('hasanath:device-theme'))", null);
+        }
     }
 
     @Override

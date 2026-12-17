@@ -1,8 +1,8 @@
 {
-  "versionCode": 12,
-  "versionName": "1.2.0",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.0.apk",
-  "sha256": "7f77502f3cd630641b27fd76f09e14f80db9d9159fe06e1f00e711df5537a87f",
-  "notes": "Notifications you missed are shown as soon as you open the app",
+  "versionCode": 13,
+  "versionName": "1.2.1",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.1.apk",
+  "sha256": "3a11d185a8a1d78647b660d790f02bc0f8d5ce669ba19963d7856cfe3a01953a",
+  "notes": "The System theme follows your phone's light or dark mode",
   "minSupportedVersionCode": 1
 }

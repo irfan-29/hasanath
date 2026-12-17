@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setPageTitle } from '../hooks/usePageMeta';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { challenges as challengesApi, friendChallenges as sharedApi, quran } from '../services/api';
 import { useFavourites } from '../hooks/useFavourites';
 import { copyText } from '../utils/clipboard';
@@ -282,7 +282,15 @@ export default function SurahPage() {
   // Compact bar that takes over once the page title scrolls away, so the
   // surah number, name and the way back stay reachable while reading.
   const headerRef = useRef(null);
+  const navigate = useNavigate();
   const [barStuck, setBarStuck] = useState(false);
+  // Every surah's name, for the picker in the bar. Asked for once the bar is
+  // first needed; the Qur'an home has usually left it on the device already.
+  const [allSurahs, setAllSurahs] = useState([]);
+  useEffect(() => {
+    if (!barStuck || allSurahs.length) return;
+    quran.index().then((index) => setAllSurahs((index && index.surahs) || [])).catch(() => {});
+  }, [barStuck, allSurahs.length]);
 
   useEffect(() => {
     const el = headerRef.current;
@@ -522,6 +530,20 @@ export default function SurahPage() {
     );
   }
 
+  const showSelect = (
+    <FormSelect
+      compact
+      className="reader-show"
+      ariaLabel={t('What each ayah shows')}
+      value={show}
+      options={[
+        { value: 'both', label: t('Arabic and translation') },
+        { value: 'translation', label: t('Translation only') },
+      ]}
+      onChange={changeShow}
+    />
+  );
+
   return (
     <>
       <div className="reader-top">
@@ -529,17 +551,7 @@ export default function SurahPage() {
           <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
           {t('Quran')}
         </Link>
-        <FormSelect
-          compact
-          className="reader-show"
-          ariaLabel={t('What each ayah shows')}
-          value={show}
-          options={[
-            { value: 'both', label: t('Arabic and translation') },
-            { value: 'translation', label: t('Translation only') },
-          ]}
-          onChange={changeShow}
-        />
+        {showSelect}
       </div>
 
       {barStuck && (
@@ -548,9 +560,24 @@ export default function SurahPage() {
             <Link to="/quran" className="surah-sticky-back" aria-label={t('Back to the surah list')}>
               <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
             </Link>
-            <p className="surah-sticky-title">
-              <span className="surah-sticky-no">{data.surahNo}.</span> {data.surahName}
-            </p>
+            {/* The surah's name is also the way to any other surah: the whole
+                list, not only the one before and the one after. Until the
+                list has been fetched it is the name alone. */}
+            {allSurahs.length ? (
+              <FormSelect
+                compact
+                className="surah-sticky-pick"
+                ariaLabel={t('Go to another surah')}
+                value={String(data.surahNo)}
+                options={allSurahs.map((surah, i) => ({ value: String(i + 1), label: `${i + 1}. ${surah.surahName}` }))}
+                onChange={(value) => { if (Number(value) !== Number(data.surahNo)) navigate(`/surah/${value}`); }}
+              />
+            ) : (
+              <p className="surah-sticky-title">
+                <span className="surah-sticky-no">{data.surahNo}.</span> {data.surahName}
+              </p>
+            )}
+            {showSelect}
           </div>
         </div>
       )}
@@ -725,7 +752,10 @@ export default function SurahPage() {
         data.arabic.map((_, index) => renderAyah(index + 1))
       )}
 
-      <nav className="surah-pager" aria-label={t('Surah navigation')}>
+      {/* One ayah at a time already has its own previous and next; a second
+          pair for the surah under it read as the same control twice. Another
+          surah is reached from the name in the bar at the top. */}
+      {view !== 'single' && <nav className="surah-pager" aria-label={t('Surah navigation')}>
         {data.previousSurah ? (
           <Link
             className="surah-pager-link"
@@ -779,7 +809,7 @@ export default function SurahPage() {
             </strong>
           </span>
         )}
-      </nav>
+      </nav>}
     </>
   );
 }

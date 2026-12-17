@@ -80,6 +80,18 @@
       (function () {
         try {
           var stored = localStorage.getItem('salah-theme');
+          // "system" follows the device (services/theme.js does the same
+          // once the bundle is running): the Android app is asked directly
+          // when it can answer, otherwise the browser's own setting is used.
+          if (stored === 'system') {
+            var night = false;
+            try {
+              var app = window.HasanathAndroid;
+              if (app && typeof app.nightMode === 'function') night = String(app.nightMode()) === 'true';
+              else night = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            } catch (e) { night = false; }
+            stored = night ? 'dark' : 'light';
+          }
           if (stored === 'dark' || stored === 'light') {
             document.documentElement.setAttribute('data-theme', stored);
           }

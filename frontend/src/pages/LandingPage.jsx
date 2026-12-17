@@ -3,6 +3,7 @@ import { SUPPORT_EMAIL } from '../utils/contact';
 import { Link } from 'react-router-dom';
 import { useSession } from '../hooks/useSession';
 import { api, quran } from '../services/api';
+import { resolveTheme } from '../services/theme';
 
 const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
@@ -27,9 +28,9 @@ const FALLBACK_AYAH = {
 // has the checklist. From 1.1 the app has no updater of its own: updates
 // come through Google Play (version.json is only read by 1.0 phones).
 const ANDROID_APP = {
-  version: '1.2.0',
+  version: '1.2.1',
   size: '690 KB',
-  href: '/android/Hasanath-1.2.0.apk',
+  href: '/android/Hasanath-1.2.1.apk',
 };
 
 // The studio behind Hasanath. That site lives in its own repository and is
@@ -750,7 +751,8 @@ export default function LandingPage() {
   // The shell's theme is authoritative once meta arrives; reading the <html>
   // attribute first keeps the toggle correct even if the boot request failed.
   useEffect(() => {
-    if (theme === 'dark' || theme === 'light') setDark(theme === 'dark');
+    // "system" is a choice, not a colour: what counts here is what is painted.
+    if (theme === 'dark' || theme === 'light' || theme === 'system') setDark(resolveTheme(theme) === 'dark');
   }, [theme]);
 
   // Same idea for the accent: the session value wins once it is known, and

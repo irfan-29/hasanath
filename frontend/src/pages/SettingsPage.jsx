@@ -751,6 +751,10 @@ export default function SettingsPage() {
       <div className="form-section-title">{t('Theme')}</div>
       <div className="theme-picker">
         {[
+          // Follows the phone's or computer's own light/dark setting. Its
+          // glyph is drawn here (half light, half dark) because the icon font
+          // that ships with the app has none for it.
+          { value: 'system', label: t('System') },
           { value: 'light', icon: 'light_mode', label: t('Light') },
           { value: 'dark', icon: 'dark_mode', label: t('Dark') },
         ].map((opt) => (
@@ -773,7 +777,14 @@ export default function SettingsPage() {
                        setTheme(s.theme);
                      }
                    }} />
-            <span className="material-symbols-rounded">{opt.icon}</span>
+            {opt.icon ? (
+              <span className="material-symbols-rounded">{opt.icon}</span>
+            ) : (
+              <svg className="theme-picker-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.9" />
+                <path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" />
+              </svg>
+            )}
             <span>{opt.label}</span>
           </label>
         ))}

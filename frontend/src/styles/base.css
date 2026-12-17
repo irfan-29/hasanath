@@ -2520,6 +2520,15 @@ body:has(.global-audio-bar) .main-content {
   font-size: 1.75rem;
 }
 
+/* The "System" choice's own glyph, the size of the icons beside it. */
+.theme-picker-glyph {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* Three choices now share the row. */
+.theme-picker-option { min-width: 0; padding-inline: 0.5rem; text-align: center; }
+
 .theme-picker-option:hover {
   border-color: var(--color-primary);
   background: var(--color-primary-glow);
@@ -12752,23 +12761,94 @@ body:has(.tabbar-sheet) .tabbar {
   margin: 0;
 }
 
-/* The app's own select, kept to its words' width at the far end, and a
-   size down so it sits with the small back link instead of over it. */
-.reader-top .reader-show {
+/* What each ayah shows. Not a button of its own: a quiet grey chip like the
+   "Mecca" and "45 Ayahs" chips under the surah's name, with an arrow to say
+   it opens. The same chip sits at the far end of the bar that sticks to the
+   top once the page is scrolled. */
+.reader-show {
   flex: 0 1 auto;
+  width: auto;
   min-width: 0;
   max-width: 68%;
   margin: 0;
 }
 
-.reader-top .reader-show .app-field-control {
-  min-height: 36px;
-  padding: 0.34rem 2rem 0.34rem 0.8rem;
-  border-width: 1px;
+.reader-show .app-field-control {
+  width: auto;
+  /* As tall as the chips it is styled after (their text, icon and border). */
+  min-height: calc(1.76rem + 2px);
+  padding: 0.38rem 1.9rem 0.38rem 0.75rem;
+  border: 0;
   border-radius: 999px;
-  font-size: 0.82rem;
+  background: var(--color-surface-tint);
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
   font-weight: 600;
 }
+
+.reader-show .app-field-value { color: inherit; font-weight: inherit; }
+
+.reader-show .app-field-icon {
+  right: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+}
+
+html[dir="rtl"] .reader-show .app-field-control { padding: 0.38rem 0.75rem 0.38rem 1.9rem; }
+html[dir="rtl"] .reader-show .app-field-icon { right: auto; left: 0.6rem; }
+
+/* The chips beside the ayah count get smaller on a phone; so does this one. */
+@media (max-width: 600px) {
+  .reader-show .app-field-control {
+    min-height: calc(1.6rem + 2px);
+    padding: 0.3rem 1.7rem 0.3rem 0.6rem;
+    font-size: 0.72rem;
+  }
+  html[dir="rtl"] .reader-show .app-field-control { padding: 0.3rem 0.6rem 0.3rem 1.7rem; }
+}
+
+/* In the sticky bar: the surah's name is a picker of all 114 (bare text with
+   an arrow, so it still reads as the title), and the chip keeps to the far end. */
+.surah-sticky-inner .reader-show { margin-inline-start: auto; max-width: 52%; }
+
+.surah-sticky-pick {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.surah-sticky-pick .app-field-control {
+  width: auto;
+  min-height: 0;
+  padding: 0.25rem 1.6rem 0.25rem 0.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.surah-sticky-pick .app-field-value {
+  color: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.surah-sticky-pick .app-field-icon {
+  right: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+}
+
+html[dir="rtl"] .surah-sticky-pick .app-field-control { padding: 0.25rem 0.2rem 0.25rem 1.6rem; }
+html[dir="rtl"] .surah-sticky-pick .app-field-icon { right: auto; left: 0.25rem; }
 
 /* ---- The Qur'an home's list: by surah, page, juz, hizb or ruku ---- */
 .browse-tabs {
@@ -19749,6 +19829,101 @@ html[data-glass="on"] .download-tray-item {
 
 .audio-surah-row .audio-surah-option { flex: 1; min-width: 0; }
 
+/* The row is the shape, not the play button inside it: the offline button
+   used to stand outside the rounded row on its own, which read as "download
+   first, then play". Both now sit in one row; the play button fills it and
+   the offline button is its last, quieter item. */
+.audio-surah-row {
+  /* The list is a scrolling column; a clipped item may otherwise be squeezed
+     to nothing to make the others fit. */
+  flex: 0 0 auto;
+  border-radius: 16px;
+  background: var(--color-surface-tint);
+  overflow: hidden;
+}
+
+.audio-surah-row .audio-surah-option,
+.audio-surah-row .audio-surah-option:disabled {
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.audio-surah-row .audio-offline-btn {
+  width: 2.9rem;
+  border-inline-start: 1px solid var(--color-border-light);
+  opacity: 0.8;
+}
+
+.audio-surah-row .audio-offline-btn .material-symbols-rounded { font-size: 1.25rem; }
+.audio-surah-row .audio-offline-btn.is-saved,
+.audio-surah-row .audio-offline-btn.is-downloading { opacity: 1; }
+
+/* The surah in the player. */
+.audio-surah-row.is-current {
+  background: var(--color-primary-glow);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
+}
+
+.audio-surah-row.is-current .audio-surah-option { font-weight: 700; }
+.audio-surah-row.is-current .audio-option-icon { opacity: 1; }
+
+/* Pause, drawn to match the ringed play glyph beside the other rows. */
+.audio-option-icon.is-pause {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+
+.audio-list-note {
+  margin: 0.15rem 0 0.7rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* Loading a recitation: a ring that turns, in the list row and in the
+   player's play button. */
+.audio-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 2.5px solid rgb(var(--accent-rgb) / 0.25);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: audio-spin 0.8s linear infinite;
+}
+
+.audio-option-spinner { margin: 0.075rem; }
+
+.audio-btn-play .audio-spinner {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+}
+
+@keyframes audio-spin {
+  to { transform: rotate(360deg); }
+}
+
+.audio-loading-note {
+  flex: 0 0 auto;
+  margin-inline-end: 0.4rem;
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-spinner { animation-duration: 2.4s; }
+}
+
 .audio-offline-btn {
   display: grid;
   flex: 0 0 auto;
@@ -20253,9 +20428,21 @@ html[data-glass="on"] .download-tray-item {
 html[data-glass="on"] .app-toast { color: #ffffff; }
 html[data-glass="on"][data-theme="dark"] .app-toast { color: #0f172a; }
 
-/* Qur'an page: a heading sat twice as far from its row of shortcuts as the
-   row sat from the next heading, so the two looked unrelated. */
-.container1.is-flat > .card-header:has(+ .scrollable-container) { margin-bottom: 0.35rem; }
+/* A flat section's heading belongs to what follows it. It sat twice as far
+   from a search box, a list or a card as it did from a row of shortcuts, so
+   headings on one screen kept two different distances; every flat section now
+   keeps the shortcuts' distance. */
+.container1.is-flat > .card-header { margin-bottom: 0.35rem; }
+
+/* A gradient fill under a transparent border is laid out from inside the
+   border, so its far end wrapped round and showed as a sliver of the other
+   colour along the button's leading edge. Laid out from the border, it does
+   not repeat. */
+.btn-primary,
+.add.btn-primary,
+.ayah-nav-done,
+.header-guest-btn.is-primary,
+.landing-invite-btn.is-accept { background-origin: border-box; }
 
 /* "Set challenge" shares the heading's line. It only drops below on a screen
    too narrow for both. */
