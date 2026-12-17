@@ -599,6 +599,16 @@ export const admin = {
   createBanner: (payload) => api.post('/admin/banners', payload),
   updateBanner: (id, payload) => api.request(`/admin/banners/${id}`, { method: 'PATCH', body: payload }),
   removeBanner: (id) => api.request(`/admin/banners/${id}`, { method: 'DELETE' }),
+  // One picture for a popup. `image` is { blob, width, height } from
+  // services/imageResize.js: already scaled down, with its own size.
+  addBannerImage: (id, image) => {
+    const formData = new FormData();
+    formData.append('file', image.blob, 'image');
+    formData.append('width', String(image.width));
+    formData.append('height', String(image.height));
+    return api.request(`/admin/banners/${id}/images`, { method: 'POST', formData });
+  },
+  removeBannerImage: (id, imageId) => api.request(`/admin/banners/${id}/images/${imageId}`, { method: 'DELETE' }),
   // Re-show a live campaign without creating a second one.
   retriggerBanner: (id) => api.post(`/admin/banners/${id}/retrigger`, {}),
   broadcasts: () => api.get('/admin/broadcasts'),

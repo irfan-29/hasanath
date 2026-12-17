@@ -64,6 +64,62 @@ function Cta({ banner, className, onInternal }) {
 // reader something of its own (the first-time welcome, the backup question),
 // so two dialogs are never on top of each other. It is shown as soon as that
 // is over; nothing is dismissed by waiting.
+// The popup's pictures: each shown whole, whatever its shape. One picture is
+// simply there; several sit side by side in a strip the reader swipes (or
+// steps through with the dots under it), one filling the dialog's width at a
+// time. Each keeps the room its own proportions need before it has loaded, so
+// the dialog does not jump.
+function OtbImages({ images, label }) {
+  const strip = useRef(null);
+  const [at, setAt] = useState(0);
+  if (!images || !images.length) return null;
+
+  const onScroll = () => {
+    const el = strip.current;
+    if (!el || !el.clientWidth) return;
+    // Right-to-left pages scroll the other way: the distance is what counts.
+    setAt(Math.min(images.length - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+  };
+  const go = (index) => {
+    const el = strip.current;
+    if (!el || !el.children[index]) return;
+    el.children[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  };
+
+  return (
+    <div className={`otb-media${images.length > 1 ? ' is-many' : ''}`}>
+      <div className="otb-media-strip" ref={strip} onScroll={onScroll}>
+        {images.map((image, i) => (
+          <div className="otb-media-item" key={image.id || image.url}>
+            <img
+              src={image.url}
+              alt={images.length > 1 ? t('{label}, image {n} of {total}', { label, n: i + 1, total: images.length }) : label}
+              width={image.width || undefined}
+              height={image.height || undefined}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              draggable="false"
+            />
+          </div>
+        ))}
+      </div>
+      {images.length > 1 && (
+        <div className="otb-media-dots">
+          {images.map((image, i) => (
+            <button
+              key={image.id || image.url}
+              type="button"
+              className={`otb-media-dot${i === at ? ' is-active' : ''}`}
+              aria-label={t('Show image {n} of {total}', { n: i + 1, total: images.length })}
+              aria-current={i === at}
+              onClick={() => go(i)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AnnouncementBanner({ holdPopup = false }) {
   const { banners, dismissOtb } = useSession();
   const sticky = banners && banners.sticky ? banners.sticky[0] : null;
@@ -198,10 +254,10 @@ export default function AnnouncementBanner({ holdPopup = false }) {
       {otb && createPortal(
         <div className="otb-overlay" role="presentation" onPointerDown={() => dismissOtb(otb.id)}>
           <div
-            className="otb-card"
+            className={`otb-card${otb.images && otb.images.length ? ' has-media' : ''}`}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="otb-title"
+            aria-label={otb.title || t('Announcement')}
             onPointerDown={(event) => event.stopPropagation()}
           >
             <button
@@ -213,8 +269,11 @@ export default function AnnouncementBanner({ holdPopup = false }) {
               <span className="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
 
-            <span className="otb-kicker">{t('What\'s new')}</span>
-            <h2 className="otb-title" id="otb-title">{otb.title}</h2>
+            <OtbImages images={otb.images} label={otb.title || t('Announcement')} />
+
+            {/* The label introduces words; a picture on its own needs none. */}
+            {(otb.title || otb.body) && <span className="otb-kicker">{t('What\'s new')}</span>}
+            {otb.title && <h2 className="otb-title" id="otb-title">{otb.title}</h2>}
             {otb.body && <p className="otb-body">{otb.body}</p>}
 
             <div className="otb-actions">

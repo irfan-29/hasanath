@@ -2278,6 +2278,8 @@ function cleanAdminUrl(value) {
     return null;
 }
 
+const EMPTY_POPUP = "Add a title, a message or an image before turning the popup on.";
+
 function adminBannerView(banner, seenCount) {
     const raw = typeof banner.toObject === "function" ? banner.toObject() : banner;
     return {
@@ -2331,15 +2333,21 @@ app.post("/api/admin/banners", requireLogin, requireAdmin, async function(req, r
     const title = String(req.body.title || "").trim();
     const ctaUrl = cleanAdminUrl(req.body.ctaUrl);
 
+    const body = String(req.body.body || "").trim();
+
     if (!kind) return res.status(400).json({ error: "Choose a banner type." });
-    if (!title) return res.status(400).json({ error: "A title is required." });
+    // A bar is its title. A popup may be a title, a message, images or any
+    // mix; images are added after it exists, so one cannot be created already
+    // switched on with nothing in it.
+    if (kind === "sticky" && !title) return res.status(400).json({ error: "A sticky bar needs a title." });
+    if (req.body.active && !title && !body) return res.status(400).json({ error: EMPTY_POPUP });
     if (ctaUrl === null) return res.status(400).json({ error: "The button link must start with / or http(s)://." });
 
     try {
         const banner = await Banner.create({
             kind,
             title: title.slice(0, 120),
-            body: String(req.body.body || "").trim().slice(0, 600),
+            body: body.slice(0, 600),
             ctaLabel: String(req.body.ctaLabel || "").trim().slice(0, 40),
             ctaUrl,
             position: kind === "sticky" && req.body.position === "bottom" ? "bottom" : "top",
@@ -2363,7 +2371,7 @@ app.patch("/api/admin/banners/:id", requireLogin, requireAdmin, async function(r
 
         if (req.body.title !== undefined) {
             const title = String(req.body.title || "").trim();
-            if (!title) return res.status(400).json({ error: "A title is required." });
+            if (!title && banner.kind === "sticky") return res.status(400).json({ error: "A sticky bar needs a title." });
             banner.title = title.slice(0, 120);
         }
         if (req.body.body !== undefined) banner.body = String(req.body.body || "").trim().slice(0, 600);
@@ -2380,6 +2388,10 @@ app.patch("/api/admin/banners/:id", requireLogin, requireAdmin, async function(r
         if (req.body.position !== undefined) {
             banner.position = req.body.position === "bottom" ? "bottom" : "top";
         }
+
+        // Live, or about to be: it must have something to show.
+        const live = req.body.active !== undefined ? Boolean(req.body.active) : banner.active;
+        if (live && !bannersService.hasContent(banner)) return res.status(400).json({ error: EMPTY_POPUP });
 
         await banner.save();
         if (req.body.active !== undefined) await setBannerActive(banner, req.body.active);
@@ -2398,9 +2410,80 @@ app.delete("/api/admin/banners/:id", requireLogin, requireAdmin, async function(
         const banner = await Banner.findByIdAndDelete(req.params.id);
         if (!banner) return res.status(404).json({ error: "not-found" });
         await BannerView.deleteMany({ banner: banner._id });
+        // Its pictures go with it (best effort: a leftover file is harmless).
+        for (const image of banner.images || []) await avatarStore.deleteAvatar(image.path);
         res.json({ ok: true });
     } catch (err) {
         console.error("api/admin/banners DELETE:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// A picture for a popup. One file per request (the admin page sends them in
+// order), already scaled down in the browser; `width` and `height` are the
+// picture's own size, sent alongside so the dialog can hold its place.
+app.post("/api/admin/banners/:id/images", requireLogin, requireAdmin, avatarUpload.singleAvatar, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "not-found" });
+    if (!avatarStore.isConfigured()) return res.status(503).json({ error: "Image storage is not set up (BLOB_READ_WRITE_TOKEN)." });
+    if (!req.file) return res.status(400).json({ error: "Choose an image." });
+    try {
+        const banner = await Banner.findById(req.params.id);
+        if (!banner) return res.status(404).json({ error: "not-found" });
+        if (banner.kind !== "otb") return res.status(400).json({ error: "Only a popup can have images." });
+        if ((banner.images || []).length >= bannersService.MAX_IMAGES) {
+            return res.status(400).json({ error: `A popup can have up to ${bannersService.MAX_IMAGES} images.` });
+        }
+
+        const uploaded = await avatarStore.uploadBannerImage({
+            buffer: req.file.buffer,
+            mimetype: req.file.mimetype,
+            bannerId: String(banner._id)
+        });
+        if (uploaded.error) {
+            const status = uploaded.error === "invalid-type" ? 400 : uploaded.error === "storage-not-configured" ? 503 : 502;
+            return res.status(status).json({ error: "The image could not be stored. Try again." });
+        }
+
+        const size = (value) => Math.min(Math.max(Math.round(Number(value) || 0), 0), 10000);
+        try {
+            banner.images.push({ url: uploaded.url, path: uploaded.path, width: size(req.body.width), height: size(req.body.height) });
+            await banner.save();
+        } catch (err) {
+            // The file landed but the record did not: drop the orphan.
+            await avatarStore.deleteAvatar(uploaded.path);
+            throw err;
+        }
+
+        const counts = await bannersService.seenCounts([banner._id]);
+        res.status(201).json({ banner: adminBannerView(banner, counts.get(String(banner._id))) });
+    } catch (err) {
+        console.error("api/admin/banners images POST:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+app.delete("/api/admin/banners/:id/images/:imageId", requireLogin, requireAdmin, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.imageId)) {
+        return res.status(404).json({ error: "not-found" });
+    }
+    try {
+        const banner = await Banner.findById(req.params.id);
+        if (!banner) return res.status(404).json({ error: "not-found" });
+        const image = (banner.images || []).find((item) => String(item._id) === req.params.imageId);
+        if (!image) return res.status(404).json({ error: "not-found" });
+
+        banner.images = banner.images.filter((item) => String(item._id) !== req.params.imageId);
+        // A live popup may not be emptied by removing its last picture.
+        if (banner.active && !bannersService.hasContent(banner)) {
+            return res.status(400).json({ error: "This popup is live and the image is all it shows. Turn it off, or add a title or message first." });
+        }
+        await banner.save();
+        await avatarStore.deleteAvatar(image.path);
+
+        const counts = await bannersService.seenCounts([banner._id]);
+        res.json({ banner: adminBannerView(banner, counts.get(String(banner._id))) });
+    } catch (err) {
+        console.error("api/admin/banners images DELETE:", err.message);
         res.status(500).json({ error: "failed" });
     }
 });

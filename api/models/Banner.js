@@ -21,8 +21,23 @@ const bannerSchema = new mongoose.Schema({
         default: "otb",
         index: true
     },
-    title: { type: String, required: true, trim: true, maxlength: 120 },
+    // A sticky bar needs its title; a popup may be a title, a message, images
+    // or any mix (the admin route refuses to turn on one with none of them).
+    title: { type: String, default: "", trim: true, maxlength: 120 },
     body: { type: String, default: "", trim: true, maxlength: 600 },
+    // Popups only: pictures shown across the top of the dialog, in order (the
+    // reader swipes between them). The files live in the same blob store as
+    // profile photos; `path` is what deletes one. Width and height are the
+    // picture's own, so the dialog can keep room for it before it loads.
+    images: {
+        type: [{
+            url: { type: String, required: true },
+            path: { type: String, required: true },
+            width: { type: Number, default: 0 },
+            height: { type: Number, default: 0 }
+        }],
+        default: []
+    },
     // Optional call to action. The URL is validated in the admin route so an
     // `javascript:` link can never reach an anchor.
     ctaLabel: { type: String, default: "", trim: true, maxlength: 40 },

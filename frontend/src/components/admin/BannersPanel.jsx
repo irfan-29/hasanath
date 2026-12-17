@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { admin } from '../../services/api';
+import { resizeImage } from '../../services/imageResize';
 import { useToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
 import { previewUserPlaceholder } from '../../utils/personalization';
@@ -21,7 +22,15 @@ const EMPTY = {
   ctaUrl: '',
   position: 'top',
   active: false,
+  // Popups only. `images` are the ones already saved ({ id, url });
+  // `added` are picked but not uploaded yet ({ blob, width, height, preview });
+  // `removed` are the ids of saved ones to delete on save.
+  images: [],
+  added: [],
+  removed: [],
 };
+
+const MAX_IMAGES = 5;
 
 function when(value) {
   if (!value) return '';
@@ -61,9 +70,49 @@ export default function BannersPanel() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  // Previews of pictures that were picked are held by the browser until let go.
+  function release(added) {
+    (added || []).forEach((image) => URL.revokeObjectURL(image.preview));
+  }
+
   function reset() {
+    release(form.added);
     setForm(EMPTY);
     setError('');
+  }
+
+  const fileInput = useRef(null);
+  const shownImages = form.images.filter((image) => !form.removed.includes(image.id));
+  const imageCount = shownImages.length + form.added.length;
+
+  async function pick(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length) return;
+    const room = MAX_IMAGES - imageCount;
+    if (files.length > room) setError(`A popup can have up to ${MAX_IMAGES} images.`);
+    else setError('');
+    setBusy('images');
+    const ready = [];
+    for (const file of files.slice(0, Math.max(room, 0))) {
+      try {
+        const image = await resizeImage(file);
+        ready.push({ ...image, preview: URL.createObjectURL(image.blob) });
+      } catch (err) {
+        setError(`“${file.name}” is not a JPG, PNG or WebP picture.`);
+      }
+    }
+    setForm((current) => ({ ...current, added: [...current.added, ...ready] }));
+    setBusy('');
+  }
+
+  function dropSaved(id) {
+    setForm((current) => ({ ...current, removed: [...current.removed, id] }));
+  }
+
+  function dropAdded(preview) {
+    URL.revokeObjectURL(preview);
+    setForm((current) => ({ ...current, added: current.added.filter((image) => image.preview !== preview) }));
   }
 
   function edit(item) {
@@ -76,7 +125,11 @@ export default function BannersPanel() {
       ctaUrl: item.ctaUrl || '',
       position: item.position || 'top',
       active: Boolean(item.active),
+      images: item.images || [],
+      added: [],
+      removed: [],
     });
+    release(form.added);
     setError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -95,7 +148,7 @@ export default function BannersPanel() {
       if (conflict) {
         const ok = await ask({
           title: form.kind === 'otb' ? 'Only one popup can be live' : 'Only one sticky bar can be live',
-          message: `“${conflict.title}” is live right now. Saving this will turn it off. Continue?`,
+          message: `“${conflict.title || 'Another one'}” is live right now. Saving this will turn it off. Continue?`,
           confirmLabel: 'Save and switch',
         });
         if (!ok) return;
@@ -109,23 +162,45 @@ export default function BannersPanel() {
       ctaLabel: form.ctaLabel,
       ctaUrl: form.ctaUrl,
       position: form.position,
-      active: form.active,
     };
 
+    // The text is saved first, then the pictures, and only then is it switched
+    // on (or off): a popup whose only content is a picture has nothing to show
+    // until that picture is stored, and the server refuses to turn on an
+    // empty one.
     setBusy('save');
     setError('');
+    let id = form.id;
     try {
-      if (form.id) {
-        await admin.updateBanner(form.id, payload);
-        toast('Banner updated');
+      const wasLive = Boolean(form.id) && state.items.some((item) => item.id === form.id && item.active);
+      if (id) {
+        // Taking it off air comes first, so emptying it afterwards is allowed.
+        await admin.updateBanner(id, wasLive && !form.active ? { ...payload, active: false } : payload);
       } else {
-        await admin.createBanner(payload);
-        toast('Banner created');
+        const created = await admin.createBanner({ ...payload, active: false });
+        id = created.banner.id;
       }
+      if (form.kind === 'otb') {
+        for (const image of form.added) await admin.addBannerImage(id, image);
+        for (const imageId of form.removed) await admin.removeBannerImage(id, imageId);
+      }
+      if (form.active && !wasLive) await admin.updateBanner(id, { active: true });
+      toast(form.id ? 'Banner updated' : 'Banner created');
+      release(form.added);
       setForm(EMPTY);
       await load();
     } catch (err) {
       setError((err.body && err.body.error) || 'Could not save that banner.');
+      // What was saved before the failure is kept: show the banner as it now
+      // stands, so saving again does not create a second copy.
+      if (id && !form.id) {
+        try {
+          const data = await admin.banners();
+          const saved = (data.items || []).find((item) => item.id === id);
+          setState({ loading: false, items: data.items || [], totalUsers: Number(data.totalUsers) || 0 });
+          if (saved) setForm((current) => ({ ...current, id, images: saved.images || [], added: current.added.slice((saved.images || []).length), removed: [] }));
+        } catch (reloadError) { /* the list reloads on the next visit */ }
+      }
     } finally {
       setBusy('');
     }
@@ -262,7 +337,7 @@ export default function BannersPanel() {
           </div>
 
           <label className="admin-field">
-            <span className="account-label">Title</span>
+            <span className="account-label">{form.kind === 'otb' ? 'Title (optional)' : 'Title'}</span>
             <input
               className="form-control"
               type="text"
@@ -270,7 +345,7 @@ export default function BannersPanel() {
               placeholder={form.kind === 'otb' ? 'New feature: Quran bookmarks' : 'Get the Android app'}
               value={form.title}
               onChange={(event) => update('title', event.target.value)}
-              required
+              required={form.kind === 'sticky'}
             />
             {form.title.includes('${user}') && (
               <p className="admin-preview" aria-label="Title preview">
@@ -280,7 +355,7 @@ export default function BannersPanel() {
           </label>
 
           <label className="admin-field">
-            <span className="account-label">Message</span>
+            <span className="account-label">{form.kind === 'otb' ? 'Message (optional)' : 'Message'}</span>
             <textarea
               className="form-control admin-textarea"
               rows={4}
@@ -323,6 +398,45 @@ export default function BannersPanel() {
             </label>
           </div>
 
+          {form.kind === 'otb' && (
+            <div className="admin-field">
+              <span className="account-label">Images (optional, up to {MAX_IMAGES})</span>
+              <p className="account-hint">
+                Shown across the top of the popup, whole and in this order. With more than one, people swipe between them.
+              </p>
+              {imageCount > 0 && (
+                <ul className="admin-images">
+                  {shownImages.map((image) => (
+                    <li key={image.id} className="admin-image">
+                      <img src={image.url} alt="" />
+                      <button type="button" className="admin-image-remove" aria-label="Remove this image" onClick={() => dropSaved(image.id)}>
+                        <span className="material-symbols-rounded" aria-hidden="true">close</span>
+                      </button>
+                    </li>
+                  ))}
+                  {form.added.map((image) => (
+                    <li key={image.preview} className="admin-image is-new">
+                      <img src={image.preview} alt="" />
+                      <button type="button" className="admin-image-remove" aria-label="Remove this image" onClick={() => dropAdded(image.preview)}>
+                        <span className="material-symbols-rounded" aria-hidden="true">close</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={pick} />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm admin-image-add"
+                disabled={imageCount >= MAX_IMAGES || busy === 'images' || busy === 'save'}
+                onClick={() => fileInput.current && fileInput.current.click()}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">add</span>
+                {busy === 'images' ? 'Preparing…' : 'Add images'}
+              </button>
+            </div>
+          )}
+
           <label className="admin-check">
             <input
               type="checkbox"
@@ -333,7 +447,7 @@ export default function BannersPanel() {
           </label>
 
           <div className="moderation-actions">
-            <button type="submit" className="btn btn-primary btn-sm" disabled={busy === 'save' || !form.title.trim()}>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={busy === 'save' || busy === 'images' || (form.kind === 'sticky' ? !form.title.trim() : (form.active && !form.title.trim() && !form.body.trim() && imageCount === 0))}>
               <span className="material-symbols-rounded" aria-hidden="true">check</span>
               {busy === 'save' ? 'Saving…' : form.id ? 'Save changes' : 'Create banner'}
             </button>
@@ -376,8 +490,15 @@ export default function BannersPanel() {
                   </span>
                 )}
               </div>
-              <p className="moderation-author">{item.title}</p>
+              <p className="moderation-author">{item.title || (item.images && item.images.length ? 'Image only' : 'No title')}</p>
               {item.body && <p className="admin-banner-body">{item.body}</p>}
+              {item.images && item.images.length > 0 && (
+                <ul className="admin-images admin-images--list">
+                  {item.images.map((image) => (
+                    <li key={image.id} className="admin-image"><img src={image.url} alt="" loading="lazy" /></li>
+                  ))}
+                </ul>
+              )}
               {item.ctaLabel && (
                 <p className="admin-banner-link">
                   {item.ctaLabel}{item.ctaUrl ? ` → ${item.ctaUrl}` : ''}

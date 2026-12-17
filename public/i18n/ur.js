@@ -1511,6 +1511,10 @@ window.HASANATH_I18N = {
     "Pause {surahName}": "{surahName} روکیں",
     "Play {surahName}": "{surahName} چلائیں",
     "System": "سسٹم",
-    "Go to another surah": "کسی اور سورہ پر جائیں"
+    "Go to another surah": "کسی اور سورہ پر جائیں",
+
+    // Announcement popup images
+    "{label}, image {n} of {total}": "{label}، تصویر {total} میں سے {n}",
+    "Show image {n} of {total}": "{total} میں سے تصویر {n} دکھائیں"
   }
 };

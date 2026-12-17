@@ -60,6 +60,33 @@ async function uploadAvatar({ buffer, mimetype, userId }) {
     }
 }
 
+// A picture for an announcement popup: the same store, its own folder. The
+// admin's browser has already scaled it down; this only refuses a type it has
+// no extension for.
+async function uploadBannerImage({ buffer, mimetype, bannerId }) {
+    const readWriteToken = token();
+    if (!readWriteToken) return { error: "storage-not-configured" };
+    if (!buffer || !buffer.length) return { error: "no-file" };
+
+    const extension = extensionFor(mimetype);
+    if (!extension) return { error: "invalid-type" };
+
+    const pathname = `banners/${String(bannerId)}/${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${extension}`;
+    try {
+        const blob = await put(pathname, buffer, {
+            access: "public",
+            contentType: mimetype,
+            addRandomSuffix: true,
+            cacheControlMaxAge: 60 * 60 * 24 * 365,
+            token: readWriteToken
+        });
+        return { path: blob.pathname, url: blob.url };
+    } catch (err) {
+        console.error("avatarStore: banner image upload failed:", err.message);
+        return { error: "upload-failed" };
+    }
+}
+
 // Best effort. A leftover blob costs a few kilobytes; failing the request that
 // replaced it would be worse.
 async function deleteAvatar(pathname) {
@@ -78,5 +105,6 @@ module.exports = {
     isConfigured,
     extensionFor,
     uploadAvatar,
+    uploadBannerImage,
     deleteAvatar
 };

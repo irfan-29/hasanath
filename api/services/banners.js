@@ -28,10 +28,28 @@ function present(banner, viewer) {
         body: personalize ? interpolateUser(body, viewer) : body,
         ctaLabel: personalize ? interpolateUser(ctaLabel, viewer) : ctaLabel,
         ctaUrl: raw.ctaUrl || "",
+        // Never the storage path: that is only for deleting the file.
+        images: (Array.isArray(raw.images) ? raw.images : []).map((image) => ({
+            id: String(image._id || ""),
+            url: image.url,
+            width: Number(image.width) || 0,
+            height: Number(image.height) || 0
+        })),
         position: raw.position === "bottom" ? "bottom" : "top",
         revision: Number(raw.revision) || 0,
         createdAt: raw.createdAt || null
     };
+}
+
+const MAX_IMAGES = 5;
+
+// Something to show: a popup with no title, no message and no picture would
+// open as an empty box.
+function hasContent(banner) {
+    if (!banner) return false;
+    return Boolean(String(banner.title || "").trim())
+        || Boolean(String(banner.body || "").trim())
+        || (Array.isArray(banner.images) && banner.images.length > 0);
 }
 
 function liveFilter(now = new Date()) {
@@ -97,6 +115,8 @@ async function seenCounts(bannerIds) {
 }
 
 module.exports = {
+    MAX_IMAGES,
+    hasContent,
     present,
     liveFilter,
     deliverFor,

@@ -1513,6 +1513,10 @@ window.HASANATH_I18N = {
     "Pause {surahName}": "{surahName} இடைநிறுத்து",
     "Play {surahName}": "{surahName} இயக்கு",
     "System": "சாதன அமைப்பு",
-    "Go to another surah": "வேறொரு ஸூராவுக்குச் செல்"
+    "Go to another surah": "வேறொரு ஸூராவுக்குச் செல்",
+
+    // Announcement popup images
+    "{label}, image {n} of {total}": "{label}, படம் {total}-இல் {n}",
+    "Show image {n} of {total}": "{total}-இல் {n}-ஆவது படத்தைக் காட்டு"
   }
 };
