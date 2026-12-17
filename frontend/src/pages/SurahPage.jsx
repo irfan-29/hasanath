@@ -6,6 +6,7 @@ import { useFavourites } from '../hooks/useFavourites';
 import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
+import FormSelect from '../components/FormSelect';
 import { t, dirIcon, tx } from '../i18n';
 
 // The reader has two presentations of the same surah: the long list and one
@@ -24,6 +25,20 @@ function storedView() {
   } catch (err) {
     // Private mode or a blocked store: fall back to the single-ayah view.
     return 'single';
+  }
+}
+
+// What each ayah shows: the Arabic with its translations (the default), or the
+// translations alone. Chosen from the top line of the reader and remembered on
+// this device. There is no "Arabic only" here: that is the page reader
+// (/quran/page/:n), which sets the Arabic out as the mushaf does.
+const SHOW_STORAGE_KEY = 'hasanath-quran-show';
+
+function storedShow() {
+  try {
+    return window.localStorage.getItem(SHOW_STORAGE_KEY) === 'translation' ? 'translation' : 'both';
+  } catch (err) {
+    return 'both';
   }
 }
 
@@ -58,6 +73,12 @@ export default function SurahPage() {
   }, [data]);
   const [error, setError] = useState('');
   const [view, setView] = useState(() => viewFromParams(params));
+  const [show, setShow] = useState(storedShow);
+  const changeShow = (value) => {
+    const next = value === 'translation' ? 'translation' : 'both';
+    setShow(next);
+    try { window.localStorage.setItem(SHOW_STORAGE_KEY, next); } catch (err) { /* not remembered, still applied */ }
+  };
   const [selectedAyah, setSelectedAyah] = useState(() => ayahFromParams(params));
   // Where the slider is pointing in the single-ayah view. It follows the
   // displayed ayah, but dragging it does not move the page or count as
@@ -475,9 +496,13 @@ export default function SurahPage() {
           </div>
         </div>
 
-        <p className="ayah-arabic-text" dir="rtl" lang="ar" style={{ fontFamily: `'${data.favoriteFont}', serif` }}>
-          {data.arabic[index]}
-        </p>
+        {/* "Translation only" leaves the Arabic out, but never leaves an ayah
+            empty: one with no translation to show keeps its Arabic. */}
+        {(show !== 'translation' || !data.translations.some((edition) => edition.texts[index])) && (
+          <p className="ayah-arabic-text" dir="rtl" lang="ar" style={{ fontFamily: `'${data.favoriteFont}', serif` }}>
+            {data.arabic[index]}
+          </p>
+        )}
 
         {/* `edition`, not `t`: `t` is the translator from ../i18n. */}
         {data.translations.map((edition) => {
@@ -499,10 +524,23 @@ export default function SurahPage() {
 
   return (
     <>
-      <Link to="/quran" className="reader-back">
-        <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
-        {t('Quran')}
-      </Link>
+      <div className="reader-top">
+        <Link to="/quran" className="reader-back">
+          <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
+          {t('Quran')}
+        </Link>
+        <FormSelect
+          compact
+          className="reader-show"
+          ariaLabel={t('What each ayah shows')}
+          value={show}
+          options={[
+            { value: 'both', label: t('Arabic and translation') },
+            { value: 'translation', label: t('Translation only') },
+          ]}
+          onChange={changeShow}
+        />
+      </div>
 
       {barStuck && (
         <div className="surah-sticky-bar">

@@ -52,6 +52,7 @@ import AdminPage from './pages/AdminPage';
 import NotificationsPage from './pages/NotificationsPage';
 import { PostsPage, PostPage, ProfilePage } from './pages/PostsPage';
 import SurahPage from './pages/SurahPage';
+import QuranPageReader from './pages/QuranPageReader';
 import NotFound from './pages/NotFound';
 import { t } from './i18n';
 
@@ -428,6 +429,7 @@ function Shell() {
           <Route path="/hadith" element={<HadithPage />} />
           <Route path="/hadith/:collection" element={<HadithBookPage />} />
           <Route path="/surah/:surahNo" element={<SurahPage />} />
+          <Route path="/quran/page/:pageNo" element={<QuranPageReader />} />
           <Route path="/challenges" element={<ChallengesPage />} />
           <Route path="/charity" element={<CharityPage />} />
           <Route path="/stats" element={<StatsPage />} />

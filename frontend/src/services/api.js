@@ -371,6 +371,18 @@ async function quranIndex() {
   }
 }
 
+// A surah's Arabic alone, for the page reader. From the phone when the Qur'an
+// has been downloaded (so pages turn offline), otherwise from the server; and
+// remembered while the app is open, since consecutive pages share a surah.
+const arabicLoaded = new Map();
+async function surahArabic(no) {
+  const n = Number(no);
+  if (arabicLoaded.has(n)) return arabicLoaded.get(n);
+  const data = (await offlineQuran.localArabic(n)) || (await api.get(`/quran/arabic/${n}`));
+  arabicLoaded.set(n, data);
+  return data;
+}
+
 // A saved recitation plays from the phone. Without a reciter, the account's
 // saved reciter is used, as the server does.
 async function surahAudio(surahNo, reciter) {
@@ -391,6 +403,9 @@ export const quran = {
   // it, so the daily ayah is unchanged when the page is opened again.
   randomAyah: () => api.get('/quran/random-ayah'),
   surah,
+  arabic: surahArabic,
+  // The reader's chosen Qur'an font, as last heard from the server.
+  font: async () => (await offlineQuran.prefs()).favoriteFont || 'QPC-Hafs',
   reciters: () => api.get('/quran/reciters'),
   audio: surahAudio,
   saveReciter: (reciter) => {

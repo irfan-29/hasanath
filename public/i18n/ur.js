@@ -1472,6 +1472,36 @@ window.HASANATH_I18N = {
     "No notifications about new posts": "نئی پوسٹس کی کوئی اطلاع نہیں",
     "Post Notifications": "پوسٹ کی اطلاعات",
     "New posts": "نئی پوسٹس",
-    "Choose whose new posts and videos you are told about.": "منتخب کریں کہ کس کی نئی پوسٹس اور ویڈیوز کی اطلاع آپ کو دی جائے۔"
+    "Choose whose new posts and videos you are told about.": "منتخب کریں کہ کس کی نئی پوسٹس اور ویڈیوز کی اطلاع آپ کو دی جائے۔",
+
+    // Qur'an by page, juz, hizb and ruku
+    "Page {n}": "صفحہ {n}",
+    "Juz {n}": "پارہ {n}",
+    "Hizb {n}": "حزب {n}",
+    "Ruku {n}": "رکوع {n}",
+    "Pages": "صفحات",
+    "Juz": "پارہ",
+    "Hizb": "حزب",
+    "Ruku": "رکوع",
+    "604 Pages": "604 صفحات",
+    "30 Juz": "30 پارے",
+    "60 Hizb": "60 حزب",
+    "556 Ruku": "556 رکوع",
+    "Continue from page {n}": "صفحہ {n} سے جاری رکھیں",
+    "Nothing matches “{term}”.": "“{term}” سے کچھ نہیں ملا۔",
+    "Page": "صفحہ",
+    "Browse the Qur’an by": "قرآن اس ترتیب سے دیکھیں",
+    "Search by number or surah name": "نمبر یا سورہ کے نام سے تلاش کریں",
+    "Qur’an page {n}": "قرآن صفحہ {n}",
+    "The Qur’an has pages 1 to 604.": "قرآن کے صفحات 1 سے 604 تک ہیں۔",
+    "This page could not be loaded. To read pages without a connection, download the Arabic Qur’an in Settings > Downloads.": "یہ صفحہ لوڈ نہیں ہو سکا۔ کنکشن کے بغیر صفحات پڑھنے کے لیے ترتیبات > ڈاؤن لوڈز میں عربی قرآن ڈاؤن لوڈ کریں۔",
+    "Loading page {n}": "صفحہ {n} لوڈ ہو رہا ہے",
+    "Page {n} of 604": "604 میں سے صفحہ {n}",
+    "Go to page{part}": "صفحے پر جائیں{part}",
+    "Open {surahName} {surahNo}:{ayahNo}": "{surahName} {surahNo}:{ayahNo} کھولیں",
+    "Page navigation": "صفحات کی نیویگیشن",
+    "What each ayah shows": "ہر آیت میں کیا دکھایا جائے",
+    "Arabic and translation": "عربی اور ترجمہ",
+    "Translation only": "صرف ترجمہ"
   }
 };

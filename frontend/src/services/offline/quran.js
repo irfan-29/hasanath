@@ -74,6 +74,20 @@ export async function localSurah(no, translations, state, remembered = null) {
   };
 }
 
+// A downloaded surah's Arabic alone, in the shape of /api/quran/arabic/:n.
+// Null when the surah is not on this device.
+export async function localArabic(no) {
+  const surah = await db.get('quran', Number(no));
+  if (!surah || !Array.isArray(surah.arabic)) return null;
+  return {
+    surahNo: surah.surahNo,
+    surahName: surah.surahName,
+    surahNameArabic: surah.surahNameArabic || '',
+    totalAyah: surah.totalAyah,
+    arabic: surah.arabic,
+  };
+}
+
 // The Qur'an home's list, for when the server cannot be reached.
 export async function localIndex() {
   const index = await db.get('meta', 'quranIndex');

@@ -7,6 +7,28 @@ import FormSelect from '../FormSelect';
 import { copyText } from '../../utils/clipboard';
 import { localDateKey } from '../../utils/date';
 import { t, dirIcon, tx } from '../../i18n';
+import BrowseList, { BROWSE_TITLE, BROWSE_COUNT } from './BrowseList';
+
+// The list at the foot of the page can be the Qur'an by surah (the default)
+// or by page, juz, hizb or ruku. The choice is remembered on this device, so
+// someone who reads by page comes back to the pages.
+const BROWSE_KEY = 'hasanath-quran-browse';
+const BROWSE_KINDS = [
+  { id: 'surah', label: () => t('Surah') },
+  { id: 'page', label: () => t('Page') },
+  { id: 'juz', label: () => t('Juz') },
+  { id: 'hizb', label: () => t('Hizb') },
+  { id: 'ruku', label: () => t('Ruku') },
+];
+
+function storedBrowse() {
+  try {
+    const value = window.localStorage.getItem(BROWSE_KEY);
+    return BROWSE_KINDS.some((kind) => kind.id === value) ? value : 'surah';
+  } catch {
+    return 'surah';
+  }
+}
 
 // A reading challenge's window uses the same presets as the Challenges page,
 // plus the open-ended option the server already supports.
@@ -41,6 +63,12 @@ function readingLink(challenge, lastRead) {
 // Class names mirror views/quran-read.ejs exactly.
 export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favoriteFont, isLoggedIn }) {
   const [term, setTerm] = useState('');
+  const [browse, setBrowse] = useState(storedBrowse);
+  const changeBrowse = (kind) => {
+    setBrowse(kind);
+    setTerm('');
+    try { window.localStorage.setItem(BROWSE_KEY, kind); } catch { /* not remembered, still shown */ }
+  };
   // The refreshed ayah is local state on purpose: it is not saved anywhere, so
   // leaving the Quran page and coming back shows the stored daily ayah again.
   const [randomAyah, setRandomAyah] = useState(null);
@@ -428,9 +456,23 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       </div>
 
       <div className="container1 is-flat">
+        <div className="browse-tabs" role="tablist" aria-label={t('Browse the Qur’an by')}>
+          {BROWSE_KINDS.map((kind) => (
+            <button
+              key={kind.id}
+              type="button"
+              role="tab"
+              aria-selected={browse === kind.id}
+              className={`browse-tab${browse === kind.id ? ' is-active' : ''}`}
+              onClick={() => changeBrowse(kind.id)}
+            >
+              {kind.label()}
+            </button>
+          ))}
+        </div>
         <div className="card-header">
-          <h3>{t('All Surahs')}</h3>
-          <span className="badge badge-primary">{t('114 Surahs')}</span>
+          <h3>{browse === 'surah' ? t('All Surahs') : BROWSE_TITLE[browse]()}</h3>
+          <span className="badge badge-primary">{browse === 'surah' ? t('114 Surahs') : BROWSE_COUNT[browse]()}</span>
         </div>
         {/* The search belongs to the list it filters, so it sits under the
             heading instead of in a card of its own with a second title. */}
@@ -441,10 +483,11 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
             placeholder={t('Search by number or name')}
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            aria-label={t('Search surahs by number or name')}
+            aria-label={browse === 'surah' ? t('Search surahs by number or name') : t('Search by number or surah name')}
           />
         </div>
-        <div className="surah-grid">
+        {browse !== 'surah' && <BrowseList kind={browse} surahs={surahs} term={term} />}
+        {browse === 'surah' && <div className="surah-grid">
           {filtered.map((surah, i) => {
             const no = surahs.indexOf(surah) + 1;
             return (
@@ -476,8 +519,8 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               </Link>
             );
           })}
-        </div>
-        {filtered.length === 0 && <p className="post-empty">{tx('No surah matches “{term}”.', {
+        </div>}
+        {browse === 'surah' && filtered.length === 0 && <p className="post-empty">{tx('No surah matches “{term}”.', {
   term: term,
 })}</p>}
       </div>

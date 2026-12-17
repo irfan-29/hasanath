@@ -1217,6 +1217,26 @@ app.get("/api/offline/edition/:editionId", async function(req, res){
     res.set("Cache-Control", OFFLINE_CACHE).json(edition);
 });
 
+// A surah's Arabic alone, for the page-by-page reader (/quran/page/:n), which
+// lays several surahs' ayahs out as one mushaf page. Unlike the route below it
+// reads no settings, loads no translations and does not count as opening the
+// surah: turning a page must not move "last read".
+app.get("/api/quran/arabic/:surahNo", async function(req, res){
+    const surahNo = parseInt(req.params.surahNo, 10);
+    if (!Number.isInteger(surahNo) || surahNo < 1 || surahNo > 114) {
+        return res.status(400).json({ error: "invalid-surah" });
+    }
+    const surah = await cachedJsonOrNull(`https://quranapi.pages.dev/api/${surahNo}.json`);
+    if (!surah || !Array.isArray(surah.arabic1)) return res.status(503).json({ error: "surah-unavailable" });
+    res.json({
+        surahNo,
+        surahName: surah.surahName,
+        surahNameArabic: surah.surahNameArabic || "",
+        totalAyah: surah.totalAyah,
+        arabic: surah.arabic1
+    });
+});
+
 app.get("/api/quran/surah/:surahNo", async function(req, res){
     const surahNo = parseInt(req.params.surahNo, 10);
     if (!Number.isInteger(surahNo) || surahNo < 1 || surahNo > 114) {

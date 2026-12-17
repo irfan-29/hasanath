@@ -12731,6 +12731,207 @@ body:has(.tabbar-sheet) .tabbar {
 
 .reader-back .material-symbols-rounded { font-size: 1.15rem; }
 
+/* The surah reader's top line: the way back at one end, what each ayah shows
+   (Arabic and translation, or translation only) at the other. */
+.reader-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto 1.35rem;
+}
+
+.reader-top .reader-back {
+  width: auto;
+  margin: 0;
+}
+
+/* The app's own select, kept to its words' width at the far end, and a
+   size down so it sits with the small back link instead of over it. */
+.reader-top .reader-show {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 68%;
+  margin: 0;
+}
+
+.reader-top .reader-show .app-field-control {
+  min-height: 36px;
+  padding: 0.34rem 2rem 0.34rem 0.8rem;
+  border-width: 1px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* ---- The Qur'an home's list: by surah, page, juz, hizb or ruku ---- */
+.browse-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.browse-tabs::-webkit-scrollbar { display: none; }
+
+.browse-tab {
+  flex: 1 0 auto;
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.browse-tab.is-active {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+[data-theme="dark"] .browse-tab.is-active { color: var(--color-primary-light); }
+
+.browse-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* "Continue from page 42", above the list of pages. */
+.browse-resume {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.3);
+  border-radius: 14px;
+  background: rgb(var(--accent-rgb) / 0.07);
+  color: var(--color-primary-dark);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+[data-theme="dark"] .browse-resume { color: var(--color-primary-light); }
+
+.browse-resume > span:nth-child(2) { flex: 1; }
+.browse-resume .material-symbols-rounded { font-size: 1.25rem; }
+
+/* ---- The page reader (pages/QuranPageReader.jsx) ----
+   One mushaf page: the Arabic of its ayahs running on as one justified text,
+   each ayah closed by its number in a ring. */
+.mushaf-juz {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mushaf-page {
+  max-width: 820px;
+  margin: 0 auto 1.9rem;
+}
+
+.mushaf-part + .mushaf-part { margin-top: 1.4rem; }
+
+/* Where a surah begins on the page: its name in a band, as in print. */
+.mushaf-surah {
+  margin: 0 0 0.9rem;
+  padding: 0.55rem 1rem 0.6rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.28);
+  border-radius: 14px;
+  background: rgb(var(--accent-rgb) / 0.07);
+  text-align: center;
+}
+
+.mushaf-surah-name {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: calc(var(--arabic-size) * 0.95);
+  line-height: 1.7;
+}
+
+[data-theme="dark"] .mushaf-surah-name { color: var(--color-primary-light); }
+
+.mushaf-surah-latin {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mushaf-bismillah {
+  margin: 0 0 0.6rem;
+  color: var(--color-text);
+  font-size: var(--arabic-size);
+  line-height: 2;
+  text-align: center;
+}
+
+.mushaf-text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--arabic-size);
+  line-height: calc(2.15 * var(--quran-font-scale, 1));
+  text-align: justify;
+  direction: rtl;
+}
+
+/* The ayah's number, in a ring, on the line with the words. It is also the
+   way to that ayah in the surah reader. */
+.mushaf-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55em;
+  height: 1.55em;
+  padding: 0 0.3em;
+  border: 1.5px solid rgb(var(--accent-rgb) / 0.55);
+  border-radius: 999px;
+  color: var(--color-primary-dark);
+  /* The app's own font, not the Qur'an font: several Qur'an fonts draw a
+     digit as a whole end-of-ayah ornament, which would sit inside this ring
+     as a second, tiny marker. */
+  font-family: var(--font-sans);
+  font-size: 0.5em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  text-decoration: none;
+}
+
+[data-theme="dark"] .mushaf-mark { color: var(--color-primary-light); }
+
+.mushaf-mark:hover,
+.mushaf-mark:focus-visible {
+  background: rgb(var(--accent-rgb) / 0.14);
+  color: var(--color-primary-dark);
+}
+
+.mushaf-foot {
+  margin: 1.5rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border-light);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mushaf-failed { text-align: center; }
+.mushaf-failed .post-empty { margin-bottom: 1rem; }
+
 .reader-back:hover { color: var(--color-primary); }
 
 /* Compact surah bar: appears once the page title has scrolled away, keeping

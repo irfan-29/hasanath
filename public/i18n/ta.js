@@ -1474,6 +1474,36 @@ window.HASANATH_I18N = {
     "No notifications about new posts": "புதிய பதிவுகள் பற்றிய அறிவிப்புகள் இல்லை",
     "Post Notifications": "பதிவு அறிவிப்புகள்",
     "New posts": "புதிய பதிவுகள்",
-    "Choose whose new posts and videos you are told about.": "யாருடைய புதிய பதிவுகள், வீடியோக்கள் பற்றி உங்களுக்கு அறிவிக்க வேண்டும் என்பதைத் தேர்ந்தெடுங்கள்."
+    "Choose whose new posts and videos you are told about.": "யாருடைய புதிய பதிவுகள், வீடியோக்கள் பற்றி உங்களுக்கு அறிவிக்க வேண்டும் என்பதைத் தேர்ந்தெடுங்கள்.",
+
+    // Qur'an by page, juz, hizb and ruku
+    "Page {n}": "பக்கம் {n}",
+    "Juz {n}": "ஜுஸ்உ {n}",
+    "Hizb {n}": "ஹிஸ்ப் {n}",
+    "Ruku {n}": "ருகூஉ {n}",
+    "Pages": "பக்கங்கள்",
+    "Juz": "ஜுஸ்உ",
+    "Hizb": "ஹிஸ்ப்",
+    "Ruku": "ருகூஉ",
+    "604 Pages": "604 பக்கங்கள்",
+    "30 Juz": "30 ஜுஸ்உகள்",
+    "60 Hizb": "60 ஹிஸ்ப்கள்",
+    "556 Ruku": "556 ருகூஉகள்",
+    "Continue from page {n}": "பக்கம் {n}-இலிருந்து தொடர்க",
+    "Nothing matches “{term}”.": "“{term}” உடன் எதுவும் பொருந்தவில்லை.",
+    "Page": "பக்கம்",
+    "Browse the Qur’an by": "குர்ஆனை இதன்படி பார்க்க",
+    "Search by number or surah name": "எண் அல்லது ஸூரா பெயரால் தேடு",
+    "Qur’an page {n}": "குர்ஆன் பக்கம் {n}",
+    "The Qur’an has pages 1 to 604.": "குர்ஆனில் 1 முதல் 604 வரை பக்கங்கள் உள்ளன.",
+    "This page could not be loaded. To read pages without a connection, download the Arabic Qur’an in Settings > Downloads.": "இந்தப் பக்கத்தை ஏற்ற முடியவில்லை. இணைப்பு இல்லாமல் பக்கங்களைப் படிக்க, அமைப்புகள் > பதிவிறக்கங்கள் என்பதில் அரபு குர்ஆனைப் பதிவிறக்கவும்.",
+    "Loading page {n}": "பக்கம் {n} ஏற்றப்படுகிறது",
+    "Page {n} of 604": "604-இல் பக்கம் {n}",
+    "Go to page{part}": "பக்கத்திற்குச் செல்{part}",
+    "Open {surahName} {surahNo}:{ayahNo}": "{surahName} {surahNo}:{ayahNo} திற",
+    "Page navigation": "பக்க வழிசெலுத்தல்",
+    "What each ayah shows": "ஒவ்வொரு வசனத்திலும் காட்டப்படுவது",
+    "Arabic and translation": "அரபு மற்றும் மொழிபெயர்ப்பு",
+    "Translation only": "மொழிபெயர்ப்பு மட்டும்"
   }
 };
