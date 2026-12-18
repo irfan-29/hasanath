@@ -16,6 +16,7 @@ import {
   rememberDuaLanguage,
 } from '../services/duaData';
 import { t, tx } from '../i18n';
+import { scrollToTarget } from '../utils/scrollToTarget';
 
 // An offline-first dhikr counter plus a lazily loaded dua collection. Counts
 // live in localStorage, keyed by the local day, so the counter needs no account
@@ -349,7 +350,7 @@ export default function DhikrDuaPage() {
     setDuaLimit((current) => Math.max(current, index + 1));
     const timer = window.setTimeout(() => {
       const node = document.getElementById(`dua-${deepDua}`);
-      if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (node) scrollToTarget(node);
       deepLinkDone.current = true;
     }, 80);
     return () => window.clearTimeout(timer);

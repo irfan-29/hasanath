@@ -3,14 +3,16 @@ import { setPageTitle } from '../hooks/usePageMeta';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { challenges as challengesApi, friendChallenges as sharedApi, quran } from '../services/api';
 import { useFavourites } from '../hooks/useFavourites';
-import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
 import TafsirSheet from '../components/quran/TafsirSheet';
+import ShareSheet from '../components/quran/ShareSheet';
 import { useAudio } from '../components/AudioProvider';
 import { continuesIn } from '../services/ayahAudio';
 import { t, dirIcon, tx } from '../i18n';
+import { scrollToTarget } from '../utils/scrollToTarget';
+import { useSwipe } from '../hooks/useSwipe';
 
 // The reader has two presentations of the same surah: the long list and one
 // ayah at a time with previous/next. Single ayah is the default and the first
@@ -109,57 +111,20 @@ export default function SurahPage() {
 
   useEffect(() => () => window.clearTimeout(shareTimer.current), []);
 
-  // Shares the same translations the reader is looking at, all in one message.
-  // The URL ends the text deliberately: native share sheets keep text order,
-  // while a separate `url` field is often appended somewhere unpredictable.
-  async function shareAyah(ayahNo) {
-    if (!data) return;
-    const index = ayahNo - 1;
-    const translationText = data.translations
-      .map((t) => {
-        const translated = t.texts[index];
-        return translated ? `${t.label}\n${translated}` : '';
-      })
-      .filter(Boolean)
-      .join('\n\n');
-    const appUrl = `${window.location.origin}/surah/${data.surahNo}?ayah=${ayahNo}&view=single`;
-    const text = [
-      'Hasanath — Qur’an',
-      `${data.surahName} ${data.surahNo}:${ayahNo}`,
-      data.arabic[index] || '',
-      translationText,
-      appUrl,
-    ].filter(Boolean).join('\n\n');
-
-    const note = (status) => {
-      setShareNotice({ ayah: ayahNo, status });
-      window.clearTimeout(shareTimer.current);
-      shareTimer.current = window.setTimeout(() => {
-        setShareNotice({ ayah: 0, status: '' });
-      }, 1800);
-    };
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${data.surahName} ${data.surahNo}:${ayahNo}`,
-          text,
-        });
-        note('shared');
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        // A share sheet can fail for reasons the clipboard can still handle.
-      }
-    }
-
-    try {
-      await copyText(text);
-      note('copied');
-    } catch (err) {
-      note('failed');
-    }
+  // Sharing opens a sheet to choose a picture or text and what goes in it
+  // (components/quran/ShareSheet.jsx). The note on the button says how it went.
+  const [shareAyahNo, setShareAyahNo] = useState(0);
+  const closeShare = useCallback(() => setShareAyahNo(0), []);
+  function shareAyah(ayahNo) {
+    if (data) setShareAyahNo(ayahNo);
   }
+  const shareDone = useCallback((status) => {
+    const ayah = shareAyahNo;
+    setShareNotice({ ayah, status: status === 'saved' ? 'copied' : status });
+    window.clearTimeout(shareTimer.current);
+    shareTimer.current = window.setTimeout(() => setShareNotice({ ayah: 0, status: '' }), 1800);
+    if (status === 'saved') toast(t('Picture saved. The link is copied to paste with it.'));
+  }, [shareAyahNo, toast]);
 
   // Keeps the slider honest: a surah with fewer ayahs than the slider was left
   // on would show an out-of-range value.
@@ -252,15 +217,29 @@ export default function SurahPage() {
     if (!scroll) return;
     const el = document.getElementById(view === 'single' ? 'single-ayah' : String(ayah));
     if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Its top just under the header, not the middle of the screen. A link
+    // from elsewhere lands at once; a jump on this page glides.
+    scrollToTarget(el, { smooth: Boolean(scroll && scroll !== 'instant') });
     el.focus({ preventScroll: true });
   }, [totalAyahs, view, surahNo]);
 
+  // Which way the last turn went, so the new ayah slides in from that side:
+  // from the left for the next one (the Qur'an reads right to left).
+  const [turn, setTurn] = useState('');
   const stepAyah = useCallback((delta) => {
     const next = Math.min(Math.max(selectedAyah + delta, 1), Math.max(totalAyahs || 1, 1));
     if (next === selectedAyah) return;
+    setTurn(delta > 0 ? 'next' : 'previous');
     goToAyah(next);
   }, [selectedAyah, totalAyahs, goToAyah]);
+
+  // One ayah at a time turns by swiping too: to the right for the next.
+  const swipeArea = useRef(null);
+  useSwipe(swipeArea, {
+    onNext: () => stepAyah(1),
+    onPrevious: () => stepAyah(-1),
+    enabled: view === 'single',
+  });
 
   // Arrow keys follow the Arabic reading direction: the next verse is to the
   // left. Typing in the search/range fields is left alone.
@@ -358,7 +337,7 @@ export default function SurahPage() {
     const box = el.getBoundingClientRect();
     const bar = 140;
     if (box.top < bar || box.top > window.innerHeight - 160) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToTarget(el, { smooth: true });
     }
     // Only a change of ayah moves the page, not every pause and resume.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -384,7 +363,7 @@ export default function SurahPage() {
     const key = `${data.surahNo}:${urlAyah}`;
     if (deepLinkHandled.current === key) return;
     deepLinkHandled.current = key;
-    goToAyah(urlAyah);
+    goToAyah(urlAyah, { scroll: 'instant' });
   }, [data, urlAyah, view, goToAyah]);
 
   // Save the exact verse. Debounced so holding "next" writes once the reader
@@ -812,8 +791,13 @@ export default function SurahPage() {
             </div>
           )}
 
-          {renderAyah(selectedAyah)}
+          <div ref={swipeArea} className="ayah-swipe">
+          <div key={selectedAyah} className={`ayah-turn${turn ? ` is-${turn}` : ''}`}>
+            {renderAyah(selectedAyah)}
+          </div>
 
+          {/* In the Qur'an's own direction whatever the app's language: the
+              earlier ayah on the right, the next one on the left. */}
           <nav className="ayah-nav" aria-label={t('Ayah navigation')}>
             <button
               type="button"
@@ -823,7 +807,7 @@ export default function SurahPage() {
               disabled={selectedAyah <= 1}
               onClick={() => stepAyah(-1)}
             >
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
             </button>
 
             <Link to="/quran" className="ayah-nav-done" title={t('Back to the Qur’an page')}>
@@ -839,9 +823,10 @@ export default function SurahPage() {
               disabled={selectedAyah >= totalAyahs}
               onClick={() => stepAyah(1)}
             >
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </button>
           </nav>
+          </div>
         </>
       ) : (
         data.arabic.map((_, index) => renderAyah(index + 1))
@@ -858,7 +843,7 @@ export default function SurahPage() {
             aria-label={t('Previous surah: {surahNo}. {surahName}', { surahNo: data.previousSurah.surahNo, surahName: data.previousSurah.surahName })}
           >
             <span className="surah-pager-direction">
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
               <span className="surah-pager-label">{t('Previous surah')}</span>
             </span>
             <strong className="surah-pager-name">
@@ -869,7 +854,7 @@ export default function SurahPage() {
         ) : (
           <span className="surah-pager-link is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
               <span className="surah-pager-label">{t('Previous surah')}</span>
             </span>
             <strong className="surah-pager-name">
@@ -886,7 +871,7 @@ export default function SurahPage() {
           >
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next surah')}</span>
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-no">{data.nextSurah.surahNo}</span>
@@ -897,7 +882,7 @@ export default function SurahPage() {
           <span className="surah-pager-link is-next is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next surah')}</span>
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-title">{t('End of the Qur’an')}</span>
@@ -905,6 +890,10 @@ export default function SurahPage() {
           </span>
         )}
       </nav>}
+
+      {shareAyahNo > 0 && (
+        <ShareSheet data={data} ayahNo={shareAyahNo} onClose={closeShare} onDone={shareDone} />
+      )}
 
       {tafsirAyah > 0 && (
         <TafsirSheet

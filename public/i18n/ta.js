@@ -1541,6 +1541,21 @@ window.HASANATH_I18N = {
     "Always stop after the ayah": "எப்போதும் அந்த வசனத்துடன் நிற்கும்",
     "Loading the recitation of ayah {n}": "வசனம் {n} இன் ஓதல் ஏற்றப்படுகிறது",
     "Pause ayah {n}": "வசனம் {n} ஐ இடைநிறுத்து",
-    "Play ayah {n}": "வசனம் {n} ஐ இயக்கு"
+    "Play ayah {n}": "வசனம் {n} ஐ இயக்கு",
+
+    // Sharing an ayah
+    "Share": "பகிர்",
+    "Share as": "இவ்வாறு பகிர்",
+    "Image": "படம்",
+    "Update the Hasanath app to share pictures.": "படங்களைப் பகிர Hasanath செயலியைப் புதுப்பிக்கவும்.",
+    "Include": "சேர்க்க வேண்டியவை",
+    "Choose at least one: the Arabic or a translation.": "குறைந்தது ஒன்றைத் தேர்ந்தெடுங்கள்: அரபு அல்லது ஒரு மொழிபெயர்ப்பு.",
+    "Preview of the picture to share": "பகிர வேண்டிய படத்தின் முன்னோட்டம்",
+    "Drawing the picture…": "படம் உருவாக்கப்படுகிறது…",
+    "The link to this ayah is always included.": "இந்த வசனத்தின் இணைப்பு எப்போதும் சேர்க்கப்படும்.",
+    "Share picture": "படத்தைப் பகிர்",
+    "Share text": "உரையைப் பகிர்",
+    "Other": "மற்றவை",
+    "Picture saved. The link is copied to paste with it.": "படம் சேமிக்கப்பட்டது. அதனுடன் ஒட்ட இணைப்பு நகலெடுக்கப்பட்டது."
   }
 };

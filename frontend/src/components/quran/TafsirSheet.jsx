@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import FormSelect from '../FormSelect';
 import { chooseTafsir, chosenTafsir, editions, explain, knownEdition, labelOf, sortEditions } from '../../services/tafsir';
 import { t, dirIcon } from '../../i18n';
 
@@ -20,6 +19,9 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
   const [list, setList] = useState([]);
   const [state, setState] = useState({ loading: true, text: '', fromAyah: ayahNo, failed: false });
   const [attempt, setAttempt] = useState(0);
+  // Choosing an edition happens inside the sheet: the explanation gives way
+  // to the list of editions, grouped by language, until one is picked.
+  const [picking, setPicking] = useState(false);
   const body = useRef(null);
   const closeButton = useRef(null);
 
@@ -54,7 +56,16 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
   }, [onClose]);
 
   const edition = knownEdition(slug);
-  const options = (list.length ? list : [edition].filter(Boolean)).map((e) => ({ value: e.slug, label: labelOf(e) }));
+  const groups = [];
+  for (const e of (list.length ? list : [edition].filter(Boolean))) {
+    const last = groups[groups.length - 1];
+    if (last && last.language === e.language) last.items.push(e);
+    else groups.push({ language: e.language, items: [e] });
+  }
+  const pick = (value) => {
+    setPicking(false);
+    if (value !== slug) { setSlug(value); chooseTafsir(value); }
+  };
   const lang = LANG_CODE[edition && edition.language] || undefined;
   const sourceHost = (() => {
     try { return edition && edition.source ? new URL(edition.source).host : ''; } catch { return ''; }
@@ -62,30 +73,57 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
 
   return createPortal(
     <>
-      <div className="tafsir-scrim" aria-hidden="true" onPointerDown={onClose} />
-      <div className="tafsir-sheet" role="dialog" aria-modal="true" aria-labelledby="tafsir-title">
-        <div className="tafsir-grip" aria-hidden="true" />
-        <div className="tafsir-head">
-          <div className="tafsir-heading">
-            <span className="tafsir-kicker">{t('Tafsir')}</span>
-            <h2 className="tafsir-title" id="tafsir-title">{surahName} {surahNo}:{ayahNo}</h2>
+      <div className="sheet-scrim" aria-hidden="true" onPointerDown={onClose} />
+      <div className="bottom-sheet tafsir-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div className="sheet-grip" aria-hidden="true" />
+        <div className="sheet-head">
+          <div className="sheet-heading">
+            <span className="sheet-kicker">{t('Tafsir')}</span>
+            <h2 className="sheet-title" id="sheet-title">{surahName} {surahNo}:{ayahNo}</h2>
           </div>
-          <button ref={closeButton} type="button" className="tafsir-close" aria-label={t('Close tafsir')} onClick={onClose}>
+          <button ref={closeButton} type="button" className="sheet-close" aria-label={t('Close tafsir')} onClick={onClose}>
             <span className="material-symbols-rounded" aria-hidden="true">close</span>
           </button>
         </div>
 
-        <FormSelect
-          compact
-          className="tafsir-edition"
-          ariaLabel={t('Tafsir edition')}
-          value={slug}
-          options={options}
-          onChange={(value) => { setSlug(value); chooseTafsir(value); }}
-        />
+        {/* The edition, as a quiet chip like the reader's other choices. */}
+        <button
+          type="button"
+          className={`tafsir-edition${picking ? ' is-open' : ''}`}
+          aria-expanded={picking}
+          aria-label={t('Tafsir edition')}
+          onClick={() => setPicking((open) => !open)}
+        >
+          <span className="tafsir-edition-name">{labelOf(edition)}</span>
+          <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
+        </button>
 
-        <div className="tafsir-body" ref={body} aria-live="polite" aria-busy={state.loading}>
-          {state.loading ? (
+        <div className="tafsir-body" ref={body} aria-live="polite" aria-busy={!picking && state.loading}>
+          {picking ? (
+            <div className="tafsir-picker" role="listbox" aria-label={t('Tafsir edition')}>
+              {groups.map((group) => (
+                <div className="tafsir-picker-group" key={group.language}>
+                  <p className="tafsir-picker-language">{group.language || t('Other')}</p>
+                  {group.items.map((e) => (
+                    <button
+                      key={e.slug}
+                      type="button"
+                      role="option"
+                      aria-selected={e.slug === slug}
+                      className={`tafsir-picker-option${e.slug === slug ? ' is-selected' : ''}`}
+                      onClick={() => pick(e.slug)}
+                    >
+                      <span className="tafsir-picker-text">
+                        <strong>{e.name}</strong>
+                        {e.author && <small>{e.author}</small>}
+                      </span>
+                      {e.slug === slug && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : state.loading ? (
             <div className="tafsir-loading"><span className="audio-spinner" aria-hidden="true" />{t('Loading the tafsir…')}</div>
           ) : state.failed ? (
             <div className="tafsir-empty">

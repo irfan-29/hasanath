@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { setPageTitle } from '../hooks/usePageMeta';
 import { quran } from '../services/api';
 import { count, juzOf, segments } from '../services/quranDivisions';
 import Loader from '../components/Loader';
+import { useSwipe } from '../hooks/useSwipe';
 import { t, tx, dirIcon } from '../i18n';
 
 // The Qur'an one mushaf page at a time: Arabic only, the ayahs of a page of
@@ -56,6 +57,16 @@ export default function QuranPageReader() {
   const [attempt, setAttempt] = useState(0);
   const [font, setFont] = useState('QPC-Hafs');
   const [jump, setJump] = useState(exists ? page : 1);
+  // Which way the last turn went, so the new page slides in from that side.
+  const [turn, setTurn] = useState('');
+  const turnTo = (n) => {
+    if (n < 1 || n > PAGES || n === page) return;
+    setTurn(n > page ? 'next' : 'previous');
+    navigate(`/quran/page/${n}`);
+  };
+  // Swipe to the right for the next page, as in a printed mushaf.
+  const swipeArea = useRef(null);
+  useSwipe(swipeArea, { onNext: () => turnTo(page + 1), onPrevious: () => turnTo(page - 1), enabled: exists });
 
   useEffect(() => {
     quran.font().then(setFont).catch(() => {});
@@ -125,7 +136,7 @@ export default function QuranPageReader() {
   const first = shown.parts[0];
   const names = shown.parts.map((part) => part.surahName).join(' · ');
   const juz = juzOf(first.surahNo, first.from);
-  const go = (n) => navigate(`/quran/page/${n}`);
+  const go = (n) => turnTo(n);
 
   return (
     <>
@@ -158,7 +169,8 @@ export default function QuranPageReader() {
         />
       </div>
 
-      <article className="mushaf-page" aria-label={t('Page {n} of 604', { n: shown.page })}>
+      <div ref={swipeArea} className="mushaf-swipe">
+      <article key={shown.page} className={`mushaf-page${turn ? ` is-${turn}` : ''}`} aria-label={t('Page {n} of 604', { n: shown.page })}>
         {shown.parts.map((part) => (
           <section key={part.surahNo} className="mushaf-part">
             {part.startsSurah && (
@@ -196,11 +208,13 @@ export default function QuranPageReader() {
         </p>
       </article>
 
+      {/* In the mushaf's own direction: the earlier page on the right, the
+          next on the left, whatever the app's language. */}
       <nav className="surah-pager" aria-label={t('Page navigation')}>
         {shown.page > 1 ? (
-          <Link className="surah-pager-link" to={`/quran/page/${shown.page - 1}`}>
+          <Link className="surah-pager-link" to={`/quran/page/${shown.page - 1}`} onClick={() => setTurn('previous')}>
             <span className="surah-pager-direction">
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
               <span className="surah-pager-label">{t('Previous page')}</span>
             </span>
             <strong className="surah-pager-name">
@@ -210,7 +224,7 @@ export default function QuranPageReader() {
         ) : (
           <span className="surah-pager-link is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
               <span className="surah-pager-label">{t('Previous page')}</span>
             </span>
             <strong className="surah-pager-name">
@@ -220,10 +234,10 @@ export default function QuranPageReader() {
         )}
 
         {shown.page < PAGES ? (
-          <Link className="surah-pager-link is-next" to={`/quran/page/${shown.page + 1}`}>
+          <Link className="surah-pager-link is-next" to={`/quran/page/${shown.page + 1}`} onClick={() => setTurn('next')}>
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next page')}</span>
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-title">{t('Page {n}', { n: shown.page + 1 })}</span>
@@ -233,7 +247,7 @@ export default function QuranPageReader() {
           <span className="surah-pager-link is-next is-disabled" aria-disabled="true">
             <span className="surah-pager-direction">
               <span className="surah-pager-label">{t('Next page')}</span>
-              <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </span>
             <strong className="surah-pager-name">
               <span className="surah-pager-title">{t('End of the Qur’an')}</span>
@@ -241,6 +255,7 @@ export default function QuranPageReader() {
           </span>
         )}
       </nav>
+      </div>
     </>
   );
 }

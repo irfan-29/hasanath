@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.2.1.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.2.2.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -287,11 +287,14 @@ living spec; update this file when a requirement changes.
   (`HasanathAndroid.nightMode()`), and the app tells the page when the phone
   switches while it is open (`hasanath:device-theme`). See
   `frontend/src/services/theme.js`.
-- [ ] Next Android build: the file picker hands the page every file chosen
-  (`pickedFiles`, `HasanathAndroid.canPickMany()`). Up to 1.2.1 choosing
-  several returned none, so until then a several-files field in the app
-  takes one at a time (see `canPickMany` in `admin/BannersPanel.jsx`). The
-  source already has the fix; it ships with the next version bump.
+- [x] Android 1.2.2 (versionCode 14): an ayah can be shared as a picture.
+  `HasanathAndroid.shareImage(base64, name, title, text)` writes the PNG to
+  the cache and shares it through `SharedFiles` (a read-only content
+  provider) with the ayah's link as the message beside it. Older apps lack
+  the call, so the share sheet offers them text only. The file picker also
+  hands the page every file chosen (`pickedFiles`,
+  `HasanathAndroid.canPickMany()`); up to 1.2.1 a several-files field in the
+  app takes one at a time (see `canPickMany` in `admin/BannersPanel.jsx`).
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

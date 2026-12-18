@@ -4651,14 +4651,14 @@ html[dir="rtl"] .ayah-block.is-reciting {
 
 /* ---- Tafsir (components/quran/TafsirSheet.jsx) ----
    A sheet from the bottom of the screen, over the reader and the tab bar. */
-.tafsir-scrim {
+.sheet-scrim {
   position: fixed;
   inset: 0;
   z-index: 1390;
   background: rgba(4, 16, 15, 0.5);
 }
 
-.tafsir-sheet {
+.bottom-sheet {
   position: fixed;
   left: 50%;
   bottom: 0;
@@ -4678,12 +4678,152 @@ html[dir="rtl"] .ayah-block.is-reciting {
   animation: tafsir-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ---- Sharing an ayah (components/quran/ShareSheet.jsx) ---- */
+.share-sheet { gap: 0; }
+
+.share-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.share-format {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.share-format-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.share-format-option .material-symbols-rounded { font-size: 1.15rem; }
+
+.share-format-option.is-active {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+[data-theme="dark"] .share-format-option.is-active { color: var(--color-primary-light); }
+
+.share-format-option:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.share-label {
+  margin: 0.95rem 0 0.45rem;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.share-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.share-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.38rem 0.75rem 0.38rem 0.55rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.share-part .material-symbols-rounded { flex: 0 0 auto; font-size: 1.05rem; }
+
+.share-part.is-on {
+  border-color: rgb(var(--accent-rgb) / 0.4);
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+[data-theme="dark"] .share-part.is-on { color: var(--color-primary-light); }
+
+.share-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  margin-top: 0.9rem;
+  padding: 0.75rem;
+  border-radius: 18px;
+  background: var(--color-surface-tint);
+}
+
+.share-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 44dvh;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.5);
+}
+
+.share-text {
+  width: 100%;
+  max-height: 36dvh;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--color-text);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.share-note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.share-note .material-symbols-rounded { font-size: 1rem; color: var(--color-primary); }
+
+.share-send {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.8rem;
+}
+
+/* The tafsir sheet keeps its own name for its own rules. */
+.tafsir-sheet { min-height: 0; }
+
 @keyframes tafsir-rise {
   from { transform: translate(-50%, 24px); opacity: 0; }
   to { transform: translate(-50%, 0); opacity: 1; }
 }
 
-.tafsir-grip {
+.sheet-grip {
   flex: 0 0 auto;
   width: 2.4rem;
   height: 4px;
@@ -4692,7 +4832,7 @@ html[dir="rtl"] .ayah-block.is-reciting {
   background: var(--color-border);
 }
 
-.tafsir-head {
+.sheet-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -4700,7 +4840,7 @@ html[dir="rtl"] .ayah-block.is-reciting {
   margin-bottom: 0.6rem;
 }
 
-.tafsir-heading { min-width: 0; }
+.sheet-heading { min-width: 0; }
 
 /* An icon named inside a line of help text, at the text's size. */
 .settings-inline-icon {
@@ -4711,7 +4851,7 @@ html[dir="rtl"] .ayah-block.is-reciting {
 /* The tafsir button sits with the ayah's other actions and looks like them. */
 .fav-btn.ayah-tafsir-btn .material-symbols-rounded { font-size: 1.2rem; }
 
-.tafsir-kicker {
+.sheet-kicker {
   display: block;
   color: var(--color-primary-dark);
   font-size: 0.68rem;
@@ -4720,15 +4860,15 @@ html[dir="rtl"] .ayah-block.is-reciting {
   text-transform: uppercase;
 }
 
-[data-theme="dark"] .tafsir-kicker { color: var(--color-primary-light); }
+[data-theme="dark"] .sheet-kicker { color: var(--color-primary-light); }
 
-.tafsir-title {
+.sheet-title {
   margin: 0.1rem 0 0;
   font-size: 1.2rem;
   letter-spacing: -0.01em;
 }
 
-.tafsir-close {
+.sheet-close {
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
@@ -4741,7 +4881,110 @@ html[dir="rtl"] .ayah-block.is-reciting {
   cursor: pointer;
 }
 
-.tafsir-edition { flex: 0 0 auto; margin: 0 0 0.75rem; }
+.tafsir-edition {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.3rem;
+  max-width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 0.38rem 0.55rem 0.38rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tafsir-edition-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tafsir-edition .material-symbols-rounded {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+  transition: transform var(--transition);
+}
+
+.tafsir-edition.is-open .material-symbols-rounded { transform: rotate(180deg); }
+
+.tafsir-edition:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The editions, inside the sheet: a heading per language, a row per edition,
+   the chosen one ticked. */
+.tafsir-picker { margin: -0.85rem -0.95rem; }
+.tafsir-picker-group + .tafsir-picker-group { margin-top: 0.25rem; }
+
+.tafsir-picker-language {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0.6rem 0.95rem 0.35rem;
+  /* The sheet's surface with the panel's tint over it, so the heading
+     matches the panel as the list slides under it. */
+  background: linear-gradient(var(--color-surface-tint), var(--color-surface-tint)), var(--color-surface);
+  color: var(--color-primary-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-theme="dark"] .tafsir-picker-language { color: var(--color-primary-light); }
+
+.tafsir-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.95rem;
+  border: 0;
+  border-top: 1px solid var(--color-border-light);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tafsir-picker-language + .tafsir-picker-option { border-top: 0; }
+
+.tafsir-picker-option:hover { background: var(--color-primary-glow); }
+
+.tafsir-picker-option.is-selected {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+[data-theme="dark"] .tafsir-picker-option.is-selected { color: var(--color-primary-light); }
+
+.tafsir-picker-option .material-symbols-rounded { flex: 0 0 auto; font-size: 1.2rem; }
+
+.tafsir-picker-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tafsir-picker-text strong { font-size: 0.9rem; font-weight: 700; }
+
+.tafsir-picker-text small {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
 
 .tafsir-body {
   flex: 1 1 auto;
@@ -13183,7 +13426,10 @@ html[dir="rtl"] .surah-sticky-pick .app-field-icon { right: auto; left: 0.25rem;
   color: var(--color-text);
   font-size: var(--arabic-size);
   line-height: calc(2.15 * var(--quran-font-scale, 1));
+  /* Full lines run edge to edge as in print; the last line of a passage sits
+     in the middle instead of hanging off the right. */
   text-align: justify;
+  text-align-last: center;
   direction: rtl;
 }
 
@@ -19722,7 +19968,7 @@ html[data-glass="on"] :where(
   .stats-module-filter-menu,
   .surah-dropdown,
   .surah-sticky-bar,
-  .tafsir-sheet,
+  .bottom-sheet,
   .welcome-card
 ) {
   background: var(--glass-float);
@@ -20992,3 +21238,49 @@ html[dir="rtl"] .option-item-custom,
 html[dir="rtl"] .custom-selector > span:first-child {
   unicode-bidi: plaintext;
 }
+
+
+/* ---- Reading in the Qur'an's own direction ----
+   Whatever the app's language, the earlier ayah, page or surah sits on the
+   right and the next one on the left, and the sliders run from right to left,
+   as in a printed mushaf. (An Urdu page is already laid out this way.) */
+html:not([dir="rtl"]) .ayah-nav,
+html:not([dir="rtl"]) .surah-pager { direction: rtl; }
+
+html:not([dir="rtl"]) .ayah-nav > *,
+html:not([dir="rtl"]) .surah-pager > * { direction: ltr; }
+
+/* The earlier one, now on the right: its words and arrow keep to that edge. */
+html:not([dir="rtl"]) .surah-pager-link:not(.is-next) { align-items: flex-end; text-align: right; }
+html:not([dir="rtl"]) .surah-pager-link:not(.is-next) .surah-pager-direction { flex-direction: row-reverse; }
+html:not([dir="rtl"]) .surah-pager-link.is-next { align-items: flex-start; text-align: left; }
+html:not([dir="rtl"]) .surah-pager-link.is-next .surah-pager-direction { flex-direction: row-reverse; }
+
+.ayah-jump .form-range { direction: rtl; }
+
+/* A turn slides the new ayah or page in from the side it comes from: the
+   next from the left, the earlier from the right. */
+.ayah-turn.is-next,
+.mushaf-page.is-next { animation: turn-from-left 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.ayah-turn.is-previous,
+.mushaf-page.is-previous { animation: turn-from-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes turn-from-left {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes turn-from-right {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayah-turn.is-next, .ayah-turn.is-previous,
+  .mushaf-page.is-next, .mushaf-page.is-previous { animation: none; }
+}
+
+/* The swipe areas are plain wrappers. */
+.ayah-swipe,
+.mushaf-swipe { touch-action: pan-y; }

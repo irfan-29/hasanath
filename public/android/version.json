@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "1.2.1",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.1.apk",
-  "sha256": "3a11d185a8a1d78647b660d790f02bc0f8d5ce669ba19963d7856cfe3a01953a",
-  "notes": "The System theme follows your phone's light or dark mode",
+  "versionCode": 14,
+  "versionName": "1.2.2",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.2.apk",
+  "sha256": "47dc0a073ca12a18cf200899bc544c5392cbb8f5e154adcfde19bddcf4f6d6bf",
+  "notes": "Share an ayah as a picture",
   "minSupportedVersionCode": 1
 }

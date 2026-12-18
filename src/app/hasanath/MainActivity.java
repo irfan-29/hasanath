@@ -375,6 +375,38 @@ public class MainActivity extends Activity {
             }});
         }
 
+        /**
+         * Share a picture made in the page (an ayah), with a message beside it
+         * (its title and link). `base64` is the PNG's bytes.
+         */
+        @JavascriptInterface
+        public void shareImage(final String base64, final String name, final String title, final String text) {
+            final byte[] bytes;
+            try {
+                bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    Uri uri = SharedFiles.save(MainActivity.this, name, bytes);
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("image/png");
+                    send.putExtra(Intent.EXTRA_STREAM, uri);
+                    send.putExtra(Intent.EXTRA_SUBJECT, title);
+                    send.putExtra(Intent.EXTRA_TEXT, text);
+                    send.setClipData(android.content.ClipData.newRawUri(name, uri));
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    Intent chooser = Intent.createChooser(send, "Share");
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(chooser);
+                } catch (Exception e) {
+                    // Nothing to share with, or no room to write: the page's
+                    // button simply does nothing more.
+                }
+            }});
+        }
+
         @JavascriptInterface
         public void media(final String json) {
             runOnUiThread(new Runnable() { public void run() {

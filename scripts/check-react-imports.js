@@ -281,6 +281,8 @@ const traverse = (() => {
 })();
 
 const PLATFORM_GLOBALS = new Set([
+  // Canvas drawing (services/ayahImage.js).
+  'Path2D',
   // ECMAScript
   "Array", "ArrayBuffer", "BigInt", "BigInt64Array", "BigUint64Array", "Boolean",
   "DataView", "Date", "decodeURI", "decodeURIComponent", "encodeURI",

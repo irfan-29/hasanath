@@ -1539,6 +1539,21 @@ window.HASANATH_I18N = {
     "Always stop after the ayah": "ہمیشہ آیت کے بعد رک جائیں",
     "Loading the recitation of ayah {n}": "آیت {n} کی تلاوت لوڈ ہو رہی ہے",
     "Pause ayah {n}": "آیت {n} روکیں",
-    "Play ayah {n}": "آیت {n} چلائیں"
+    "Play ayah {n}": "آیت {n} چلائیں",
+
+    // Sharing an ayah
+    "Share": "شیئر کریں",
+    "Share as": "اس طرح شیئر کریں",
+    "Image": "تصویر",
+    "Update the Hasanath app to share pictures.": "تصاویر شیئر کرنے کے لیے Hasanath ایپ اپ ڈیٹ کریں۔",
+    "Include": "شامل کریں",
+    "Choose at least one: the Arabic or a translation.": "کم از کم ایک منتخب کریں: عربی یا کوئی ترجمہ۔",
+    "Preview of the picture to share": "شیئر کی جانے والی تصویر کا پیش منظر",
+    "Drawing the picture…": "تصویر بن رہی ہے…",
+    "The link to this ayah is always included.": "اس آیت کا لنک ہمیشہ شامل ہوتا ہے۔",
+    "Share picture": "تصویر شیئر کریں",
+    "Share text": "متن شیئر کریں",
+    "Other": "دیگر",
+    "Picture saved. The link is copied to paste with it.": "تصویر محفوظ ہو گئی۔ ساتھ چسپاں کرنے کے لیے لنک کاپی ہو گیا۔"
   }
 };

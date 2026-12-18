@@ -4,6 +4,7 @@ import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
 import { t, dirIcon, tx } from '../i18n';
+import { scrollToTarget } from '../utils/scrollToTarget';
 
 // navigator.clipboard needs a secure context. The fallback matters on a plain
 // http:// dev host, where the share button would otherwise do nothing.
@@ -148,7 +149,9 @@ export default function HadithBookPage() {
   useEffect(() => {
     if (!section || !target) return;
     const el = document.getElementById(`hadith-${target}`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // The hadith's first line under the header: a long hadith centred on the
+    // screen used to start far above it.
+    if (el) scrollToTarget(el);
   }, [section, target]);
 
   // A shared link arrives as ?no=<hadith number>. Resolve it to its section
