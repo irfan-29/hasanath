@@ -303,29 +303,56 @@ function clearGuest(req, res) {
   if (!res.headersSent) res.clearCookie(COOKIE_NAME);
 }
 
-// Merge guest data into the freshly authenticated user. Guest data wins on
-// conflict: the most recent action is the one the person just took while logged
-// out, so overwriting their older saved copy is the behaviour people expect.
-async function mergeGuestIntoUser(req, user) {
+// Merge guest data into the freshly authenticated user.
+//
+// A new account (just signed up) has nothing of its own yet, so it takes
+// everything the person chose while signed out. An existing account keeps
+// what it already has: signing in on a browser where someone tried other
+// settings must not overwrite the account's own. There the guest's choices
+// only fill settings the account never set (say, a location), and the
+// account wins wherever both have a value. Reading history, challenges and
+// the salah log are still added to, with the account's entries winning on
+// the same day, prayer or challenge.
+async function mergeGuestIntoUser(req, user, { isNew = false } = {}) {
   const guest = readGuest(req);
   let changed = false;
 
-  const mergedSettings = { ...(user.settings || {}), ...guest.settings };
-  if (Object.keys(guest.settings || {}).length) changed = true;
+  const own = user.settings && typeof user.settings.toObject === 'function'
+    ? user.settings.toObject()
+    : { ...(user.settings || {}) };
+  const guestSettings = guest.settings || {};
+  let mergedSettings;
+  if (isNew) {
+    mergedSettings = { ...own, ...guestSettings };
+    if (Object.keys(guestSettings).length) changed = true;
+  } else {
+    mergedSettings = { ...own };
+    for (const [key, value] of Object.entries(guestSettings)) {
+      const mine = own[key];
+      const unset = mine === undefined || mine === null || mine === ''
+        || (Array.isArray(mine) && mine.length === 0);
+      if (unset && value !== undefined) {
+        mergedSettings[key] = value;
+        changed = true;
+      }
+    }
+  }
 
   const lastRead = mergeLastRead(user.lastReadSurahs || [], guest.lastReadSurahs);
   if (JSON.stringify(lastRead) !== JSON.stringify(user.lastReadSurahs || [])) changed = true;
 
-  const challenges = mergeChallenges(user.challenges || [], guest.challenges);
+  const challenges = mergeChallenges(user.challenges || [], guest.challenges, { accountWins: !isNew });
   if (challenges.length !== (user.challenges || []).length) changed = true;
 
-  const salahLog = mergeSalahLog(user.salahLog || [], guest.salahLog, user.settings || {});
+  const salahLog = mergeSalahLog(user.salahLog || [], guest.salahLog, user.settings || {}, { accountWins: !isNew });
   if (salahLog.length !== (user.salahLog || []).length) changed = true;
 
-  const telegramChatId = guest.telegramChatId || user.telegramChatId;
+  const telegramChatId = isNew
+    ? guest.telegramChatId || user.telegramChatId
+    : user.telegramChatId || guest.telegramChatId;
 
   if (!changed) {
-    if (guest.telegramChatId && guest.telegramChatId !== user.telegramChatId) {
+    if (guest.telegramChatId && guest.telegramChatId !== user.telegramChatId && (isNew || !user.telegramChatId)) {
       user.telegramChatId = guest.telegramChatId;
       await user.save();
     }
@@ -366,11 +393,14 @@ function mergeLastRead(account, guest) {
   return out;
 }
 
-// Guest challenges win on name collision; account-only challenges are kept.
-function mergeChallenges(account, guest) {
+// On a name collision a new account takes the guest's challenge and an
+// existing one keeps its own; challenges only one side has are all kept.
+function mergeChallenges(account, guest, { accountWins = false } = {}) {
   const byName = new Map();
-  for (const c of account) byName.set(String(c.challenge).trim().toLowerCase(), c);
-  for (const g of guest) byName.set(String(g.challenge).trim().toLowerCase(), g);
+  const key = (c) => String(c.challenge).trim().toLowerCase();
+  const [first, second] = accountWins ? [guest, account] : [account, guest];
+  for (const c of first) byName.set(key(c), c);
+  for (const c of second) byName.set(key(c), c);
   return Array.from(byName.values()).slice(0, 100);
 }
 
@@ -378,7 +408,7 @@ function mergeChallenges(account, guest) {
 // became one-row-per-day still carries { date, name, value }: those rows are
 // lifted into their fard slot, and an account row already covering the same
 // prayer keeps its place unless the guest changed it.
-function mergeSalahLog(account, guest, settings) {
+function mergeSalahLog(account, guest, settings, { accountWins = false } = {}) {
   const byDate = new Map();
   // The account's rows are in the account's own prayer order, which may have
   // been rearranged and may hold custom prayers. A guest cannot customise, so
@@ -430,9 +460,15 @@ function mergeSalahLog(account, guest, settings) {
     byDate.set(date, values);
   };
 
-  for (const entry of account) ingest(entry, false);
-  // Guest entries win over the account's for the same slot.
-  for (const entry of guest) ingest(entry, true);
+  // The later one wins a slot both filled: the guest's for a new account,
+  // the account's own for an existing one.
+  if (accountWins) {
+    for (const entry of guest) ingest(entry, true);
+    for (const entry of account) ingest(entry, false);
+  } else {
+    for (const entry of account) ingest(entry, false);
+    for (const entry of guest) ingest(entry, true);
+  }
 
   return Array.from(byDate.entries())
     .map(([date, values]) => ({ date, values: salah.joinValues(values) }))

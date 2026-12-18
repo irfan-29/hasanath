@@ -12,12 +12,13 @@ import { t } from '../i18n';
 //             heading; `short` replaces the label in the row (the heading
 //             already says the language)
 //   renderOption(option, selected)  optional, for richer rows (a font sample)
+//   note      shown while there are no options yet (loading, or an error)
 
 const SEARCH_FROM = 9;
 
 const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export default function PickerSheet({ title, kicker, options, value, onPick, onClose, renderOption }) {
+export default function PickerSheet({ title, kicker, options, value, onPick, onClose, renderOption, note }) {
   const [query, setQuery] = useState('');
   const closeButton = useRef(null);
   const list = useRef(null);
@@ -85,6 +86,9 @@ export default function PickerSheet({ title, kicker, options, value, onPick, onC
         )}
 
         <div className="sheet-list" ref={list} role="listbox" aria-labelledby="picker-title">
+          {groups.length === 0 && words.length === 0 && note && (
+            <p className="tafsir-picker-none">{note}</p>
+          )}
           {groups.length === 0 && words.length > 0 && (
             <p className="tafsir-picker-none">
               <span className="material-symbols-rounded" aria-hidden="true">search_off</span>

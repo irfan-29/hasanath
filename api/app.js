@@ -4202,7 +4202,16 @@ function completeSignIn(req, res, user) {
     req.logIn(user, async (err) => {
         if (err) return res.status(500).json({ error: "failed" });
         try {
-            await mergeGuestIntoUser(req, user);
+            // An account made moments ago (a first Google sign-in) takes the
+            // signed-out choices; an existing account keeps its own.
+            // (The id's own time, not createdAt: Mongoose fills a missing
+            // createdAt with "now" on load, which would make every old
+            // account look new.)
+            const created = user._id && typeof user._id.getTimestamp === 'function'
+                ? user._id.getTimestamp().getTime()
+                : 0;
+            const isNew = created > 0 && Date.now() - created < 10 * 60 * 1000;
+            await mergeGuestIntoUser(req, user, { isNew });
         } catch (mergeErr) {
             // A failed merge must not cost the person their sign-in.
             console.error("guest merge:", mergeErr.message);
@@ -4530,7 +4539,7 @@ app.post("/api/auth/verify", async function(req, res){
         delete req.session.pendingSignup;
         // If this address was on the early-access list, note that it was used.
         earlyAccess.markSignedUp(user.email).catch((err) => console.error("early access mark:", err.message));
-        await mergeGuestIntoUser(req, user);
+        await mergeGuestIntoUser(req, user, { isNew: true });
         req.logIn(user, (err) => {
             if (err) return res.status(500).json({ error: "failed" });
             userData.clearGuestCookie(req, res);

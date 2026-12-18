@@ -21634,7 +21634,8 @@ html[data-glass="on"] .settings-nav .settings-nav-row {
   box-shadow: none;
 }
 
-.settings-nav .settings-nav-row + .settings-nav-row { border-top: 1px solid var(--color-border-light); }
+.settings-nav .settings-nav-row + .settings-nav-row,
+html[data-glass="on"] .settings-nav .settings-nav-row + .settings-nav-row { border-top: 1px solid var(--color-border-light); }
 
 .settings-nav .settings-nav-row:hover { background: var(--color-primary-glow); }
 
@@ -21646,12 +21647,12 @@ html[data-glass="on"] .settings-nav {
 }
 
 /* ---- Menus: roomier rows with thin lines between them ----
-   The post, charity, salah and account menus and the stats filter. */
+   The post, charity and salah menus and the stats filter. (The account
+   menu keeps its own compact look.) */
 .post-more-menu,
 .charity-more-menu,
 .salah-settings-more-menu,
-.stats-module-filter-menu,
-.header-account-menu {
+.stats-module-filter-menu {
   min-width: 210px;
   padding: 0;
   overflow-x: hidden;
@@ -21662,8 +21663,7 @@ html[data-glass="on"] .settings-nav {
 .post-more-menu button,
 .charity-more-menu button,
 .salah-settings-more-menu button,
-.stats-module-filter-menu button,
-.header-account-item {
+.stats-module-filter-menu button {
   gap: 0.7rem;
   min-height: 48px;
   padding: 0.75rem 0.95rem;
@@ -21674,31 +21674,25 @@ html[data-glass="on"] .settings-nav {
 .post-more-menu button + button,
 .charity-more-menu button + button,
 .salah-settings-more-menu button + button,
-.stats-module-filter-menu button + button,
-.header-account-item + .header-account-item { border-top: 1px solid var(--color-border-light); }
+.stats-module-filter-menu button + button { border-top: 1px solid var(--color-border-light); }
 
 .post-more-menu button .material-symbols-rounded,
 .charity-more-menu button .material-symbols-rounded,
 .salah-settings-more-menu button .material-symbols-rounded,
 .stats-module-filter-menu button .material-symbols-rounded { font-size: 1.2rem; }
 
-.header-account-head {
-  margin: 0;
-  padding: 0.85rem 0.95rem;
-}
-
 /* ---- Inside a floating sheet or menu with the glass look on ----
    The glass surface colours are see-through whites, made to lie on the
    coloured page. Inside a sheet, which is already all but solid white, they
    vanish: the tafsir panel, the edition chip and the close button looked
    plain. There the flat look's tints are used, so the panels show. */
-html[data-glass="on"] :where(.bottom-sheet, .post-more-menu, .charity-more-menu, .salah-settings-more-menu, .stats-module-filter-menu, .header-account-menu, .confirm-card, .welcome-card, .otb-card) {
+html[data-glass="on"] :where(.bottom-sheet, .post-more-menu, .charity-more-menu, .salah-settings-more-menu, .stats-module-filter-menu, .confirm-card, .welcome-card, .otb-card) {
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
   --color-surface-tint: rgba(15, 23, 42, 0.045);
 }
 
-html[data-glass="on"][data-theme="dark"] :where(.bottom-sheet, .post-more-menu, .charity-more-menu, .salah-settings-more-menu, .stats-module-filter-menu, .header-account-menu, .confirm-card, .welcome-card, .otb-card) {
+html[data-glass="on"][data-theme="dark"] :where(.bottom-sheet, .post-more-menu, .charity-more-menu, .salah-settings-more-menu, .stats-module-filter-menu, .confirm-card, .welcome-card, .otb-card) {
   --color-surface: #111a2b;
   --color-surface-elevated: #111a2b;
   --color-surface-tint: rgba(255, 255, 255, 0.05);

@@ -322,6 +322,18 @@ export default function SurahPage() {
       continueAfter: continuesIn(view),
     });
   }
+  // Leaving the surah page ends an ayah recitation started from it (the
+  // player dock would otherwise keep reciting "Yaseen 36:1" over Settings).
+  // A whole surah played from the Audio tab is not touched: that one is meant
+  // to go on in the background.
+  const playerRef = useRef(player);
+  playerRef.current = player;
+  const pageSurah = data ? Number(data.surahNo) : 0;
+  useEffect(() => () => {
+    const current = playerRef.current;
+    if (pageSurah && current.track && current.track.ayahNo) current.close();
+  }, [pageSurah]);
+
   // Follow the recitation: the one-ayah view turns to the ayah being recited;
   // the list brings it into view when it has scrolled out of sight.
   useEffect(() => {

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAudio, trackTitle, PLAYBACK_RATES, SLEEP_OPTIONS } from './AudioProvider';
 import { quran } from '../services/api';
 import { t, tn } from '../i18n';
+import { useIsPhone } from '../hooks/useIsPhone';
+import PickerSheet from './PickerSheet';
 
 function formatTime(seconds) {
   if (!isFinite(seconds) || seconds < 0) return '0:00';
@@ -47,6 +49,10 @@ export default function Player() {
   // from that button, so the panel opens upward from the dock as it always has.
   const [menu, setMenu] = useState(null);
   const [menuPos, setMenuPos] = useState(null);
+  // On a phone the three menus open as a sheet from the bottom instead
+  // (PickerSheet), which closes itself.
+  const phone = useIsPhone();
+  const closeMenu = useCallback(() => setMenu(null), []);
   const sleepBtnRef = useRef(null);
   const speedBtnRef = useRef(null);
   const reciterBtnRef = useRef(null);
@@ -70,7 +76,7 @@ export default function Player() {
   // Outside pointer (or Escape) closes the panel: the same contract the
   // app-wide FormSelect listbox follows.
   useEffect(() => {
-    if (!menu) return undefined;
+    if (!menu || phone) return undefined;
     const closeOnOutside = (event) => {
       if (!sleepBtnRef.current?.contains(event.target)
         && !speedBtnRef.current?.contains(event.target)
@@ -88,12 +94,12 @@ export default function Player() {
       document.removeEventListener('pointerdown', closeOnOutside);
       document.removeEventListener('keydown', closeOnKey);
     };
-  }, [menu]);
+  }, [menu, phone]);
 
   // Right-aligned to the owning button and flipped above the dock when there is
   // not enough room underneath - the dock sits low, so the usual case is up.
   useEffect(() => {
-    if (!menu) return undefined;
+    if (!menu || phone) return undefined;
     const place = () => {
       const anchor = (menu === 'speed' ? speedBtnRef : menu === 'sleep' ? sleepBtnRef : reciterBtnRef).current;
       const rect = anchor?.getBoundingClientRect();
@@ -118,7 +124,7 @@ export default function Player() {
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [menu]);
+  }, [menu, phone]);
 
   useEffect(() => {
     let cancelled = false;
@@ -353,7 +359,38 @@ export default function Player() {
         </div>
       </div>
 
-      {menu === 'sleep' && createPortal(
+      {phone && menu === 'sleep' && (
+        <PickerSheet
+          title={t('Sleep timer')}
+          options={SLEEP_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+          value={sleepMode}
+          onPick={chooseSleep}
+          onClose={closeMenu}
+        />
+      )}
+      {phone && menu === 'speed' && (
+        <PickerSheet
+          title={t('Playback speed')}
+          options={PLAYBACK_RATES.map((value) => ({ value, label: `${value}×${value === 1 ? ' (default)' : ''}` }))}
+          value={rate}
+          onPick={(value) => changeRate(Number(value))}
+          onClose={closeMenu}
+        />
+      )}
+      {phone && menu === 'reciter' && (
+        <PickerSheet
+          title={t('Reciter')}
+          options={(reciters || []).map((option) => ({ value: option.id, label: option.name }))}
+          value={track.reciterId}
+          onPick={changeReciter}
+          onClose={closeMenu}
+          note={recitersError
+            ? t('Could not load the reciters. Please try again.')
+            : !reciters ? t('Loading reciters…') : t('No reciters are available right now.')}
+        />
+      )}
+
+      {!phone && menu === 'sleep' && createPortal(
         <div
           ref={menuRef}
           className="audio-menu"
@@ -389,7 +426,7 @@ export default function Player() {
         document.body,
       )}
 
-      {menu === 'speed' && createPortal(
+      {!phone && menu === 'speed' && createPortal(
         <div
           ref={menuRef}
           className="audio-menu"
@@ -424,7 +461,7 @@ export default function Player() {
         </div>,
         document.body,
       )}
-      {menu === 'reciter' && createPortal(
+      {!phone && menu === 'reciter' && createPortal(
         <div
           ref={menuRef}
           className="audio-menu audio-menu-reciter"
