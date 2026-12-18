@@ -1,11 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dropdownBottomBound } from '../utils/dropdownPlacement';
+import { useIsPhone } from '../hooks/useIsPhone';
+import PickerSheet from './PickerSheet';
 
 // App-wide select. Native <select> popups are drawn by the browser and cannot
 // be themed, so the closed state and the menu are both ours. The trigger keeps
 // a normal button/keyboard contract; the menu is a listbox driven from that
 // button, which avoids moving focus into a popup that browsers may clip.
+// On a phone the choices open as a sheet from the bottom (PickerSheet), in
+// the same look as the tafsir list.
 export default function FormSelect({
   id,
   label,
@@ -28,12 +32,18 @@ export default function FormSelect({
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+  const phone = useIsPhone();
+  const closeSheet = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const selectedIndex = options.findIndex((option) => String(option.value) === String(value));
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null;
 
   useEffect(() => {
-    if (!open) return undefined;
+    // The sheet closes itself (scrim, close button, a choice).
+    if (!open || phone) return undefined;
     const closeOnOutside = (event) => {
       if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) {
         setOpen(false);
@@ -41,12 +51,12 @@ export default function FormSelect({
     };
     document.addEventListener('pointerdown', closeOnOutside);
     return () => document.removeEventListener('pointerdown', closeOnOutside);
-  }, [open]);
+  }, [open, phone]);
 
   // The menu is portalled to <body>: cards use overflow:hidden/backdrop-filter,
   // which would otherwise clip the popup or trap it below later cards.
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || phone) return undefined;
     const place = () => {
       const trigger = triggerRef.current;
       if (!trigger) return;
@@ -75,7 +85,7 @@ export default function FormSelect({
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open, compact]);
+  }, [open, compact, phone]);
 
   useEffect(() => {
     if (!open || active < 0) return;
@@ -161,7 +171,17 @@ export default function FormSelect({
         <span className="app-field-icon material-symbols-rounded" aria-hidden="true">expand_more</span>
       </button>
 
-      {open && createPortal(
+      {open && phone && (
+        <PickerSheet
+          title={label || ariaLabel || placeholder}
+          options={options}
+          value={value}
+          onPick={(picked) => onChange(picked)}
+          onClose={closeSheet}
+        />
+      )}
+
+      {open && !phone && createPortal(
         <div
           ref={menuRef}
           className="app-select-menu is-portal"

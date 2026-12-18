@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { api, settings as settingsApi } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import { useToast } from '../components/ToastProvider';
@@ -19,6 +20,8 @@ import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS, LANGUAGE_LISTED } from '../services/settingsSections';
 import useDropdownPlacement from '../hooks/useDropdownPlacement';
+import { useIsPhone } from '../hooks/useIsPhone';
+import PickerSheet from '../components/PickerSheet';
 import { t, chosenLanguage, dirIcon, tx } from '../i18n';
 
 const TG_ERRORS = {
@@ -320,7 +323,10 @@ function ReaderChoices() {
     tafsirEditions().then((all) => setList(sortEditions(all))).catch(() => {});
   }, []);
   const current = knownEdition(tafsir);
-  const options = (list.length ? list : [current].filter(Boolean)).map((e) => ({ value: e.slug, label: labelOf(e) }));
+  // In the phone sheet: grouped by language, the name over its scholar.
+  const options = (list.length ? list : [current].filter(Boolean)).map((e) => ({
+    value: e.slug, label: labelOf(e), short: e.name, detail: e.author, group: e.language,
+  }));
   return (
     <>
       <SelectRow label={t('Tafsir')}
@@ -346,29 +352,52 @@ function ReaderChoices() {
   );
 }
 
+// One setting chosen from a list, as a row: its name in bold, the current
+// choice in grey under it, and a chevron. Rows that follow each other join
+// into one panel with thin lines between them (the tafsir sheet's look). On a
+// phone the choices open as a sheet from the bottom; on a wider screen as a
+// menu under the row.
 function SelectRow({ label, hint, value, options, onChange, renderLabel, renderOption }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useCloseOutside(open, setOpen);
-  const placement = useDropdownPlacement(open, rootRef);
+  const phone = useIsPhone();
+  const rootRef = useCloseOutside(open && !phone, setOpen);
+  const placement = useDropdownPlacement(open && !phone, rootRef);
   const selected = options.find((opt) => String(opt.value) === String(value));
+  const close = useCallback(() => setOpen(false), []);
   return (
-    <div className="custom-select-wrapper" ref={rootRef}>
-      {label && <div className="form-section-title">{label}</div>}
-      {hint && <p className="form-section-hint">{hint}</p>}
-      <div className="custom-selector form-control d-flex align-items-center justify-content-between"
-           onClick={() => setOpen((o) => !o)} role="button" tabIndex={0}
-           aria-haspopup="listbox" aria-expanded={open}
-           onKeyDown={(e) => {
-             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); }
-             if (e.key === 'Escape') setOpen(false);
-           }}>
-        <span>{renderLabel ? renderLabel(value) : (selected?.label || value || t('Choose…'))}</span>
-        <span className="material-symbols-rounded" style={{ opacity: 0.5 }}>expand_more</span>
-      </div>
+    <div className="custom-select-wrapper settings-pick" ref={rootRef}>
+      <button
+        type="button"
+        className={`settings-pick-row${open ? ' is-open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+      >
+        <span className="settings-pick-text">
+          {label && <strong className="settings-pick-label">{label}</strong>}
+          <span className="settings-pick-value">{renderLabel ? renderLabel(value) : (selected?.label || value || t('Choose…'))}</span>
+        </span>
+        <span className="material-symbols-rounded settings-pick-chevron" aria-hidden="true">{phone ? dirIcon('chevron_right') : 'expand_more'}</span>
+      </button>
+      {/* Under the row, not in it: a hint can hold a link. */}
+      {hint && <p className="settings-pick-hint">{hint}</p>}
+      {open && phone && (
+        <PickerSheet
+          title={label || t('Choose…')}
+          options={options}
+          value={value}
+          onPick={onChange}
+          onClose={close}
+          renderOption={renderOption ? (opt, isSelected) => (
+            <span className="sheet-option-text">{renderOption(opt, isSelected)}</span>
+          ) : undefined}
+        />
+      )}
       {/* Opened with an inline display, matching views/settings.ejs. The base
           .custom-dropdown-menu rule is display:none and there is no .show rule,
           so adding a class here would leave it permanently closed. */}
-      {open && (
+      {open && !phone && (
         <div
           className={`custom-dropdown-menu${placement.up ? ' is-up' : ''}`}
           style={{
@@ -381,14 +410,14 @@ function SelectRow({ label, hint, value, options, onChange, renderLabel, renderO
         >
           <div className="options-list">
             {options.map((opt) => {
-              const selected = String(opt.value) === String(value);
+              const isSelected = String(opt.value) === String(value);
               return (
                 <div key={opt.value}
-                     className={`option-item-custom${selected ? ' is-selected' : ''}`}
-                     role="option" aria-selected={selected}
+                     className={`option-item-custom${isSelected ? ' is-selected' : ''}`}
+                     role="option" aria-selected={isSelected}
                      onClick={() => { onChange(opt.value); setOpen(false); }}>
-                  {renderOption ? renderOption(opt, selected) : <span>{opt.label}</span>}
-                  {selected && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
+                  {renderOption ? renderOption(opt, isSelected) : <span>{opt.label}</span>}
+                  {isSelected && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
                 </div>
               );
             })}
@@ -487,11 +516,15 @@ export default function SettingsPage() {
   const [editionOpen, setEditionOpen] = useState(false);
   const [editionGroups, setEditionGroups] = useState(null);
   const [editionLoading, setEditionLoading] = useState(false);
-  const editionRef = useCloseOutside(editionOpen, setEditionOpen);
+  // On a phone the list opens as a sheet from the bottom, which closes
+  // itself; on a wider screen as a menu under the field.
+  const phone = useIsPhone();
+  const editionRef = useCloseOutside(editionOpen && !phone, setEditionOpen);
+  const closeEditions = useCallback(() => setEditionOpen(false), []);
   // The picker's menu is absolutely positioned, so it does not add to the
   // page height. It has to stop above the fixed tab bar / audio dock, or its
   // last rows (and the search field, when flipped) sit under the chrome.
-  const editionMenu = useDropdownPlacement(editionOpen, editionRef, 350);
+  const editionMenu = useDropdownPlacement(editionOpen && !phone, editionRef, 350);
 
   useEffect(() => {
     if (!editionOpen || editionGroups) return undefined;
@@ -709,6 +742,37 @@ export default function SettingsPage() {
     }
     if (on) removeTranslation(value);
   }
+  // The search and the languages' lists, in the menu or the phone sheet.
+  const editionList = (
+    <>
+      <input type="text" className="dropdown-search-custom" placeholder={t('Search language or author...')}
+             value={editionSearch} onChange={(e) => setEditionSearch(e.target.value)} />
+      <div id="editionOptions">
+        {editionLoading && (
+          <div className="p-2 small text-muted">{t('Loading all languages…')}</div>
+        )}
+        {!editionLoading && visibleEditionGroups.length === 0 && (
+          <div className="p-2 small text-muted">
+            {editionSearch.trim() ? t('No editions match that search.') : t('Could not load editions.')}
+          </div>
+        )}
+        {visibleEditionGroups.map(({ lang, rows }) => (
+          <div key={lang} className="language-group">
+            <div className="language-label">
+              <span>{lang}</span>
+              <LanguagePreview language={lang} />
+            </div>
+            {rows.map((e) => (
+              <EditionRow key={`${lang}-${e.name}`} e={e} language={lang}
+                          preview={editionPreviews[e.name] || ''}
+                          selected={editions} onToggle={toggleEdition} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+
 
   function toggleEvent(key) {
     setTg((t) => ({ ...t, events: { ...t.events, [key]: !t.events[key] } }));
@@ -1121,7 +1185,7 @@ export default function SettingsPage() {
                 );
               })}
         </div>
-        {editionOpen && (
+        {editionOpen && !phone && (
           <div
             className={`custom-dropdown-menu edition-menu${editionMenu.up ? ' is-up' : ''}`}
             style={{
@@ -1131,32 +1195,11 @@ export default function SettingsPage() {
               ...(editionMenu.up ? { bottom: editionMenu.bottom } : null),
             }}
           >
-            <input type="text" className="dropdown-search-custom" placeholder={t('Search language or author...')}
-                   value={editionSearch} onChange={(e) => setEditionSearch(e.target.value)} />
-            <div id="editionOptions">
-              {editionLoading && (
-                <div className="p-2 small text-muted">{t('Loading all languages…')}</div>
-              )}
-              {!editionLoading && visibleEditionGroups.length === 0 && (
-                <div className="p-2 small text-muted">
-                  {editionSearch.trim() ? t('No editions match that search.') : t('Could not load editions.')}
-                </div>
-              )}
-              {visibleEditionGroups.map(({ lang, rows }) => (
-                <div key={lang} className="language-group">
-                  <div className="language-label">
-                    <span>{lang}</span>
-                    <LanguagePreview language={lang} />
-                  </div>
-                  {rows.map((e) => (
-                    <EditionRow key={`${lang}-${e.name}`} e={e} language={lang}
-                                preview={editionPreviews[e.name] || ''}
-                                selected={editions} onToggle={toggleEdition} />
-                  ))}
-                </div>
-              ))}
-            </div>
+            {editionList}
           </div>
+        )}
+        {editionOpen && phone && (
+          <EditionSheet onClose={closeEditions}>{editionList}</EditionSheet>
         )}
       </div>
 
@@ -1348,6 +1391,41 @@ function LanguagePreview({ language }) {
     >
       {preview}
     </span>
+  );
+}
+
+// The translation list as a sheet from the bottom of a phone screen, in the
+// tafsir list's look. Choosing adds or removes an edition and leaves the
+// sheet open, so several can be picked in one go.
+function EditionSheet({ onClose, children }) {
+  const closeButton = useRef(null);
+  useEffect(() => {
+    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+  return createPortal(
+    <>
+      <div className="sheet-scrim" aria-hidden="true" onPointerDown={onClose} />
+      <div className="bottom-sheet picker-sheet edition-sheet" role="dialog" aria-modal="true" aria-labelledby="edition-sheet-title">
+        <div className="sheet-grip" aria-hidden="true" />
+        <div className="sheet-head">
+          <div className="sheet-heading">
+            <h2 className="sheet-title" id="edition-sheet-title">{t('Translation Editions')}</h2>
+          </div>
+          <button ref={closeButton} type="button" className="sheet-close" aria-label={t('Close')} onClick={onClose}>
+            <span className="material-symbols-rounded" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div className="edition-sheet-body">{children}</div>
+      </div>
+    </>,
+    document.body,
   );
 }
 

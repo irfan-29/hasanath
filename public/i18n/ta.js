@@ -1567,6 +1567,9 @@ window.HASANATH_I18N = {
     "Source": "ஆதாரம்",
     "The link to this dua is always included.": "இந்த துஆவின் இணைப்பு எப்போதும் சேர்க்கப்படும்.",
     "Grades": "தரங்கள்",
-    "The link to this hadith is always included.": "இந்த ஹதீஸின் இணைப்பு எப்போதும் சேர்க்கப்படும்."
+    "The link to this hadith is always included.": "இந்த ஹதீஸின் இணைப்பு எப்போதும் சேர்க்கப்படும்.",
+
+    // Choosing from a list
+    "Nothing matches “{q}”.": "“{q}” உடன் எதுவும் பொருந்தவில்லை."
   }
 };

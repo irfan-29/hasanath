@@ -21407,3 +21407,397 @@ html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-direction { flex-direct
 }
 
 .tafsir-saved .material-symbols-rounded { font-size: 1rem; }
+
+/* ==========================================================================
+   The list look (from the tafsir sheet), used across the app
+   One soft panel holds a list; thin lines part its rows; a row is a bold
+   name over a grey line; small coloured capitals head a group and stay at
+   the top while it scrolls; the chosen row is tinted with a tick.
+   ========================================================================== */
+
+/* ---- A sheet of choices (components/PickerSheet.jsx) ---- */
+.picker-sheet { min-height: 0; }
+
+.sheet-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: var(--color-surface-tint);
+}
+
+.sheet-list-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0.75rem 0.95rem 0.4rem;
+  border-bottom: 1px solid var(--color-border-light);
+  background: linear-gradient(var(--color-surface-tint), var(--color-surface-tint)), var(--glass-solid, var(--color-surface));
+  color: var(--color-primary-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-theme="dark"] .sheet-list-heading { color: var(--color-primary-light); }
+
+.sheet-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.7rem 0.95rem;
+  border: 0;
+  border-top: 1px solid var(--color-border-light);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sheet-list-group:first-child .sheet-option:first-child,
+.sheet-list-heading + .sheet-option { border-top: 0; }
+
+.sheet-option:hover { background: var(--color-primary-glow); }
+
+.sheet-option.is-selected {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+}
+
+[data-theme="dark"] .sheet-option.is-selected { color: var(--color-primary-light); }
+
+.sheet-option > .material-symbols-rounded { flex: 0 0 auto; font-size: 1.2rem; }
+
+.sheet-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.sheet-option-text strong { font-size: 0.95rem; font-weight: 700; }
+
+.sheet-option-text small {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+
+/* A font choice shows its sample on its own line under the name. */
+.sheet-option-text .settings-font-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+/* ---- A setting chosen from a list (SettingsPage SelectRow) ---- */
+.settings-pick {
+  position: relative;
+  margin: 0;
+  background: var(--color-surface);
+}
+
+.settings-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.8rem 0.95rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-pick-row:hover,
+.settings-pick-row.is-open { background: var(--color-primary-glow); }
+
+.settings-pick-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.settings-pick-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.settings-pick-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.settings-pick-value {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.settings-pick-chevron {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 1.3rem;
+}
+
+.settings-pick-hint {
+  margin: -0.35rem 0 0;
+  padding: 0 0.95rem 0.8rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+/* Rows next to each other are one panel: rounded at its ends, a thin line
+   between rows. */
+.settings-pick {
+  border-radius: 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+:not(.settings-pick) + .settings-pick {
+  margin-top: 0.75rem;
+  border-top: 0;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+.settings-pick:not(:has(+ .settings-pick)) {
+  margin-bottom: 0.9rem;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+
+.settings-pick:first-child {
+  border-top: 0;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+.settings-pick > .settings-pick-row { border-radius: inherit; }
+
+/* The menu under a row on a wide screen sits over the next rows. */
+.settings-pick .custom-dropdown-menu { z-index: 40; }
+
+/* ---- Lists on a phone: one panel, thin lines, no separate cards ----
+   The surah, juz and page lists, the hadith collections, the settings list. */
+@media (max-width: 768px) {
+  .surah-grid {
+    gap: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--color-surface-tint);
+  }
+
+  .surah-grid .surah-card,
+  [data-theme="dark"] .surah-grid .surah-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .surah-grid .surah-card + .surah-card { border-top: 1px solid var(--color-border-light); }
+
+  .surah-grid .surah-card:hover { transform: none; }
+}
+
+html[data-glass="on"] .surah-grid { box-shadow: var(--glass-shadow), var(--glass-shine); }
+
+/* The settings list: one panel on every screen. */
+.settings-nav {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.settings-nav .settings-nav-row,
+html[data-glass="on"] .settings-nav .settings-nav-row {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.settings-nav .settings-nav-row + .settings-nav-row { border-top: 1px solid var(--color-border-light); }
+
+.settings-nav .settings-nav-row:hover { background: var(--color-primary-glow); }
+
+.settings-nav .settings-nav-row:focus-visible { outline-offset: -2px; }
+
+html[data-glass="on"] .settings-nav {
+  border-color: var(--glass-line);
+  box-shadow: var(--glass-shadow), var(--glass-shine);
+}
+
+/* ---- Menus: roomier rows with thin lines between them ----
+   The post, charity, salah and account menus and the stats filter. */
+.post-more-menu,
+.charity-more-menu,
+.salah-settings-more-menu,
+.stats-module-filter-menu,
+.header-account-menu {
+  min-width: 210px;
+  padding: 0;
+  overflow-x: hidden;
+  border-radius: 16px;
+  box-shadow: 0 22px 48px -24px rgba(16, 42, 40, 0.5);
+}
+
+.post-more-menu button,
+.charity-more-menu button,
+.salah-settings-more-menu button,
+.stats-module-filter-menu button,
+.header-account-item {
+  gap: 0.7rem;
+  min-height: 48px;
+  padding: 0.75rem 0.95rem;
+  border-radius: 0;
+  font-size: 0.9rem;
+}
+
+.post-more-menu button + button,
+.charity-more-menu button + button,
+.salah-settings-more-menu button + button,
+.stats-module-filter-menu button + button,
+.header-account-item + .header-account-item { border-top: 1px solid var(--color-border-light); }
+
+.post-more-menu button .material-symbols-rounded,
+.charity-more-menu button .material-symbols-rounded,
+.salah-settings-more-menu button .material-symbols-rounded,
+.stats-module-filter-menu button .material-symbols-rounded { font-size: 1.2rem; }
+
+.header-account-head {
+  margin: 0;
+  padding: 0.85rem 0.95rem;
+}
+
+/* ---- Inside a floating sheet or menu with the glass look on ----
+   The glass surface colours are see-through whites, made to lie on the
+   coloured page. Inside a sheet, which is already all but solid white, they
+   vanish: the tafsir panel, the edition chip and the close button looked
+   plain. There the flat look's tints are used, so the panels show. */
+html[data-glass="on"] :where(.bottom-sheet, .post-more-menu, .charity-more-menu, .salah-settings-more-menu, .stats-module-filter-menu, .header-account-menu, .confirm-card, .welcome-card, .otb-card) {
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-tint: rgba(15, 23, 42, 0.045);
+}
+
+html[data-glass="on"][data-theme="dark"] :where(.bottom-sheet, .post-more-menu, .charity-more-menu, .salah-settings-more-menu, .stats-module-filter-menu, .header-account-menu, .confirm-card, .welcome-card, .otb-card) {
+  --color-surface: #111a2b;
+  --color-surface-elevated: #111a2b;
+  --color-surface-tint: rgba(255, 255, 255, 0.05);
+}
+
+/* ---- The translation list as a phone sheet (SettingsPage EditionSheet) ---- */
+.edition-sheet-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.edition-sheet .dropdown-search-custom {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 0.6rem;
+  border: var(--content-border-width, 1px) solid var(--color-border-light);
+  border-radius: 14px;
+  background-color: var(--color-surface);
+}
+
+.edition-sheet #editionOptions {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: var(--color-surface-tint);
+}
+
+.edition-sheet .language-group + .language-group { margin-top: 0; border-top: 0; }
+
+.edition-sheet .language-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 0.95rem 0.4rem;
+  border-bottom: 1px solid var(--color-border-light);
+  background: linear-gradient(var(--color-surface-tint), var(--color-surface-tint)), var(--glass-solid, var(--color-surface));
+  color: var(--color-primary-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+[data-theme="dark"] .edition-sheet .language-label { color: var(--color-primary-light); }
+
+.edition-sheet .edition-row {
+  min-height: 52px;
+  padding: 0.7rem 0.95rem;
+}
+
+.edition-sheet .edition-row + .edition-row { border-top: 1px solid var(--color-border-light); }
+
+.edition-sheet .edition-row.selected {
+  background: var(--color-primary-glow);
+}
+
+.edition-sheet .edition-row.selected .edition-row-author { color: var(--color-primary-dark); font-weight: 700; }
+
+[data-theme="dark"] .edition-sheet .edition-row.selected .edition-row-author { color: var(--color-primary-light); }
+
+/* A tick on the chosen ones, as in the other lists. */
+.edition-sheet .edition-row.selected::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.8rem;
+  margin: 0 0.25rem 0.2rem 0.1rem;
+  border: solid var(--color-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* ---- Notifications and friends: one panel with thin lines ---- */
+.notif-list,
+.friends-list {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--color-surface-tint);
+}
+
+.notif-list .notif-item,
+.friends-list .friend-row {
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.notif-list .notif-item.is-unread {
+  background: linear-gradient(135deg, rgb(var(--accent-rgb) / 0.09), transparent 58%);
+}
+
+.notif-list .notif-item + .notif-item,
+.friends-list .friend-row + .friend-row { border-top: 1px solid var(--color-border-light); }
+
+html[data-glass="on"] :is(.notif-list, .friends-list) { box-shadow: var(--glass-shadow), var(--glass-shine); }
+html[data-glass="on"] :is(.notif-list .notif-item, .friends-list .friend-row) { border-color: transparent; box-shadow: none; }
+html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .friend-row + .friend-row) { border-top-color: var(--color-border-light); }

@@ -1565,6 +1565,9 @@ window.HASANATH_I18N = {
     "Source": "حوالہ",
     "The link to this dua is always included.": "اس دعا کا لنک ہمیشہ شامل ہوتا ہے۔",
     "Grades": "درجات",
-    "The link to this hadith is always included.": "اس حدیث کا لنک ہمیشہ شامل ہوتا ہے۔"
+    "The link to this hadith is always included.": "اس حدیث کا لنک ہمیشہ شامل ہوتا ہے۔",
+
+    // Choosing from a list
+    "Nothing matches “{q}”.": "“{q}” سے کچھ نہیں ملا۔"
   }
 };
