@@ -4919,7 +4919,11 @@ html[dir="rtl"] .ayah-block.is-reciting {
 
 /* The editions, inside the sheet: a heading per language, a row per edition,
    the chosen one ticked. */
-.tafsir-picker { margin: -0.85rem -0.95rem; }
+.tafsir-picker { margin: 0 -0.95rem; }
+
+/* While the list is open it runs right to the panel's top edge, so each
+   language heading sticks flush to the top with nothing above it. */
+.tafsir-body.is-picking { padding-top: 0; padding-bottom: 0.35rem; }
 .tafsir-picker-group + .tafsir-picker-group { margin-top: 0.25rem; }
 
 .tafsir-picker-language {
@@ -4927,10 +4931,11 @@ html[dir="rtl"] .ayah-block.is-reciting {
   top: 0;
   z-index: 1;
   margin: 0;
-  padding: 0.6rem 0.95rem 0.35rem;
-  /* The sheet's surface with the panel's tint over it, so the heading
-     matches the panel as the list slides under it. */
-  background: linear-gradient(var(--color-surface-tint), var(--color-surface-tint)), var(--color-surface);
+  padding: 0.75rem 0.95rem 0.4rem;
+  /* Solid: the panel's tint over the solid surface colour (never the glass
+     one), so the list slides under it without showing through. */
+  border-bottom: 1px solid var(--color-border-light);
+  background: linear-gradient(var(--color-surface-tint), var(--color-surface-tint)), var(--glass-solid, var(--color-surface));
   color: var(--color-primary-dark);
   font-size: 0.68rem;
   font-weight: 800;
@@ -19976,6 +19981,33 @@ html[data-glass="on"] :where(
 /* The lists a browser draws for a <select> cannot be translucent. */
 html[data-glass="on"] select option { background: var(--glass-solid); }
 
+
+/* ---- Floating surfaces without the glass look ----
+   With glass off, menus, sheets and cards that float over the page are fully
+   solid, so nothing behind them shows through their words. (The elevated
+   surface colour is slightly see-through, which suits cards on the page but
+   not a menu lying on top of text.) With glass on, the list above gives them
+   the frosted float instead. */
+html:not([data-glass="on"]) .app-date-menu,
+html:not([data-glass="on"]) .app-select-menu,
+html:not([data-glass="on"]) .confirm-card,
+html:not([data-glass="on"]) .charity-more-menu,
+html:not([data-glass="on"]) .custom-dropdown-menu,
+html:not([data-glass="on"]) .dropdown-search-custom,
+html:not([data-glass="on"]) .header-account-menu,
+html:not([data-glass="on"]) .location-picker-panel,
+html:not([data-glass="on"]) .masjid-map-wait,
+html:not([data-glass="on"]) .otb-card,
+html:not([data-glass="on"]) .post-more-menu,
+html:not([data-glass="on"]) .salah-settings-more-menu,
+html:not([data-glass="on"]) .stats-module-filter-menu,
+html:not([data-glass="on"]) .surah-dropdown,
+html:not([data-glass="on"]) .surah-sticky-bar,
+html:not([data-glass="on"]) .bottom-sheet,
+html:not([data-glass="on"]) .welcome-card {
+  background-color: var(--color-surface);
+}
+
 /* The desktop sidebar: a soft sheen and a light edge, so it sits like a pane
    beside the page. On phones the same element is the top bar, which is
    already frosted through --chrome-glass above. */
@@ -21238,21 +21270,36 @@ html[dir="rtl"] .custom-selector > span:first-child {
 
 /* ---- Reading in the Qur'an's own direction ----
    Whatever the app's language, the earlier ayah, page or surah sits on the
-   right and the next one on the left, and the sliders run from right to left,
-   as in a printed mushaf. (An Urdu page is already laid out this way.) */
+   right and the next one on the left, as in a printed mushaf. (An Urdu page is already laid out this way.) */
 html:not([dir="rtl"]) .ayah-nav,
-html:not([dir="rtl"]) .surah-pager { direction: rtl; }
+html:not([dir="rtl"]) .surah-pager.is-quran { direction: rtl; }
 
 html:not([dir="rtl"]) .ayah-nav > *,
-html:not([dir="rtl"]) .surah-pager > * { direction: ltr; }
+html:not([dir="rtl"]) .surah-pager.is-quran > * { direction: ltr; }
 
-/* The earlier one, now on the right: its words and arrow keep to that edge. */
-html:not([dir="rtl"]) .surah-pager-link:not(.is-next) { align-items: flex-end; text-align: right; }
-html:not([dir="rtl"]) .surah-pager-link:not(.is-next) .surah-pager-direction { flex-direction: row-reverse; }
-html:not([dir="rtl"]) .surah-pager-link.is-next { align-items: flex-start; text-align: left; }
-html:not([dir="rtl"]) .surah-pager-link.is-next .surah-pager-direction { flex-direction: row-reverse; }
+/* The earlier one sits on the right and the next on the left, each with its
+   arrow on its outer edge: "← Next" on the left, "Previous →" on the right.
+   (The markup has the earlier one's arrow first and the next one's last, so
+   both rows are reversed.) An Urdu page gets this from its own direction. */
+html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link:not(.is-next) { align-items: flex-end; text-align: right; }
+html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link.is-next { align-items: flex-start; text-align: left; }
+html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-direction { flex-direction: row-reverse; }
 
-.ayah-jump .form-range { direction: rtl; }
+/* On a phone each link is one centred line: the words, and the arrow on the
+   outer edge. */
+@media (max-width: 600px) {
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link:not(.is-next),
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link.is-next { align-items: center; }
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link:not(.is-next) { justify-content: flex-end; }
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link.is-next { justify-content: flex-start; }
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link:not(.is-next) .surah-pager-direction { order: 2; }
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link:not(.is-next) .surah-pager-name { order: 1; }
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link.is-next .surah-pager-direction { order: 1; }
+  html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-link.is-next .surah-pager-name { order: 2; }
+}
+
+/* The "Go to ayah/page" sliders stay left to right: page 8 of 604 sits near
+   the left, where a reader looks for the start. */
 
 /* A turn slides the new ayah or page in from the side it comes from: the
    next from the left, the earlier from the right. */
@@ -21280,3 +21327,79 @@ html:not([dir="rtl"]) .surah-pager-link.is-next .surah-pager-direction { flex-di
 /* The swipe areas are plain wrappers. */
 .ayah-swipe,
 .mushaf-swipe { touch-action: pan-y; }
+
+
+/* ---- Tafsir: search, and what is on this phone ---- */
+.tafsir-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  padding: 0 0.85rem;
+  min-height: 44px;
+  border: var(--content-border-width, 1px) solid var(--color-border-light);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: text;
+}
+
+.tafsir-search:focus-within {
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.12);
+}
+
+.tafsir-search .material-symbols-rounded { flex: 0 0 auto; font-size: 1.2rem; }
+
+.tafsir-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.6rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.tafsir-search input::placeholder { color: var(--color-text-muted); }
+
+.tafsir-picker-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 2rem 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.tafsir-picker-none .material-symbols-rounded { font-size: 1.6rem; opacity: 0.7; }
+
+.tafsir-picker-saved {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.12);
+  color: var(--color-primary-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .tafsir-picker-saved { color: var(--color-primary-light); }
+
+.tafsir-picker-saved + .material-symbols-rounded { margin-inline-start: 0; }
+
+.tafsir-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  vertical-align: bottom;
+}
+
+.tafsir-saved .material-symbols-rounded { font-size: 1rem; }

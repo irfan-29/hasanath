@@ -7,7 +7,7 @@ import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
 import TafsirSheet from '../components/quran/TafsirSheet';
-import ShareSheet from '../components/quran/ShareSheet';
+import ShareSheet, { ayahShareProps } from '../components/ShareSheet';
 import { useAudio } from '../components/AudioProvider';
 import { continuesIn } from '../services/ayahAudio';
 import { t, dirIcon, tx } from '../i18n';
@@ -112,7 +112,7 @@ export default function SurahPage() {
   useEffect(() => () => window.clearTimeout(shareTimer.current), []);
 
   // Sharing opens a sheet to choose a picture or text and what goes in it
-  // (components/quran/ShareSheet.jsx). The note on the button says how it went.
+  // (components/ShareSheet.jsx). The note on the button says how it went.
   const [shareAyahNo, setShareAyahNo] = useState(0);
   const closeShare = useCallback(() => setShareAyahNo(0), []);
   function shareAyah(ayahNo) {
@@ -835,7 +835,7 @@ export default function SurahPage() {
       {/* One ayah at a time already has its own previous and next; a second
           pair for the surah under it read as the same control twice. Another
           surah is reached from the name in the bar at the top. */}
-      {view !== 'single' && <nav className="surah-pager" aria-label={t('Surah navigation')}>
+      {view !== 'single' && <nav className="surah-pager is-quran" aria-label={t('Surah navigation')}>
         {data.previousSurah ? (
           <Link
             className="surah-pager-link"
@@ -892,7 +892,7 @@ export default function SurahPage() {
       </nav>}
 
       {shareAyahNo > 0 && (
-        <ShareSheet data={data} ayahNo={shareAyahNo} onClose={closeShare} onDone={shareDone} />
+        <ShareSheet {...ayahShareProps(data, shareAyahNo)} onClose={closeShare} onDone={shareDone} />
       )}
 
       {tafsirAyah > 0 && (

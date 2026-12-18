@@ -1549,13 +1549,24 @@ window.HASANATH_I18N = {
     "Image": "படம்",
     "Update the Hasanath app to share pictures.": "படங்களைப் பகிர Hasanath செயலியைப் புதுப்பிக்கவும்.",
     "Include": "சேர்க்க வேண்டியவை",
-    "Choose at least one: the Arabic or a translation.": "குறைந்தது ஒன்றைத் தேர்ந்தெடுங்கள்: அரபு அல்லது ஒரு மொழிபெயர்ப்பு.",
     "Preview of the picture to share": "பகிர வேண்டிய படத்தின் முன்னோட்டம்",
     "Drawing the picture…": "படம் உருவாக்கப்படுகிறது…",
     "The link to this ayah is always included.": "இந்த வசனத்தின் இணைப்பு எப்போதும் சேர்க்கப்படும்.",
     "Share picture": "படத்தைப் பகிர்",
     "Share text": "உரையைப் பகிர்",
     "Other": "மற்றவை",
-    "Picture saved. The link is copied to paste with it.": "படம் சேமிக்கப்பட்டது. அதனுடன் ஒட்ட இணைப்பு நகலெடுக்கப்பட்டது."
+    "Picture saved. The link is copied to paste with it.": "படம் சேமிக்கப்பட்டது. அதனுடன் ஒட்ட இணைப்பு நகலெடுக்கப்பட்டது.",
+
+    // Sharing hadiths and duas; tafsir search
+    "Choose at least one part to share.": "பகிர குறைந்தது ஒரு பகுதியைத் தேர்ந்தெடுங்கள்.",
+    "Search by name, scholar or language": "பெயர், அறிஞர் அல்லது மொழியால் தேடுங்கள்",
+    "Search tafsir": "தஃப்ஸீரைத் தேடு",
+    "No tafsir matches “{q}”.": "“{q}” உடன் பொருந்தும் தஃப்ஸீர் இல்லை.",
+    "Downloaded": "பதிவிறக்கப்பட்டது",
+    "Transliteration": "ஒலிபெயர்ப்பு",
+    "Source": "ஆதாரம்",
+    "The link to this dua is always included.": "இந்த துஆவின் இணைப்பு எப்போதும் சேர்க்கப்படும்.",
+    "Grades": "தரங்கள்",
+    "The link to this hadith is always included.": "இந்த ஹதீஸின் இணைப்பு எப்போதும் சேர்க்கப்படும்."
   }
 };

@@ -1,27 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
+import ShareSheet from '../components/ShareSheet';
+import { useToast } from '../components/ToastProvider';
 import { t, dirIcon, tx } from '../i18n';
 import { scrollToTarget } from '../utils/scrollToTarget';
-
-// navigator.clipboard needs a secure context. The fallback matters on a plain
-// http:// dev host, where the share button would otherwise do nothing.
-async function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  document.execCommand('copy');
-  document.body.removeChild(area);
-}
 
 // One collection's reader: a row of section chips, then the hadiths of the
 // selected section as Arabic + translation blocks. The section, page and
@@ -42,6 +27,7 @@ export default function HadithBookPage() {
   // Share feedback per block, mirroring the surah reader's pattern.
   const [shareNotice, setShareNotice] = useState({ number: 0, status: '' });
   const shareTimer = useRef(null);
+  const toast = useToast();
   // The chosen translation starts from localStorage but is validated against
   // what the collection actually seeds once the manifest arrives.
   const [lang, setLang] = useState(() => localStorage.getItem(LANG_KEY) || 'eng');
@@ -81,46 +67,41 @@ export default function HadithBookPage() {
 
   useEffect(() => () => window.clearTimeout(shareTimer.current), []);
 
-  // Shares Arabic + the translation the reader is currently showing, in one
-  // message. The URL is the hadith itself (?no=), not the page, so whoever
-  // opens it lands on this exact hadith with it highlighted. The URL ends the
-  // text deliberately: native share sheets keep text order, while a separate
-  // `url` field is often appended somewhere unpredictable.
-  async function shareHadith(h) {
-    const appUrl = `${window.location.origin}/hadith/${id}?no=${h.number}`;
-    const text = [
-      'Hasanath — Hadith',
-      `${manifest.name} · Hadith № ${h.number}`,
-      h.arabic || '',
-      h.text || '',
-      appUrl,
-    ].filter(Boolean).join('\n\n');
+  // Sharing opens a sheet (components/ShareSheet.jsx): a picture or text, with
+  // the Arabic, the translation shown and the grades as the reader picks. The
+  // link is the hadith itself (?no=), not the page, so whoever opens it lands
+  // on this exact hadith with it highlighted.
+  const [shareItem, setShareItem] = useState(null);
+  const closeShare = useCallback(() => setShareItem(null), []);
+  const shareDone = useCallback((status) => {
+    const number = shareItem ? shareItem.number : 0;
+    setShareNotice({ number, status: status === 'saved' ? 'copied' : status });
+    window.clearTimeout(shareTimer.current);
+    shareTimer.current = window.setTimeout(() => setShareNotice({ number: 0, status: '' }), 1800);
+    if (status === 'saved') toast(t('Picture saved. The link is copied to paste with it.'));
+  }, [shareItem, toast]);
 
-    const note = (status) => {
-      setShareNotice({ number: h.number, status });
-      window.clearTimeout(shareTimer.current);
-      shareTimer.current = window.setTimeout(() => {
-        setShareNotice({ number: 0, status: '' });
-      }, 1800);
+  function shareHadith(h) {
+    setShareItem(h);
+  }
+
+  function hadithShareProps(h) {
+    const number = t('Hadith № {number}', { number: h.number });
+    const grades = (h.grades || []).map((g) => [g.name, g.grade].filter(Boolean).join(' — ')).join(' · ');
+    return {
+      title: `${manifest.name} · ${number}`,
+      heading: `${manifest.name} · ${number}`,
+      arabic: { text: h.arabic || '', font: section && section.favoriteFont },
+      parts: [
+        { id: 'translation', label: '', chip: t('Translation'), text: h.text || '' },
+        { id: 'grades', label: t('Grades'), text: grades },
+      ],
+      defaults: { arabic: true, parts: ['translation', 'grades'] },
+      link: `${window.location.origin}/hadith/${id}?no=${h.number}`,
+      linkNote: t('The link to this hadith is always included.'),
+      fileName: `hasanath-${id}-${h.number}.png`,
+      choiceKey: 'hasanath-share-hadith',
     };
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${manifest.name} · Hadith № ${h.number}`, text });
-        note('shared');
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        // A share sheet can fail for reasons the clipboard can still handle.
-      }
-    }
-
-    try {
-      await copyText(text);
-      note('copied');
-    } catch {
-      note('failed');
-    }
   }
 
   // Jump-to-number: the server resolves the section + page that hold the
@@ -381,6 +362,10 @@ export default function HadithBookPage() {
             </nav>
           )}
         </>
+      )}
+
+      {shareItem && manifest && (
+        <ShareSheet {...hadithShareProps(shareItem)} onClose={closeShare} onDone={shareDone} />
       )}
     </>
   );

@@ -101,12 +101,26 @@ async function fontsReady(families) {
   await Promise.race([Promise.all(loads), new Promise((resolve) => setTimeout(resolve, 1500))]);
 }
 
-// parts: [{ label, text }] in the order to draw; arabic: '' to leave it out.
-// Returns a canvas.
 const FOOT_GAP = 34;
 const FOOT_ROW = 64;
 
-export async function drawAyahImage({ surahName, surahNo, ayahNo, arabic, arabicFont, parts, look = currentLook() }) {
+// One ayah: its reference over the card, and its number in the Arabic's
+// end-of-ayah marks.
+export function drawAyahImage({ surahName, surahNo, ayahNo, arabic, arabicFont, parts, look }) {
+  return drawShareImage({
+    heading: `${surahName} · ${surahNo}:${ayahNo}`,
+    arabic,
+    arabicFont,
+    arabicEnd: ` ﴿${String(ayahNo).replace(/\d/g, (d) => ARABIC_DIGITS[d])}﴾`,
+    parts,
+    look,
+  });
+}
+
+// Anything shared as a picture (an ayah, a hadith, a dua): `heading` over the
+// card, then the Arabic ('' to leave it out, with `arabicEnd` after it), then
+// each of `parts` ([{ label, text }]) in order. Returns a canvas.
+export async function drawShareImage({ heading, arabic, arabicFont, arabicEnd = '', parts, look = currentLook() }) {
   const quranFamily = `'${arabicFont || 'QPC-Hafs'}', serif`;
   const textFamily = `'Mukta Malar', ${look.sans}`;
   await fontsReady([quranFamily, textFamily, look.sans]);
@@ -119,21 +133,26 @@ export async function drawAyahImage({ surahName, surahNo, ayahNo, arabic, arabic
 
   // ---- Measure: every line and its height, before anything is drawn.
   const blocks = [];
-  const label = `${surahName} · ${surahNo}:${ayahNo}`.toUpperCase();
-  blocks.push({ kind: 'label', font: `800 28px ${look.sans}`, lines: [label], height: 40, gapAfter: 34 });
+  // A long heading (a dua's title) wraps; the room left is for its letter
+  // spacing, which measuring does not count.
+  const labelFont = `800 28px ${look.sans}`;
+  ctx.font = labelFont;
+  const labelLines = wrap(ctx, String(heading || '').toUpperCase(), TEXT_WIDTH - 120);
+  blocks.push({ kind: 'label', font: labelFont, lines: labelLines, lineHeight: 42, gapAfter: 34 });
 
   if (arabic) {
-    const font = `56px ${quranFamily}`;
+    // Long Arabic (a hadith with its chain) is set a little smaller.
+    const long = arabic.length > 420;
+    const font = `${long ? 46 : 56}px ${quranFamily}`;
     ctx.font = font;
     ctx.direction = 'rtl';
-    const marker = ` ﴿${String(ayahNo).replace(/\d/g, (d) => ARABIC_DIGITS[d])}﴾`;
-    const lines = wrap(ctx, `${arabic}${marker}`, TEXT_WIDTH);
-    blocks.push({ kind: 'arabic', font, lines, lineHeight: 104, rtl: true, gapAfter: parts.length ? 30 : 0 });
+    const lines = wrap(ctx, `${arabic}${arabicEnd}`, TEXT_WIDTH);
+    blocks.push({ kind: 'arabic', font, lines, lineHeight: long ? 88 : 104, rtl: true, gapAfter: parts.length ? 30 : 0 });
   }
 
   parts.forEach((part, i) => {
     if (arabic || i > 0) blocks.push({ kind: 'rule', height: 2, gapAfter: 30 });
-    blocks.push({ kind: 'edition', font: `800 22px ${look.sans}`, lines: [String(part.label || '').toUpperCase()], height: 30, gapAfter: 12 });
+    if (part.label) blocks.push({ kind: 'edition', font: `800 22px ${look.sans}`, lines: [String(part.label).toUpperCase()], height: 30, gapAfter: 12 });
     const rtl = RTL.test(part.text);
     const font = rtl ? `40px ${textFamily}` : `36px ${textFamily}`;
     ctx.font = font;
@@ -192,7 +211,11 @@ export async function drawAyahImage({ surahName, surahNo, ayahNo, arabic, arabic
       ctx.fillStyle = b.kind === 'label' ? look.accent : muted;
       if ('letterSpacing' in ctx) ctx.letterSpacing = b.kind === 'label' ? '4px' : '2px';
       ctx.textAlign = b.kind === 'label' ? 'center' : 'left';
-      ctx.fillText(b.lines[0], b.kind === 'label' ? middle : left, y + b.height - 10);
+      if (b.kind === 'label') {
+        b.lines.forEach((line, n) => ctx.fillText(line, middle, y + (n + 1) * b.lineHeight - 12));
+      } else {
+        ctx.fillText(b.lines[0], left, y + b.height - 10);
+      }
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     } else {
       ctx.font = b.font;

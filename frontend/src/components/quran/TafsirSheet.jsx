@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { chooseTafsir, chosenTafsir, editions, explain, knownEdition, labelOf, sortEditions } from '../../services/tafsir';
+import { chooseTafsir, chosenTafsir, editions, explain, knownEdition, labelOf, sortEditions, storedEditions } from '../../services/tafsir';
 import { t, dirIcon } from '../../i18n';
 
 // The explanation of one ayah, in a sheet that rises from the bottom of the
@@ -22,12 +22,23 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
   // Choosing an edition happens inside the sheet: the explanation gives way
   // to the list of editions, grouped by language, until one is picked.
   const [picking, setPicking] = useState(false);
+  const [query, setQuery] = useState('');
+  // Editions kept on this phone (Settings > Downloads).
+  const [stored, setStored] = useState([]);
   const body = useRef(null);
   const closeButton = useRef(null);
 
   useEffect(() => {
     editions().then((all) => setList(sortEditions(all))).catch(() => {});
+    storedEditions().then(setStored).catch(() => {});
   }, []);
+
+  // A fresh list each time it opens: from the top, with no search left over.
+  useEffect(() => {
+    if (!picking) return;
+    setQuery('');
+    if (body.current) body.current.scrollTop = 0;
+  }, [picking]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,8 +67,16 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
   }, [onClose]);
 
   const edition = knownEdition(slug);
+  // The search matches the name, the author or the language, ignoring case
+  // and accents ("tafsir" finds "Tafsîr").
+  const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const matches = (e) => {
+    const hay = plain(`${e.name} ${e.author} ${e.language}`);
+    return words.every((w) => hay.includes(w));
+  };
   const groups = [];
-  for (const e of (list.length ? list : [edition].filter(Boolean))) {
+  for (const e of (list.length ? list : [edition].filter(Boolean)).filter(matches)) {
     const last = groups[groups.length - 1];
     if (last && last.language === e.language) last.items.push(e);
     else groups.push({ language: e.language, items: [e] });
@@ -98,8 +117,27 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
           <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
         </button>
 
-        <div className="tafsir-body" ref={body} aria-live="polite" aria-busy={!picking && state.loading}>
-          {picking ? (
+        {picking && (
+          <label className="tafsir-search">
+            <span className="material-symbols-rounded" aria-hidden="true">search</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => { setQuery(event.target.value); if (body.current) body.current.scrollTop = 0; }}
+              placeholder={t('Search by name, scholar or language')}
+              aria-label={t('Search tafsir')}
+              enterKeyHint="search"
+            />
+          </label>
+        )}
+
+        <div className={`tafsir-body${picking ? ' is-picking' : ''}`} ref={body} aria-live="polite" aria-busy={!picking && state.loading}>
+          {picking && !groups.length ? (
+            <p className="tafsir-picker-none">
+              <span className="material-symbols-rounded" aria-hidden="true">search_off</span>
+              {t('No tafsir matches “{q}”.', { q: query.trim() })}
+            </p>
+          ) : picking ? (
             <div className="tafsir-picker" role="listbox" aria-label={t('Tafsir edition')}>
               {groups.map((group) => (
                 <div className="tafsir-picker-group" key={group.language}>
@@ -117,6 +155,9 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
                         <strong>{e.name}</strong>
                         {e.author && <small>{e.author}</small>}
                       </span>
+                      {stored.includes(e.slug) && (
+                        <span className="tafsir-picker-saved">{t('Downloaded')}</span>
+                      )}
                       {e.slug === slug && <span className="material-symbols-rounded" aria-hidden="true">check</span>}
                     </button>
                   ))}
@@ -155,7 +196,15 @@ export default function TafsirSheet({ surahNo, surahName, ayahNo, totalAyah, onM
             {edition && edition.author ? `${edition.author}` : ''}
             {sourceHost ? ` · ${sourceHost}` : ''}
             {' · '}
-            <Link to="/settings/downloads" onClick={onClose}>{t('Read offline')}</Link>
+            {/* Either way it leads to the tafsir in Settings > Downloads. */}
+            {stored.includes(slug) ? (
+              <Link className="tafsir-saved" to="/settings/downloads#tafsir" onClick={onClose}>
+                <span className="material-symbols-rounded" aria-hidden="true">check_circle</span>
+                {t('Downloaded')}
+              </Link>
+            ) : (
+              <Link to="/settings/downloads#tafsir" onClick={onClose}>{t('Read offline')}</Link>
+            )}
           </p>
           <button type="button" className="tafsir-step is-next" disabled={ayahNo >= totalAyah} onClick={() => onMove(ayahNo + 1)}
                   aria-label={t('Tafsir of ayah {n}', { n: ayahNo + 1 })}>

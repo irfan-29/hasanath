@@ -1547,13 +1547,24 @@ window.HASANATH_I18N = {
     "Image": "تصویر",
     "Update the Hasanath app to share pictures.": "تصاویر شیئر کرنے کے لیے Hasanath ایپ اپ ڈیٹ کریں۔",
     "Include": "شامل کریں",
-    "Choose at least one: the Arabic or a translation.": "کم از کم ایک منتخب کریں: عربی یا کوئی ترجمہ۔",
     "Preview of the picture to share": "شیئر کی جانے والی تصویر کا پیش منظر",
     "Drawing the picture…": "تصویر بن رہی ہے…",
     "The link to this ayah is always included.": "اس آیت کا لنک ہمیشہ شامل ہوتا ہے۔",
     "Share picture": "تصویر شیئر کریں",
     "Share text": "متن شیئر کریں",
     "Other": "دیگر",
-    "Picture saved. The link is copied to paste with it.": "تصویر محفوظ ہو گئی۔ ساتھ چسپاں کرنے کے لیے لنک کاپی ہو گیا۔"
+    "Picture saved. The link is copied to paste with it.": "تصویر محفوظ ہو گئی۔ ساتھ چسپاں کرنے کے لیے لنک کاپی ہو گیا۔",
+
+    // Sharing hadiths and duas; tafsir search
+    "Choose at least one part to share.": "شیئر کرنے کے لیے کم از کم ایک حصہ منتخب کریں۔",
+    "Search by name, scholar or language": "نام، عالم یا زبان سے تلاش کریں",
+    "Search tafsir": "تفسیر تلاش کریں",
+    "No tafsir matches “{q}”.": "“{q}” سے کوئی تفسیر نہیں ملی۔",
+    "Downloaded": "ڈاؤن لوڈ شدہ",
+    "Transliteration": "نقل حرفی",
+    "Source": "حوالہ",
+    "The link to this dua is always included.": "اس دعا کا لنک ہمیشہ شامل ہوتا ہے۔",
+    "Grades": "درجات",
+    "The link to this hadith is always included.": "اس حدیث کا لنک ہمیشہ شامل ہوتا ہے۔"
   }
 };

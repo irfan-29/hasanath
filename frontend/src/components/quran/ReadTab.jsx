@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { searchable, searchList } from '../../services/searchText';
 import { Link } from 'react-router-dom';
 import { challenges, quran } from '../../services/api';
 import { useToast } from '../ToastProvider';
 import FormSelect from '../FormSelect';
-import { copyText } from '../../utils/clipboard';
+import ShareSheet from '../ShareSheet';
 import { localDateKey } from '../../utils/date';
 import { t, dirIcon, tx } from '../../i18n';
 import BrowseList, { BROWSE_TITLE, BROWSE_COUNT } from './BrowseList';
@@ -173,37 +173,39 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
     }
   }
 
-  // Shares the verse exactly as shown - Arabic plus the translation the reader
-  // has chosen. The daily one names itself "Ayah of the Day" so the recipient
-  // knows why it arrived.
-  async function shareAyah() {
-    if (!shown) return;
-    const appUrl = `${window.location.origin}/surah/${shown.surahNo}?ayah=${shown.ayahNo}&view=single`;
-    const text = [
-      `${isRandom ? 'Random Ayah' : 'Ayah of the Day'} · Hasanath`,
-      `${shown.surahName} ${shown.surahNo}:${shown.ayahNo}`,
-      shown.arabicText,
-      shown.translationLabel,
-      shown.translationText,
-      appUrl,
-    ].filter(Boolean).join('\n\n');
+  // Sharing opens a sheet (components/ShareSheet.jsx): a picture or text with
+  // the Arabic and the translation shown, as the reader picks. The daily one
+  // names itself "Ayah of the Day" so the recipient knows why it arrived.
+  const [sharing, setSharing] = useState(false);
+  const closeShare = useCallback(() => setSharing(false), []);
+  const shareDone = useCallback((status) => {
+    if (status === 'saved') toast(t('Picture saved. The link is copied to paste with it.'));
+    else if (status === 'copied') toast(isRandom ? t('Ayah copied') : t('Ayah of the Day copied'));
+    else if (status === 'failed') toast(t('Could not share this ayah'), { kind: 'error' });
+  }, [isRandom, toast]);
 
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${shown.surahName} ${shown.surahNo}:${shown.ayahNo}`, text });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        // Fall through to copying.
-      }
-    }
+  function shareAyah() {
+    if (shown) setSharing(true);
+  }
 
-    try {
-      await copyText(text);
-      toast(isRandom ? t('Ayah copied') : t('Ayah of the Day copied'));
-    } catch (err) {
-      toast(t('Could not share this ayah'), { kind: 'error' });
-    }
+  function shownShareProps() {
+    const kicker = isRandom ? t('Random Ayah') : t('Ayah of the Day');
+    const reference = `${shown.surahName} ${shown.surahNo}:${shown.ayahNo}`;
+    return {
+      title: `${kicker} · ${reference}`,
+      heading: `${kicker} · ${shown.surahName} · ${shown.surahNo}:${shown.ayahNo}`,
+      arabic: {
+        text: shown.arabicText || '',
+        font: favoriteFont,
+        end: ` ﴿${String(shown.ayahNo).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}﴾`,
+      },
+      parts: [{ id: 'translation', label: shown.translationLabel || '', chip: t('Translation'), text: shown.translationText || '' }],
+      defaults: { arabic: true, parts: ['translation'] },
+      link: `${window.location.origin}/surah/${shown.surahNo}?ayah=${shown.ayahNo}&view=single`,
+      linkNote: t('The link to this ayah is always included.'),
+      fileName: `hasanath-${shown.surahNo}-${shown.ayahNo}.png`,
+      choiceKey: 'hasanath-share-daily',
+    };
   }
 
   return (
@@ -524,6 +526,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
   term: term,
 })}</p>}
       </div>
+      {sharing && shown && <ShareSheet {...shownShareProps()} onClose={closeShare} onDone={shareDone} />}
     </div>
   );
 }

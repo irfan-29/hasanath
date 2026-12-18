@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { hadiths as hadithApi } from '../../services/api';
 import {
   QURAN_JOB, downloadQuranText, removeQuranText, quranTextStatus,
@@ -11,6 +12,7 @@ import { chosenTafsir, knownEdition, labelOf, editions as tafsirEditions } from 
 import { usage } from '../../services/offline/db';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
+import { scrollToTarget } from '../../utils/scrollToTarget';
 import { t, tx } from '../../i18n';
 
 // Settings > Downloads: what is kept on this phone for reading and listening
@@ -104,9 +106,22 @@ export default function DownloadsPanel({ editions = [] }) {
       setHadithStored(h);
       setAudio(a);
       setUsed(u);
+      setLoaded(true);
     })();
     return () => { cancelled = true; };
   }, [version]);
+
+  // Arriving from the tafsir sheet (#tafsir): bring that group to the top
+  // once the lists have loaded and the page has its height.
+  const { hash } = useLocation();
+  const [loaded, setLoaded] = useState(false);
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (!loaded || jumped.current || hash !== '#tafsir') return;
+    jumped.current = true;
+    const el = document.getElementById('tafsir');
+    if (el) scrollToTarget(el);
+  }, [loaded, hash]);
 
   useEffect(() => {
     hadithApi.collections()
@@ -173,7 +188,7 @@ export default function DownloadsPanel({ editions = [] }) {
         )}
       </div>
 
-      <div className="offline-group">
+      <div className="offline-group" id="tafsir">
         <div className="offline-group-title">{t('Tafsir')}</div>
         {/* The tafsir chosen in Settings > Qur'an first, then any other kept
             on this phone. */}

@@ -1,43 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { drawAyahImage, canvasToBlob } from '../../services/ayahImage';
-import { canShareImages, shareImage, shareText } from '../../services/share';
-import { t } from '../../i18n';
+import { drawShareImage, canvasToBlob } from '../services/ayahImage';
+import { canShareImages, shareImage, shareText } from '../services/share';
+import { t } from '../i18n';
 
-// Sharing one ayah: as a picture or as text, with exactly the parts the reader
-// picks (the Arabic, and any of their translations). The link to the ayah is
-// always part of it. The last choices are remembered for next time.
+// Sharing one thing (an ayah, a hadith, a dua) as a picture or as text, with
+// exactly the parts the reader picks: the Arabic and any of `parts` (its
+// translations, transliteration, source...). Its link always goes with it:
+// beside a picture as the message (the caption in WhatsApp), or at the end of
+// the text. The last choices for each kind are remembered (`choiceKey`).
+//
+//   title     the sheet's title and the share's subject
+//   heading   the small line over the picture's card
+//   arabic    { text, font, end } or null; `end` follows the text (an ayah's ﴿n﴾)
+//   parts     [{ id, label, text }]; a part with no label shows only its text
+//   defaults  { arabic, parts: [ids] } for the first share of this kind
+//   link, linkNote, fileName
 
-const CHOICE_KEY = 'hasanath-share-ayah';
-
-function storedChoice() {
+function storedChoice(key) {
   try {
-    const value = JSON.parse(window.localStorage.getItem(CHOICE_KEY) || 'null');
+    const value = JSON.parse(window.localStorage.getItem(key) || 'null');
     return value && typeof value === 'object' ? value : null;
   } catch {
     return null;
   }
 }
 
-function remember(choice) {
-  try { window.localStorage.setItem(CHOICE_KEY, JSON.stringify(choice)); } catch { /* not remembered */ }
+function remember(key, choice) {
+  try { window.localStorage.setItem(key, JSON.stringify(choice)); } catch { /* not remembered */ }
 }
 
-export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
-  const index = ayahNo - 1;
-  const editions = (data.translations || []).filter((edition) => edition.texts && edition.texts[index]);
+export default function ShareSheet({
+  title, heading, arabic, parts, defaults = {}, link, linkNote, fileName, choiceKey, onClose, onDone,
+}) {
+  const available = parts.filter((part) => part.text);
+  const hasArabic = Boolean(arabic && arabic.text);
   const imagesWork = canShareImages();
 
-  // First time: a picture, with the Arabic and the primary translation.
   const [choice, setChoice] = useState(() => {
-    const kept = storedChoice() || {};
-    const known = new Set(editions.map((e) => e.id));
-    const keptEditions = Array.isArray(kept.editions) ? kept.editions.filter((id) => known.has(id)) : null;
-    const primary = editions.find((e) => e.id === data.primaryTranslationId) || editions[0];
+    const kept = storedChoice(choiceKey) || {};
+    const known = new Set(available.map((part) => part.id));
+    // (Ayah shares before this kept their translations as `editions`.)
+    const keptList = kept.parts || kept.editions;
+    const keptParts = Array.isArray(keptList) ? keptList.filter((id) => known.has(id)) : null;
+    const firstParts = (defaults.parts || []).filter((id) => known.has(id));
+    const wantsArabic = kept.arabic !== undefined ? kept.arabic !== false : defaults.arabic !== false;
     return {
       format: kept.format === 'text' || !imagesWork ? 'text' : 'image',
-      arabic: kept.arabic !== false,
-      editions: keptEditions && (keptEditions.length || kept.arabic !== false) ? keptEditions : primary ? [primary.id] : [],
+      arabic: wantsArabic,
+      parts: keptParts && (keptParts.length || (wantsArabic && hasArabic))
+        ? keptParts
+        : firstParts.length ? firstParts : available.slice(0, 1).map((part) => part.id),
     };
   });
   const [preview, setPreview] = useState('');
@@ -45,40 +58,38 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
   const canvasRef = useRef(null);
   const closeButton = useRef(null);
 
-  const link = `${window.location.origin}/surah/${data.surahNo}?ayah=${ayahNo}&view=single`;
-  const title = `${data.surahName} ${data.surahNo}:${ayahNo}`;
-  const chosenEditions = editions.filter((e) => choice.editions.includes(e.id));
-  const nothing = !choice.arabic && chosenEditions.length === 0;
+  const useArabic = hasArabic && choice.arabic;
+  const chosen = available.filter((part) => choice.parts.includes(part.id));
+  const nothing = !useArabic && chosen.length === 0;
 
   const text = [
     title,
-    choice.arabic ? data.arabic[index] : '',
-    ...chosenEditions.map((e) => `${e.label}\n${e.texts[index]}`),
+    useArabic ? arabic.text : '',
+    ...chosen.map((part) => (part.label ? `${part.label}\n${part.text}` : part.text)),
     link,
   ].filter(Boolean).join('\n\n');
 
   const update = (next) => {
     setChoice((current) => {
       const merged = { ...current, ...next };
-      remember(merged);
+      remember(choiceKey, merged);
       return merged;
     });
   };
-  const toggleEdition = (id) => update({
-    editions: choice.editions.includes(id) ? choice.editions.filter((x) => x !== id) : [...choice.editions, id],
+  const togglePart = (id) => update({
+    parts: choice.parts.includes(id) ? choice.parts.filter((x) => x !== id) : [...choice.parts, id],
   });
 
   // The picture, redrawn whenever what goes into it changes.
   useEffect(() => {
     if (choice.format !== 'image' || nothing) { setPreview(''); return undefined; }
     let cancelled = false;
-    drawAyahImage({
-      surahName: data.surahName,
-      surahNo: data.surahNo,
-      ayahNo,
-      arabic: choice.arabic ? data.arabic[index] : '',
-      arabicFont: data.favoriteFont,
-      parts: chosenEditions.map((e) => ({ label: e.label, text: e.texts[index] })),
+    drawShareImage({
+      heading,
+      arabic: useArabic ? arabic.text : '',
+      arabicFont: arabic && arabic.font,
+      arabicEnd: (arabic && arabic.end) || '',
+      parts: chosen.map((part) => ({ label: part.label, text: part.text })),
     }).then((canvas) => {
       if (cancelled) return;
       canvasRef.current = canvas;
@@ -86,7 +97,7 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
     }).catch(() => { if (!cancelled) setPreview(''); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choice.format, choice.arabic, choice.editions.join('|'), ayahNo, data.surahNo]);
+  }, [choice.format, useArabic, choice.parts.join('|'), heading, link]);
 
   useEffect(() => {
     const onKey = (event) => { if (event.key === 'Escape') onClose(); };
@@ -110,7 +121,7 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
         const blob = await canvasToBlob(canvasRef.current);
         status = await shareImage({
           blob,
-          fileName: `hasanath-${data.surahNo}-${ayahNo}.png`,
+          fileName,
           title,
           // With a picture the words are in it; the message carries the link.
           text: `${title}\n${link}`,
@@ -168,27 +179,29 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
 
           <p className="share-label">{t('Include')}</p>
           <div className="share-parts">
-            <button
-              type="button"
-              aria-pressed={choice.arabic}
-              className={`share-part${choice.arabic ? ' is-on' : ''}`}
-              onClick={() => update({ arabic: !choice.arabic })}
-            >
-              <span className="material-symbols-rounded" aria-hidden="true">{choice.arabic ? 'check' : 'add'}</span>
-              {t('Arabic')}
-            </button>
-            {editions.map((edition) => {
-              const on = choice.editions.includes(edition.id);
+            {hasArabic && (
+              <button
+                type="button"
+                aria-pressed={choice.arabic}
+                className={`share-part${choice.arabic ? ' is-on' : ''}`}
+                onClick={() => update({ arabic: !choice.arabic })}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">{choice.arabic ? 'check' : 'add'}</span>
+                {t('Arabic')}
+              </button>
+            )}
+            {available.map((part) => {
+              const on = choice.parts.includes(part.id);
               return (
                 <button
-                  key={edition.id}
+                  key={part.id}
                   type="button"
                   aria-pressed={on}
                   className={`share-part${on ? ' is-on' : ''}`}
-                  onClick={() => toggleEdition(edition.id)}
+                  onClick={() => togglePart(part.id)}
                 >
                   <span className="material-symbols-rounded" aria-hidden="true">{on ? 'check' : 'add'}</span>
-                  {edition.label}
+                  {part.chip || part.label}
                 </button>
               );
             })}
@@ -196,7 +209,7 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
 
           <div className="share-preview">
             {nothing ? (
-              <p className="share-note">{t('Choose at least one: the Arabic or a translation.')}</p>
+              <p className="share-note">{t('Choose at least one part to share.')}</p>
             ) : choice.format === 'image' ? (
               preview
                 ? <img src={preview} alt={t('Preview of the picture to share')} />
@@ -207,7 +220,7 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
           </div>
           <p className="share-note">
             <span className="material-symbols-rounded" aria-hidden="true">link</span>
-            {t('The link to this ayah is always included.')}
+            {linkNote}
           </p>
         </div>
 
@@ -224,4 +237,27 @@ export default function ShareSheet({ data, ayahNo, onClose, onDone }) {
     </>,
     document.body,
   );
+}
+
+// The props for sharing ayah `ayahNo` of a loaded surah (`data` as the surah
+// page has it), with every translation the reader shows.
+export function ayahShareProps(data, ayahNo, { kicker } = {}) {
+  const index = ayahNo - 1;
+  const reference = `${data.surahName} ${data.surahNo}:${ayahNo}`;
+  const primary = (data.translations || []).find((e) => e.id === data.primaryTranslationId);
+  return {
+    title: kicker ? `${kicker} · ${reference}` : reference,
+    heading: kicker ? `${kicker} · ${data.surahName} · ${data.surahNo}:${ayahNo}` : `${data.surahName} · ${data.surahNo}:${ayahNo}`,
+    arabic: {
+      text: (data.arabic || [])[index] || '',
+      font: data.favoriteFont,
+      end: ` ﴿${String(ayahNo).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}﴾`,
+    },
+    parts: (data.translations || []).map((e) => ({ id: e.id, label: e.label, text: (e.texts || [])[index] || '' })),
+    defaults: { arabic: true, parts: primary ? [primary.id] : [] },
+    link: `${window.location.origin}/surah/${data.surahNo}?ayah=${ayahNo}&view=single`,
+    linkNote: t('The link to this ayah is always included.'),
+    fileName: `hasanath-${data.surahNo}-${ayahNo}.png`,
+    choiceKey: 'hasanath-share-ayah',
+  };
 }

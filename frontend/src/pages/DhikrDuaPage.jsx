@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { searchable, searchScore } from '../services/searchText';
 import { createPortal } from 'react-dom';
 import FormSelect from '../components/FormSelect';
+import ShareSheet from '../components/ShareSheet';
 import { useToast } from '../components/ToastProvider';
 import { settings as settingsApi } from '../services/api';
 import { useDuaBookmarks } from '../hooks/useDuaBookmarks';
 import { canVibrate, click, keepAwake, vibrate } from '../services/haptics';
-import { copyText } from '../utils/clipboard';
 import { localDateKey } from '../utils/date';
 import { DHIKR_PRESETS } from '../data/adhkar';
 import {
@@ -361,43 +361,40 @@ export default function DhikrDuaPage() {
     rememberDuaLanguage(code);
   }
 
-  async function shareDua(dua) {
-    const appUrl = `${window.location.origin}/dhikr?tab=duas&dua=${dua.id}`;
-    const text = [
-      'Hasanath — Dua',
-      dua.title,
-      dua.arabic,
-      dua.transliteration,
-      dua.translation,
-      dua.reference && `Source: ${dua.reference}`,
-      appUrl,
-    ].filter(Boolean).join('\n\n');
+  // Sharing opens a sheet (components/ShareSheet.jsx): a picture or text, with
+  // the Arabic, transliteration, translation and source as the reader picks,
+  // and the dua's own link always with it.
+  const [shareItem, setShareItem] = useState(null);
+  const closeShare = useCallback(() => setShareItem(null), []);
+  const shareDone = useCallback((status) => {
+    const id = shareItem ? shareItem.id : 0;
+    setShareNotice({ id, status: status === 'saved' ? 'copied' : status });
+    window.clearTimeout(shareTimer.current);
+    shareTimer.current = window.setTimeout(() => setShareNotice({ id: 0, status: '' }), 1800);
+    if (status === 'saved') toast(t('Picture saved. The link is copied to paste with it.'));
+  }, [shareItem, toast]);
 
-    const note = (status) => {
-      setShareNotice({ id: dua.id, status });
-      window.clearTimeout(shareTimer.current);
-      shareTimer.current = window.setTimeout(() => {
-        setShareNotice({ id: 0, status: '' });
-      }, 1800);
+  function shareDua(dua) {
+    setShareItem(dua);
+  }
+
+  function duaShareProps(dua) {
+    const name = dua.title || t('Dua');
+    return {
+      title: name,
+      heading: name,
+      arabic: { text: dua.arabic || '', font: arabicFont },
+      parts: [
+        { id: 'transliteration', label: t('Transliteration'), text: dua.transliteration || '' },
+        { id: 'translation', label: '', chip: t('Translation'), text: dua.translation || '' },
+        { id: 'source', label: t('Source'), text: dua.reference || '' },
+      ],
+      defaults: { arabic: true, parts: ['translation', 'source'] },
+      link: `${window.location.origin}/dhikr?tab=duas&dua=${dua.id}`,
+      linkNote: t('The link to this dua is always included.'),
+      fileName: `hasanath-dua-${dua.id}.png`,
+      choiceKey: 'hasanath-share-dua',
     };
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: dua.title || t('Dua'), text });
-        note('shared');
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        // A share sheet can fail for reasons the clipboard can still handle.
-      }
-    }
-
-    try {
-      await copyText(text);
-      note('copied');
-    } catch {
-      note('failed');
-    }
   }
 
   function handleBookmark(dua) {
@@ -801,6 +798,8 @@ export default function DhikrDuaPage() {
           )}
         </>
       )}
+
+      {shareItem && <ShareSheet {...duaShareProps(shareItem)} onClose={closeShare} onDone={shareDone} />}
     </>
   );
 }

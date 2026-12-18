@@ -210,7 +210,7 @@ export default function QuranPageReader() {
 
       {/* In the mushaf's own direction: the earlier page on the right, the
           next on the left, whatever the app's language. */}
-      <nav className="surah-pager" aria-label={t('Page navigation')}>
+      <nav className="surah-pager is-quran" aria-label={t('Page navigation')}>
         {shown.page > 1 ? (
           <Link className="surah-pager-link" to={`/quran/page/${shown.page - 1}`} onClick={() => setTurn('previous')}>
             <span className="surah-pager-direction">
