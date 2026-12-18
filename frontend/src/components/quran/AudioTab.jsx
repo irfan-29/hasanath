@@ -82,7 +82,7 @@ export default function AudioTab({ surahs, onPlaySurah }) {
 
   async function play(no) {
     // The surah already in the player: this button pauses and resumes it.
-    if (player.track && Number(player.track.surahNo) === no) {
+    if (player.track && !player.track.ayahNo && Number(player.track.surahNo) === no) {
       player.toggle();
       return;
     }
@@ -122,7 +122,8 @@ export default function AudioTab({ surahs, onPlaySurah }) {
             const downloading = job && job.status === 'running';
             const isSaved = saved.has(`${voice}:${no}`);
             const pct = downloading ? percentOf(job) : null;
-            const current = Boolean(player.track) && Number(player.track.surahNo) === no;
+            // A single ayah playing is not this surah's recitation.
+            const current = Boolean(player.track) && !player.track.ayahNo && Number(player.track.surahNo) === no;
             const waiting = loading === no || (current && player.buffering);
             const sounding = current && player.playing && !waiting;
             return (

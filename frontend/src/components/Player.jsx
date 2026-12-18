@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useAudio, PLAYBACK_RATES, SLEEP_OPTIONS } from './AudioProvider';
+import { useAudio, trackTitle, PLAYBACK_RATES, SLEEP_OPTIONS } from './AudioProvider';
 import { quran } from '../services/api';
 import { t, tn } from '../i18n';
 
@@ -218,8 +218,8 @@ export default function Player() {
             <span /><span /><span /><span />
           </span>
           <div className="audio-track-meta">
-            <div className="surah-title" title={`${track.surahNo}. ${track.surahName}`}>
-              <span className="audio-track-title-text">{track.surahNo}. {track.surahName}</span>
+            <div className="surah-title" title={trackTitle(track)}>
+              <span className="audio-track-title-text">{trackTitle(track)}</span>
             </div>
             <div className="reciter-line">
               {buffering && <span className="audio-loading-note" role="status">{t('Loading…')}</span>}
@@ -245,7 +245,7 @@ export default function Player() {
               Quran rather than silently doing nothing. */}
           <div className="audio-transport">
             <button type="button" className="audio-btn" onClick={() => skip(-1)}
-                    disabled={!canSkipBack} aria-label={t('Previous surah')}>
+                    disabled={!canSkipBack} aria-label={track.ayahNo ? t('Previous ayah') : t('Previous surah')}>
               <span className="material-symbols-rounded">skip_previous</span>
             </button>
             {/* While the recitation is still on its way the button turns into
@@ -259,7 +259,7 @@ export default function Player() {
                 : <span className="material-symbols-rounded">{playing ? 'pause' : 'play_arrow'}</span>}
             </button>
             <button type="button" className="audio-btn" onClick={() => skip(1)}
-                    disabled={!canSkipForward} aria-label={t('Next surah')}>
+                    disabled={!canSkipForward} aria-label={track.ayahNo ? t('Next ayah') : t('Next surah')}>
               <span className="material-symbols-rounded">skip_next</span>
             </button>
           </div>

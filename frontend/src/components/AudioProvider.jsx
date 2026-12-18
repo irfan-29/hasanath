@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { quran } from '../services/api';
+import { ayahUrls, ayahReciter } from '../services/ayahAudio';
 import { t } from '../i18n';
 
 // The persistent player.
@@ -27,6 +28,15 @@ export const SLEEP_OPTIONS = [
   { id: '1h', label: t('1 hour'), ms: 60 * 60 * 1000 },
   { id: 'surah', label: t('End of surah'), ms: 0 },
 ];
+
+// What the player and the system's media controls call the track:
+// "2. Al-Baqara", or "Al-Baqara 2:8" for one ayah.
+export function trackTitle(track) {
+  if (!track) return '';
+  if (!track.surahName) return t('Qur\'an recitation');
+  if (track.ayahNo) return `${track.surahName} ${track.surahNo}:${track.ayahNo}`;
+  return `${track.surahNo}. ${track.surahName}`;
+}
 
 export function AudioProvider({ children }) {
   const audioRef = useRef(null);
@@ -139,6 +149,9 @@ export function AudioProvider({ children }) {
 
   const savePosition = useCallback(async (force = false) => {
     if (!audio || !track || !audio.src) return;
+    // One ayah is not a place to come back to: the resume point stays the
+    // last surah recitation.
+    if (track.ayahNo) return;
     if (dismissing.current) return;
     if (!force && Math.abs(audio.currentTime - lastSaved.current) < 5) return;
     lastSaved.current = audio.currentTime;
@@ -234,6 +247,30 @@ export function AudioProvider({ children }) {
     }
   }, [audio]);
 
+  // One ayah at a time. The track carries the ayah, how many the surah has,
+  // and whether to go on to the next one when it ends (the reader decides:
+  // see services/ayahAudio.js). `fallbacks` are other addresses of the same
+  // recording, tried in turn if one does not load.
+  const playAyah = useCallback(async (next) => {
+    const surahNo = Number(next && next.surahNo);
+    const ayahNo = Number(next && next.ayahNo);
+    if (!surahNo || !ayahNo) return;
+    const reciterId = ayahReciter(next.reciterId);
+    const [url, ...fallbacks] = ayahUrls(reciterId, surahNo, ayahNo);
+    await play({
+      url,
+      fallbacks,
+      surahNo,
+      surahName: next.surahName,
+      ayahNo,
+      totalAyah: Number(next.totalAyah) || 0,
+      continueAfter: Boolean(next.continueAfter),
+      reciterId,
+      reciterName: next.reciterName || '',
+      startAt: 0,
+    });
+  }, [play]);
+
   // Switching reciter replaces the recitation itself, not just its label: the
   // same surah is fetched from the chosen reciter and starts again at the
   // beginning. A reciter's audio is a different recording, so the old position
@@ -244,6 +281,18 @@ export function AudioProvider({ children }) {
     const wasPlaying = !audio.paused;
     try {
       const next = await quran.audio(track.surahNo, reciterId);
+      if (track.ayahNo) {
+        // The same ayah, from the other reciter.
+        const reciter = ayahReciter(next.reciterId);
+        const [url, ...fallbacks] = ayahUrls(reciter, track.surahNo, track.ayahNo);
+        setTrack({ ...track, url, fallbacks, reciterId: reciter, reciterName: next.reciter });
+        audio.src = url;
+        audio.currentTime = 0;
+        if (wasPlaying) await audio.play().catch(() => {});
+        else audio.load();
+        quran.saveReciter(reciterId).catch(() => {});
+        return;
+      }
       dismissing.current = false;
       setTrack({
         url: next.url,
@@ -345,6 +394,20 @@ export function AudioProvider({ children }) {
         return;
       }
 
+      // One ayah: the next ayah follows when the reader asked for that and
+      // the surah has one; otherwise it stops here. It never runs on into the
+      // next surah. ("End of surah" lets it run to the surah's last ayah.)
+      const ayahTrack = trackRef.current;
+      if (ayahTrack && ayahTrack.ayahNo) {
+        if (ayahTrack.continueAfter && ayahTrack.ayahNo < ayahTrack.totalAyah && skipRef.current) {
+          skipRef.current(1);
+          return;
+        }
+        if (sleepModeRef.current === 'surah') clearSleep();
+        setPlaying(false);
+        return;
+      }
+
       // "End of surah" sleep timer: the listener asked to stop here, so this
       // is where a session ends - no replay, no next surah.
       if (sleepModeRef.current === 'surah') {
@@ -374,6 +437,20 @@ export function AudioProvider({ children }) {
     // Changing the source of a playing element reports a pause for the old
     // recitation while the new one is already on its way: not a real pause.
     const onStopped = () => { if (audio.paused) setBuffering(false); };
+    // A recording that cannot be loaded from one address is tried from the
+    // next, if the track has another.
+    const onError = () => {
+      const current = trackRef.current;
+      if (!current || !Array.isArray(current.fallbacks) || !current.fallbacks.length) return;
+      const [url, ...rest] = current.fallbacks;
+      const moved = { ...current, url, fallbacks: rest };
+      trackRef.current = moved;
+      setTrack(moved);
+      audio.src = url;
+      setBuffering(true);
+      audio.play().catch(() => { if (audio.paused) setBuffering(false); });
+    };
+    audio.addEventListener('error', onError);
     audio.addEventListener('waiting', onWaiting);
     ['playing', 'canplay', 'error', 'ended'].forEach((e) => audio.addEventListener(e, onReady));
     audio.addEventListener('pause', onStopped);
@@ -398,6 +475,7 @@ export function AudioProvider({ children }) {
       audio.removeEventListener('waiting', onWaiting);
       ['playing', 'canplay', 'error', 'ended'].forEach((e) => audio.removeEventListener(e, onReady));
       audio.removeEventListener('pause', onStopped);
+      audio.removeEventListener('error', onError);
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onHide);
     };
@@ -416,6 +494,13 @@ export function AudioProvider({ children }) {
   // the recitation mid-surah.
   const skip = useCallback(async (delta) => {
     if (!track || !Number.isInteger(Number(track.surahNo))) return;
+    // One ayah at a time: step between ayahs of the same surah.
+    if (track.ayahNo) {
+      const target = Number(track.ayahNo) + delta;
+      if (target < 1 || target > Number(track.totalAyah)) return;
+      await playAyah({ ...track, ayahNo: target });
+      return;
+    }
     const target = Number(track.surahNo) + delta;
     if (target < 1 || target > 114) return;   // Al-Fatiha and An-Nas are the ends
     try {
@@ -432,7 +517,7 @@ export function AudioProvider({ children }) {
       // A missing recitation for one surah must not break the player; the
       // current track simply keeps playing.
     }
-  }, [track, play]);
+  }, [track, play, playAyah]);
 
   // The ended handler reaches the transport through this ref: skip() is defined
   // after the listener is registered.
@@ -450,12 +535,14 @@ export function AudioProvider({ children }) {
   const mediaHandlers = useMemo(() => {
     if (!audio || !track) return null;
     const surahNo = Number(track.surahNo);
+    const back = track.ayahNo ? track.ayahNo > 1 : surahNo > 1;
+    const forward = track.ayahNo ? track.ayahNo < track.totalAyah : surahNo < 114;
     return {
       play: () => { audio.play().catch(() => {}); },
       pause: () => audio.pause(),
       stop: () => audio.pause(),
-      previoustrack: surahNo > 1 ? () => skip(-1) : null,
-      nexttrack: surahNo < 114 ? () => skip(1) : null,
+      previoustrack: back ? () => skip(-1) : null,
+      nexttrack: forward ? () => skip(1) : null,
       seekto: (details) => {
         const t = Number(details && details.seekTime);
         if (isFinite(t)) audio.currentTime = Math.max(0, t);
@@ -487,7 +574,7 @@ export function AudioProvider({ children }) {
 
     if (typeof window.MediaMetadata === 'function') {
       ms.metadata = new window.MediaMetadata({
-        title: track.surahName ? `${track.surahNo}. ${track.surahName}` : t('Qur\'an recitation'),
+        title: trackTitle(track),
         artist: track.reciterName || '',
         album: 'Hasanath',
         artwork: [
@@ -534,12 +621,12 @@ export function AudioProvider({ children }) {
         try {
           bridge.media(JSON.stringify(!track ? { state: 'none' } : {
             state: audio.paused ? 'paused' : 'playing',
-            title: track.surahName ? `${track.surahNo}. ${track.surahName}` : t('Qur\'an recitation'),
+            title: trackTitle(track),
             artist: track.reciterName || '',
             positionMs: Math.round(audio.currentTime * 1000),
             durationMs: Math.round(dur * 1000),
-            canPrev: Number(track.surahNo) > 1,
-            canNext: Number(track.surahNo) < 114,
+            canPrev: track.ayahNo ? track.ayahNo > 1 : Number(track.surahNo) > 1,
+            canNext: track.ayahNo ? track.ayahNo < track.totalAyah : Number(track.surahNo) < 114,
           }));
         } catch (err) { /* bridge unavailable */ }
       }
@@ -553,14 +640,14 @@ export function AudioProvider({ children }) {
 
   const value = useMemo(() => ({
     track, playing, buffering, position, duration,
-    play, load, toggle, pause, seek, close, savePosition, skip, changeReciter,
+    play, playAyah, load, toggle, pause, seek, close, savePosition, skip, changeReciter,
     loop, loopsLeft, cycleLoop, setLoopCount,
     rate, changeRate,
     sleepMode, sleepRemaining, chooseSleep, clearSleep,
     hasTrack: Boolean(track),
-    canSkipBack: Boolean(track) && Number(track.surahNo) > 1,
-    canSkipForward: Boolean(track) && Number(track.surahNo) < 114,
-  }), [track, playing, buffering, position, duration, play, load, toggle, pause, seek, close, savePosition, skip, changeReciter, loop, loopsLeft, cycleLoop, setLoopCount, rate, changeRate, sleepMode, sleepRemaining, chooseSleep, clearSleep]);
+    canSkipBack: Boolean(track) && (track.ayahNo ? track.ayahNo > 1 : Number(track.surahNo) > 1),
+    canSkipForward: Boolean(track) && (track.ayahNo ? track.ayahNo < track.totalAyah : Number(track.surahNo) < 114),
+  }), [track, playing, buffering, position, duration, play, playAyah, load, toggle, pause, seek, close, savePosition, skip, changeReciter, loop, loopsLeft, cycleLoop, setLoopCount, rate, changeRate, sleepMode, sleepRemaining, chooseSleep, clearSleep]);
 
   return <AudioContext.Provider value={value}>{children}</AudioContext.Provider>;
 }

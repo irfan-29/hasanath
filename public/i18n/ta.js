@@ -1517,6 +1517,30 @@ window.HASANATH_I18N = {
 
     // Announcement popup images
     "{label}, image {n} of {total}": "{label}, படம் {total}-இல் {n}",
-    "Show image {n} of {total}": "{total}-இல் {n}-ஆவது படத்தைக் காட்டு"
+    "Show image {n} of {total}": "{total}-இல் {n}-ஆவது படத்தைக் காட்டு",
+
+    // Tafsir and ayah recitation
+    "Tafsir": "தஃப்ஸீர்",
+    "Close tafsir": "தஃப்ஸீரை மூடு",
+    "Tafsir edition": "தஃப்ஸீர் பதிப்பு",
+    "Loading the tafsir…": "தஃப்ஸீர் ஏற்றப்படுகிறது…",
+    "The tafsir could not be loaded. Check the connection, or download this tafsir in Settings > Downloads to read it offline.": "தஃப்ஸீரை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்க்கவும், அல்லது இணைப்பு இல்லாமல் படிக்க அமைப்புகள் > பதிவிறக்கங்கள் என்பதில் இந்தத் தஃப்ஸீரைப் பதிவிறக்கவும்.",
+    "This tafsir has no explanation for this ayah.": "இந்தத் தஃப்ஸீரில் இந்த வசனத்திற்கு விளக்கம் இல்லை.",
+    "Explained together with ayah {n}.": "வசனம் {n} உடன் சேர்த்து விளக்கப்பட்டுள்ளது.",
+    "Tafsir of ayah {n}": "வசனம் {n} இன் தஃப்ஸீர்",
+    "Read offline": "இணைப்பின்றிப் படிக்க",
+    "Your chosen tafsir.": "நீங்கள் தேர்ந்தெடுத்த தஃப்ஸீர்.",
+    "Large, use Wi-Fi.": "பெரியது, Wi-Fi பயன்படுத்தவும்.",
+    "A few MB.": "சில MB.",
+    "Kept on this phone.": "இந்தத் தொலைபேசியில் சேமிக்கப்பட்டுள்ளது.",
+    "Opens from the {icon} button on each ayah. To read it offline, download it in {link}.": "ஒவ்வொரு வசனத்திலும் உள்ள {icon} பொத்தானில் திறக்கும். இணைப்பின்றிப் படிக்க, {link} இல் பதிவிறக்கவும்.",
+    "After an ayah is recited": "ஒரு வசனம் ஓதப்பட்ட பின்",
+    "For the play button on each ayah.": "ஒவ்வொரு வசனத்திலும் உள்ள இயக்கு பொத்தானுக்கு.",
+    "Go on in the list, stop in one-ayah view": "பட்டியலில் தொடரும், ஒரு வசனக் காட்சியில் நிற்கும்",
+    "Always go on to the next ayah": "எப்போதும் அடுத்த வசனத்திற்குத் தொடரும்",
+    "Always stop after the ayah": "எப்போதும் அந்த வசனத்துடன் நிற்கும்",
+    "Loading the recitation of ayah {n}": "வசனம் {n} இன் ஓதல் ஏற்றப்படுகிறது",
+    "Pause ayah {n}": "வசனம் {n} ஐ இடைநிறுத்து",
+    "Play ayah {n}": "வசனம் {n} ஐ இயக்கு"
   }
 };

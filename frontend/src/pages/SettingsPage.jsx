@@ -8,6 +8,8 @@ import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
 import PostNotificationsPanel from '../components/settings/PostNotificationsPanel';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
+import { editions as tafsirEditions, chosenTafsir, chooseTafsir, sortEditions, labelOf, knownEdition } from '../services/tafsir';
+import { afterAyah, setAfterAyah } from '../services/ayahAudio';
 import SalahPanel from '../components/settings/SalahPanel';
 import StoragePanel from '../components/settings/StoragePanel';
 import LanguagePanel from '../components/settings/LanguagePanel';
@@ -306,6 +308,42 @@ function useCloseOutside(open, setOpen) {
     return () => document.removeEventListener('pointerdown', close);
   }, [open, setOpen]);
   return ref;
+}
+
+// The Qur'an reader's own choices kept on this device: which tafsir opens
+// from an ayah, and what happens when an ayah's recitation ends.
+function ReaderChoices() {
+  const [list, setList] = useState([]);
+  const [tafsir, setTafsir] = useState(chosenTafsir);
+  const [after, setAfter] = useState(afterAyah);
+  useEffect(() => {
+    tafsirEditions().then((all) => setList(sortEditions(all))).catch(() => {});
+  }, []);
+  const current = knownEdition(tafsir);
+  const options = (list.length ? list : [current].filter(Boolean)).map((e) => ({ value: e.slug, label: labelOf(e) }));
+  return (
+    <>
+      <SelectRow label={t('Tafsir')}
+        hint={tx('Opens from the {icon} button on each ayah. To read it offline, download it in {link}.', {
+          icon: <span className="material-symbols-rounded settings-inline-icon" aria-hidden="true">menu_book</span>,
+          link: <Link to="/settings/downloads">{t('Downloads')}</Link>,
+        })}
+        value={tafsir}
+        options={options}
+        onChange={(value) => { chooseTafsir(value); setTafsir(value); }}
+        renderLabel={(v) => labelOf(knownEdition(v)) || t('Choose…')} />
+
+      <SelectRow label={t('After an ayah is recited')}
+        hint={t('For the play button on each ayah.')}
+        value={after}
+        options={[
+          { value: 'view', label: t('Go on in the list, stop in one-ayah view') },
+          { value: 'always', label: t('Always go on to the next ayah') },
+          { value: 'never', label: t('Always stop after the ayah') },
+        ]}
+        onChange={(value) => { setAfterAyah(value); setAfter(value); }} />
+    </>
+  );
 }
 
 function SelectRow({ label, hint, value, options, onChange, renderLabel, renderOption }) {
@@ -1041,6 +1079,8 @@ export default function SettingsPage() {
           if (await theme.save({ reciter: value })) setData({ ...data, settings: { ...s, favoriteReciter: value } });
         }}
         renderLabel={(v) => (data.reciters || []).find((r) => r.id === v)?.name || t('Choose a reciter')} />
+
+      <ReaderChoices />
 
       {/* Editions - fetched on demand when the dropdown opens. */}
       <div className="form-section-title">{t('Translation Editions')}</div>

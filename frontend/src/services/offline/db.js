@@ -12,15 +12,19 @@
 //   hadithMeta     collectionId -> { id, name, sections[], languages[], total, bytes }
 //   hadithSections `${collection}:${lang}:${sectionId}` -> hadith[]
 //   audio          `${reciterId}:${surahNo}` -> { blob, reciter, surahName, bytes }
+//   tafsir         `${edition}:${surahNo}` -> text[] (ayah 1 at index 0)
 //   meta           small records: the surah index, reader preferences, flags
+//
+// Version 2 added `tafsir`. Opening at a higher version creates any store that
+// is missing and leaves the others, with what is in them, exactly as they were.
 //
 // Every function resolves (never rejects) for reads, so a phone where storage
 // is unavailable (private mode, storage full) simply behaves as if nothing was
 // downloaded and the app falls back to the server.
 
 const DB_NAME = 'hasanath-offline';
-const DB_VERSION = 1;
-export const STORES = ['quran', 'translations', 'hadithMeta', 'hadithSections', 'audio', 'meta'];
+const DB_VERSION = 2;
+export const STORES = ['quran', 'translations', 'hadithMeta', 'hadithSections', 'audio', 'tafsir', 'meta'];
 
 let opening = null;
 

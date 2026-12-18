@@ -4625,6 +4625,221 @@ hr {
   gap: 0.1rem;
 }
 
+/* Each ayah's own recitation: the play button turns to pause while that ayah
+   is recited, and the ayah is marked so the eye can follow along. */
+.fav-btn.ayah-play-btn.is-active {
+  color: var(--color-primary);
+  background: var(--color-primary-glow);
+}
+
+.ayah-play-spinner {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-width: 2px;
+}
+
+.ayah-block.is-reciting {
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.07), transparent 55%);
+}
+
+html[dir="rtl"] .ayah-block.is-reciting {
+  box-shadow: inset -3px 0 0 var(--color-primary);
+  background: linear-gradient(270deg, rgb(var(--accent-rgb) / 0.07), transparent 55%);
+}
+
+/* ---- Tafsir (components/quran/TafsirSheet.jsx) ----
+   A sheet from the bottom of the screen, over the reader and the tab bar. */
+.tafsir-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1390;
+  background: rgba(4, 16, 15, 0.5);
+}
+
+.tafsir-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 1391;
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(82dvh, 760px);
+  padding: 0.4rem 1.15rem calc(0.8rem + var(--safe-bottom, 0px));
+  border: 1px solid var(--color-border-light);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  /* Solid: the reader under it must not show through the explanation. */
+  background: var(--color-surface);
+  box-shadow: 0 -24px 60px -30px rgba(3, 22, 20, 0.55);
+  transform: translateX(-50%);
+  animation: tafsir-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tafsir-rise {
+  from { transform: translate(-50%, 24px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+.tafsir-grip {
+  flex: 0 0 auto;
+  width: 2.4rem;
+  height: 4px;
+  margin: 0.3rem auto 0.55rem;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.tafsir-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.tafsir-heading { min-width: 0; }
+
+/* An icon named inside a line of help text, at the text's size. */
+.settings-inline-icon {
+  font-size: 1.05em;
+  vertical-align: -0.18em;
+}
+
+/* The tafsir button sits with the ayah's other actions and looks like them. */
+.fav-btn.ayah-tafsir-btn .material-symbols-rounded { font-size: 1.2rem; }
+
+.tafsir-kicker {
+  display: block;
+  color: var(--color-primary-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-theme="dark"] .tafsir-kicker { color: var(--color-primary-light); }
+
+.tafsir-title {
+  margin: 0.1rem 0 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+
+.tafsir-close {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-tint);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tafsir-edition { flex: 0 0 auto; margin: 0 0 0.75rem; }
+
+.tafsir-body {
+  flex: 1 1 auto;
+  min-height: 7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem 0.95rem;
+  border-radius: 16px;
+  background: var(--color-surface-tint);
+}
+
+.tafsir-text {
+  margin: 0;
+  color: var(--color-text);
+  font-family: 'Mukta Malar', sans-serif;
+  font-size: calc(1.02rem * var(--translation-font-scale, 1));
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.tafsir-text:lang(ar),
+.tafsir-text:lang(ur) {
+  font-size: calc(1.15rem * var(--translation-font-scale, 1));
+  line-height: 2.05;
+}
+
+.tafsir-together {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.65rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tafsir-together .material-symbols-rounded { font-size: 1.05rem; color: var(--color-primary); }
+
+.tafsir-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.tafsir-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.tafsir-empty p { margin: 0 0 0.75rem; }
+
+.tafsir-foot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.7rem;
+}
+
+.tafsir-step {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 4.6rem;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.tafsir-step.is-next { justify-content: flex-end; }
+.tafsir-step:disabled { visibility: hidden; }
+.tafsir-step .material-symbols-rounded { font-size: 1.1rem; }
+
+.tafsir-source {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.tafsir-source a { color: var(--color-primary); font-weight: 700; }
+
 .ayah-share-btn.is-copied,
 .ayah-share-btn.is-shared {
   color: var(--color-primary);
@@ -19507,6 +19722,7 @@ html[data-glass="on"] :where(
   .stats-module-filter-menu,
   .surah-dropdown,
   .surah-sticky-bar,
+  .tafsir-sheet,
   .welcome-card
 ) {
   background: var(--glass-float);

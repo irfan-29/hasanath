@@ -5,7 +5,9 @@ import {
   translationJob, downloadTranslation, removeTranslation, storedTranslationIds, parseEditionValue,
   hadithJob, downloadHadith, removeHadith, storedHadith,
   storedAudio, removeAudio,
+  tafsirJob, downloadTafsir, removeTafsir, storedTafsir,
 } from '../../services/offline/downloads';
+import { chosenTafsir, knownEdition, labelOf, editions as tafsirEditions } from '../../services/tafsir';
 import { usage } from '../../services/offline/db';
 import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownloads';
 import { useConfirm } from '../ConfirmProvider';
@@ -85,12 +87,18 @@ export default function DownloadsPanel({ editions = [] }) {
   const [collections, setCollections] = useState([]);
   const [audio, setAudio] = useState([]);
   const [used, setUsed] = useState(null);
+  const [tafsirStored, setTafsirStored] = useState([]);
+  // The catalogue gives stored editions their names; the built-in few are
+  // named even before it loads.
+  const [, setCatalogue] = useState(null);
+  useEffect(() => { tafsirEditions().then(setCatalogue).catch(() => {}); }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [q, t, h, a, u] = await Promise.all([quranTextStatus(), storedTranslationIds(), storedHadith(), storedAudio(), usage()]);
+      const [q, t, h, a, u, tf] = await Promise.all([quranTextStatus(), storedTranslationIds(), storedHadith(), storedAudio(), usage(), storedTafsir()]);
       if (cancelled) return;
+      setTafsirStored(tf);
       setQuranStored(q.downloaded);
       setTranslationIds(t);
       setHadithStored(h);
@@ -163,6 +171,30 @@ export default function DownloadsPanel({ editions = [] }) {
         {!quranStored && translationIds.length > 0 && (
           <p className="offline-note">{t('Download the Arabic text too, so whole surahs open offline.')}</p>
         )}
+      </div>
+
+      <div className="offline-group">
+        <div className="offline-group-title">{t('Tafsir')}</div>
+        {/* The tafsir chosen in Settings > Qur'an first, then any other kept
+            on this phone. */}
+        {[chosenTafsir(), ...tafsirStored.filter((slug) => slug !== chosenTafsir())].map((slug) => {
+          const edition = knownEdition(slug);
+          if (!edition) return null;
+          const big = /ibn-?k|kaseer|kathir|maarif|bayan|qurtubi|tabari|razi/i.test(slug);
+          return (
+            <Row
+              key={slug}
+              title={labelOf(edition)}
+              detail={slug === chosenTafsir()
+                ? `${t('Your chosen tafsir.')} ${big ? t('Large, use Wi-Fi.') : t('A few MB.')}`
+                : t('Kept on this phone.')}
+              job={jobFor(tafsirJob(slug))}
+              stored={tafsirStored.includes(slug)}
+              onDownload={() => downloadTafsir(slug)}
+              onRemove={() => confirmRemove(edition.name, () => removeTafsir(slug))}
+            />
+          );
+        })}
       </div>
 
       <div className="offline-group">

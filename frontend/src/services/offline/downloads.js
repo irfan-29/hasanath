@@ -12,6 +12,7 @@
 
 import * as db from './db';
 import { splitHadithEdition, mergeSections } from './hadith';
+import { TAFSIR_CDNS, knownEdition, surahTexts, forgetMemory, storedEditions } from '../tafsir';
 import { t } from '../../i18n';
 
 const QURAN_API = 'https://quranapi.pages.dev/api';
@@ -256,6 +257,44 @@ export async function removeTranslation(value) {
 export async function storedTranslationIds() {
   return (await db.keys('translations')).map(String);
 }
+
+// ---- Tafsir -----------------------------------------------------------------------
+
+// A tafsir is kept surah by surah, so a download that stops part way keeps what
+// it fetched and the next attempt carries on from there. It counts as
+// downloaded once all 114 are in.
+export const tafsirJob = (slug) => `tafsir:${slug}`;
+
+export function downloadTafsir(slug) {
+  const edition = knownEdition(slug);
+  if (!edition) return Promise.resolve(false);
+  return track(tafsirJob(edition.slug), `${edition.name} tafsir`, async (progress) => {
+    const numbers = Array.from({ length: SURAHS }, (_, i) => i + 1);
+    let done = 0;
+    progress(0, SURAHS);
+    await inBatches(numbers, 4, async (no) => {
+      if (!(await db.has('tafsir', `${edition.slug}:${no}`))) {
+        const json = await fetchFirst(TAFSIR_CDNS.map((base) => `${base}/${edition.slug}/${no}.json`));
+        const texts = surahTexts(json);
+        if (!texts.length) throw new Error('bad-tafsir');
+        await db.put('tafsir', `${edition.slug}:${no}`, texts);
+      }
+      done += 1;
+      progress(done, SURAHS);
+    });
+    await db.put('meta', `tafsirDone:${edition.slug}`, { at: Date.now() });
+    forgetMemory(edition.slug);
+  });
+}
+
+export async function removeTafsir(slug) {
+  await db.removePrefix('tafsir', `${slug}:`);
+  await db.remove('meta', `tafsirDone:${slug}`);
+  forgetMemory(slug);
+  storedChanged();
+}
+
+export { storedEditions as storedTafsir };
 
 // ---- Hadith ---------------------------------------------------------------------
 

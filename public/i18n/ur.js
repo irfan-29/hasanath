@@ -1515,6 +1515,30 @@ window.HASANATH_I18N = {
 
     // Announcement popup images
     "{label}, image {n} of {total}": "{label}، تصویر {total} میں سے {n}",
-    "Show image {n} of {total}": "{total} میں سے تصویر {n} دکھائیں"
+    "Show image {n} of {total}": "{total} میں سے تصویر {n} دکھائیں",
+
+    // Tafsir and ayah recitation
+    "Tafsir": "تفسیر",
+    "Close tafsir": "تفسیر بند کریں",
+    "Tafsir edition": "تفسیر کا نسخہ",
+    "Loading the tafsir…": "تفسیر لوڈ ہو رہی ہے…",
+    "The tafsir could not be loaded. Check the connection, or download this tafsir in Settings > Downloads to read it offline.": "تفسیر لوڈ نہیں ہو سکی۔ کنکشن چیک کریں، یا آف لائن پڑھنے کے لیے یہ تفسیر ترتیبات > ڈاؤن لوڈز میں ڈاؤن لوڈ کریں۔",
+    "This tafsir has no explanation for this ayah.": "اس تفسیر میں اس آیت کی وضاحت نہیں ہے۔",
+    "Explained together with ayah {n}.": "آیت {n} کے ساتھ مل کر بیان کی گئی ہے۔",
+    "Tafsir of ayah {n}": "آیت {n} کی تفسیر",
+    "Read offline": "آف لائن پڑھیں",
+    "Your chosen tafsir.": "آپ کی منتخب تفسیر۔",
+    "Large, use Wi-Fi.": "بڑی ہے، Wi-Fi استعمال کریں۔",
+    "A few MB.": "چند MB۔",
+    "Kept on this phone.": "اس فون میں محفوظ ہے۔",
+    "Opens from the {icon} button on each ayah. To read it offline, download it in {link}.": "ہر آیت کے {icon} بٹن سے کھلتی ہے۔ آف لائن پڑھنے کے لیے {link} میں ڈاؤن لوڈ کریں۔",
+    "After an ayah is recited": "آیت کی تلاوت کے بعد",
+    "For the play button on each ayah.": "ہر آیت کے چلانے کے بٹن کے لیے۔",
+    "Go on in the list, stop in one-ayah view": "فہرست میں جاری رکھیں، ایک آیت کے منظر میں رک جائیں",
+    "Always go on to the next ayah": "ہمیشہ اگلی آیت پر جائیں",
+    "Always stop after the ayah": "ہمیشہ آیت کے بعد رک جائیں",
+    "Loading the recitation of ayah {n}": "آیت {n} کی تلاوت لوڈ ہو رہی ہے",
+    "Pause ayah {n}": "آیت {n} روکیں",
+    "Play ayah {n}": "آیت {n} چلائیں"
   }
 };

@@ -7,6 +7,9 @@ import { copyText } from '../utils/clipboard';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
+import TafsirSheet from '../components/quran/TafsirSheet';
+import { useAudio } from '../components/AudioProvider';
+import { continuesIn } from '../services/ayahAudio';
 import { t, dirIcon, tx } from '../i18n';
 
 // The reader has two presentations of the same surah: the long list and one
@@ -303,6 +306,69 @@ export default function SurahPage() {
     return () => observer.disconnect();
   }, [data]);
 
+  // ---- Each ayah's recitation and tafsir -----------------------------------
+  const player = useAudio();
+  // The ayah of this surah the player has, if it is reciting one ayah at a time.
+  const playingAyah = data && player.track && player.track.ayahNo
+    && Number(player.track.surahNo) === Number(data.surahNo) ? Number(player.track.ayahNo) : 0;
+  // The reciter for an ayah started here: the one already in the player, or
+  // else the reader's own choice (asked for once, then kept for the visit).
+  const reciterRef = useRef(null);
+  async function reciterFor() {
+    if (player.track && player.track.reciterId) {
+      return { reciterId: player.track.reciterId, reciterName: player.track.reciterName };
+    }
+    if (reciterRef.current) return reciterRef.current;
+    try {
+      const chosen = await quran.audio(data.surahNo);
+      reciterRef.current = { reciterId: chosen.reciterId, reciterName: chosen.reciter };
+    } catch {
+      reciterRef.current = { reciterId: '1', reciterName: '' };
+    }
+    return reciterRef.current;
+  }
+  async function playAyah(ayahNo) {
+    if (!data) return;
+    if (playingAyah === ayahNo) {
+      player.toggle();
+      return;
+    }
+    const reciter = await reciterFor();
+    player.playAyah({
+      surahNo: data.surahNo,
+      surahName: data.surahName,
+      ayahNo,
+      totalAyah: totalAyahs,
+      ...reciter,
+      continueAfter: continuesIn(view),
+    });
+  }
+  // Follow the recitation: the one-ayah view turns to the ayah being recited;
+  // the list brings it into view when it has scrolled out of sight.
+  useEffect(() => {
+    // Not tied to "playing": between one ayah and the next the element is
+    // briefly paused, and that is exactly when the ayah changes.
+    if (!playingAyah) return;
+    if (view === 'single') {
+      if (playingAyah !== selectedAyah) goToAyah(playingAyah, { scroll: false });
+      return;
+    }
+    const el = document.getElementById(String(playingAyah));
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const bar = 140;
+    if (box.top < bar || box.top > window.innerHeight - 160) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    // Only a change of ayah moves the page, not every pause and resume.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playingAyah]);
+
+  const [tafsirAyah, setTafsirAyah] = useState(0);
+  // A different surah closes the sheet.
+  useEffect(() => { setTafsirAyah(0); }, [surahNo]);
+  const closeTafsir = useCallback(() => setTafsirAyah(0), []);
+
   // Deep link support: /surah/2?ayah=255 opens scrolled to that ayah. Runs on
   // surah change and whenever the query changes, since the DOM only exists once
   // `data` has loaded.
@@ -474,13 +540,42 @@ export default function SurahPage() {
       <article
         key={ayahNo}
         id={view === 'single' ? 'single-ayah' : String(ayahNo)}
-        className={`ayah-block${view === 'single' ? ' ayah-block--single' : ''}`}
+        className={`ayah-block${view === 'single' ? ' ayah-block--single' : ''}${playingAyah === ayahNo ? ' is-reciting' : ''}`}
       >
         <div className="ayah-head">
           <p className="ayah-number">{tx('Ayah {ayahNo}', {
   ayahNo: ayahNo,
 })}</p>
           <div className="ayah-actions">
+            {(() => {
+              const current = playingAyah === ayahNo;
+              const waiting = current && player.buffering;
+              const sounding = current && player.playing && !waiting;
+              return (
+                <button
+                  type="button"
+                  className={`fav-btn ayah-play-btn${current ? ' is-active' : ''}`}
+                  aria-label={waiting
+                    ? t('Loading the recitation of ayah {n}', { n: ayahNo })
+                    : sounding ? t('Pause ayah {n}', { n: ayahNo }) : t('Play ayah {n}', { n: ayahNo })}
+                  aria-busy={waiting}
+                  onClick={() => playAyah(ayahNo)}
+                >
+                  {waiting
+                    ? <span className="audio-spinner ayah-play-spinner" aria-hidden="true" />
+                    : <span className="material-symbols-rounded" aria-hidden="true">{sounding ? 'pause' : 'play_arrow'}</span>}
+                </button>
+              );
+            })()}
+            <button
+              type="button"
+              className="fav-btn ayah-tafsir-btn"
+              aria-label={t('Tafsir of ayah {n}', { n: ayahNo })}
+              title={t('Tafsir')}
+              onClick={() => setTafsirAyah(ayahNo)}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
+            </button>
             <button
               type="button"
               className={`fav-btn ayah-share-btn${shared ? ` is-${shared}` : ''}`}
@@ -810,6 +905,17 @@ export default function SurahPage() {
           </span>
         )}
       </nav>}
+
+      {tafsirAyah > 0 && (
+        <TafsirSheet
+          surahNo={data.surahNo}
+          surahName={data.surahName}
+          ayahNo={tafsirAyah}
+          totalAyah={totalAyahs}
+          onMove={setTafsirAyah}
+          onClose={closeTafsir}
+        />
+      )}
     </>
   );
 }
