@@ -1015,13 +1015,12 @@ export default function SettingsPage() {
       {/* Location - any place on earth, not just the five old cities. The
           picker saves the label together with its coordinates and timezone,
           which is what prayer times are computed from. */}
-      <div className="form-section-title">{t('Location')}</div>
-      <p className="form-section-hint">{t('Prayer times and the Qibla compass use this place.')}</p>
       <LocationPicker
         className="settings-location-picker"
+        rowLabel={t('Location')}
+        rowHint={t('Prayer times and the Qibla compass use this place.')}
         value={s.location}
         disabled={theme.saving}
-        triggerClassName="custom-selector form-control d-flex align-items-center justify-content-between"
         onSelect={async (place) => {
           const ok = await theme.save({
             location: place.label,

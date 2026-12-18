@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { locations as locationsApi } from '../services/api';
-import { t } from '../i18n';
+import { useIsPhone } from '../hooks/useIsPhone';
+import { t, dirIcon } from '../i18n';
 
 // A searchable place picker.
 //
@@ -41,7 +43,15 @@ export default function LocationPicker({
   open: openProp,
   onOpenChange,
   children,
+  // Settings shows the place as a row of its list (bold name, the place in
+  // grey, a chevron) instead of a field: rowLabel names it, rowHint goes under.
+  rowLabel = '',
+  rowHint = null,
 }) {
+  // On a phone the search opens as a sheet from the bottom, like every other
+  // choice in the app; on a wider screen as a panel under the field.
+  const phone = useIsPhone();
+  const sheetRef = useRef(null);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   // Controlled when the page needs to open the panel from elsewhere (the
   // empty-state button on the timings page); self-managed otherwise.
@@ -65,7 +75,7 @@ export default function LocationPicker({
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      if (!rootRef.current?.contains(event.target) && !sheetRef.current?.contains(event.target)) setOpen(false);
     };
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setOpen(false);
@@ -150,76 +160,123 @@ export default function LocationPicker({
 
   const showEmpty = !searching && !error && query.trim().length >= 2 && results.length === 0;
 
-  return (
-    <div className={`location-picker ${className}`.trim()} ref={rootRef}>
+  // The search, "use my location", the results and the hint: in the panel
+  // under the field, or in the phone sheet.
+  const body = (
+    <>
+      <div className="location-picker-search">
+        <span className="material-symbols-rounded" aria-hidden="true">search</span>
+        <input
+          ref={inputRef}
+          type="search"
+          value={query}
+          placeholder={t('Search city or town')}
+          aria-label={t('Search for a city or town')}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck="false"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {searching && <span className="location-picker-busy" aria-hidden="true">…</span>}
+      </div>
+
       <button
         type="button"
-        className={triggerClassName}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
+        className="location-picker-gps"
+        onClick={useMyLocation}
+        disabled={locating}
       >
-        <span className="app-field-value">{value || t('Choose location')}</span>
-        <span className="app-field-icon material-symbols-rounded" aria-hidden="true">expand_more</span>
+        <span className="material-symbols-rounded" aria-hidden="true">my_location</span>
+        <span>{locating ? t('Finding your location…') : t('Use my current location')}</span>
       </button>
 
-      {open && (
+      {error && <p className="location-picker-error" role="alert">{error}</p>}
+
+      {results.length > 0 && (
+        <ul className="location-picker-results">
+          {results.map((place) => (
+            <li key={`${place.latitude},${place.longitude}`}>
+              <button type="button" onClick={() => choose(place)}>
+                <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
+                <span className="location-picker-result-text">
+                  <strong>{place.name}</strong>
+                  <span>{[place.admin1, place.country].filter(Boolean).join(', ')}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {showEmpty && (
+        <p className="location-picker-empty">{t('No places matched. Try a nearby city.')}</p>
+      )}
+
+      <p className="location-picker-hint">
+        {t('Times are calculated for the exact place you pick, anywhere in the world.')}
+      </p>
+
+      {children}
+    </>
+  );
+
+  const trigger = rowLabel ? (
+    <button
+      type="button"
+      className={`settings-pick-row${open ? ' is-open' : ''}`}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      disabled={disabled}
+      onClick={() => setOpen((current) => !current)}
+    >
+      <span className="settings-pick-text">
+        <strong className="settings-pick-label">{rowLabel}</strong>
+        <span className="settings-pick-value">{value || t('Choose location')}</span>
+      </span>
+      <span className="material-symbols-rounded settings-pick-chevron" aria-hidden="true">{phone ? dirIcon('chevron_right') : 'expand_more'}</span>
+    </button>
+  ) : (
+    <button
+      type="button"
+      className={triggerClassName}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      disabled={disabled}
+      onClick={() => setOpen((current) => !current)}
+    >
+      <span className="app-field-value">{value || t('Choose location')}</span>
+      <span className="app-field-icon material-symbols-rounded" aria-hidden="true">expand_more</span>
+    </button>
+  );
+
+  return (
+    <div className={`location-picker${rowLabel ? ' settings-pick' : ''} ${className}`.trim()} ref={rootRef}>
+      {trigger}
+      {rowLabel && rowHint && <p className="settings-pick-hint">{rowHint}</p>}
+
+      {open && !phone && (
         <div className="location-picker-panel" role="dialog" aria-label={t('Change location')}>
-          <div className="location-picker-search">
-            <span className="material-symbols-rounded" aria-hidden="true">search</span>
-            <input
-              ref={inputRef}
-              type="search"
-              value={query}
-              placeholder={t('Search city or town')}
-              aria-label={t('Search for a city or town')}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck="false"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            {searching && <span className="location-picker-busy" aria-hidden="true">…</span>}
-          </div>
-
-          <button
-            type="button"
-            className="location-picker-gps"
-            onClick={useMyLocation}
-            disabled={locating}
-          >
-            <span className="material-symbols-rounded" aria-hidden="true">my_location</span>
-            <span>{locating ? t('Finding your location…') : t('Use my current location')}</span>
-          </button>
-
-          {error && <p className="location-picker-error" role="alert">{error}</p>}
-
-          {results.length > 0 && (
-            <ul className="location-picker-results">
-              {results.map((place) => (
-                <li key={`${place.latitude},${place.longitude}`}>
-                  <button type="button" onClick={() => choose(place)}>
-                    <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
-                    <span className="location-picker-result-text">
-                      <strong>{place.name}</strong>
-                      <span>{[place.admin1, place.country].filter(Boolean).join(', ')}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {showEmpty && (
-            <p className="location-picker-empty">{t('No places matched. Try a nearby city.')}</p>
-          )}
-
-          <p className="location-picker-hint">
-            {t('Times are calculated for the exact place you pick, anywhere in the world.')}
-          </p>
-
-          {children}
+          {body}
         </div>
+      )}
+
+      {open && phone && createPortal(
+        <>
+          <div className="sheet-scrim" aria-hidden="true" />
+          <div ref={sheetRef} className="bottom-sheet picker-sheet location-sheet" role="dialog" aria-modal="true" aria-labelledby="location-sheet-title">
+            <div className="sheet-grip" aria-hidden="true" />
+            <div className="sheet-head">
+              <div className="sheet-heading">
+                <h2 className="sheet-title" id="location-sheet-title">{rowLabel || t('Change location')}</h2>
+              </div>
+              <button type="button" className="sheet-close" aria-label={t('Close')} onClick={() => setOpen(false)}>
+                <span className="material-symbols-rounded" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div className="location-sheet-body">{body}</div>
+          </div>
+        </>,
+        document.body,
       )}
     </div>
   );

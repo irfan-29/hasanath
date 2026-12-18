@@ -21591,7 +21591,10 @@ html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-direction { flex-direct
 /* ---- Lists on a phone: one panel, thin lines, no separate cards ----
    The surah, juz and page lists, the hadith collections, the settings list. */
 @media (max-width: 768px) {
-  .surah-grid {
+  /* :has() matches the earlier row-list rule's weight, so this gap wins:
+     with any gap the line under a row sat lower than the space above it. */
+  .surah-grid,
+  .surah-grid:has(.surah-card--row) {
     gap: 0;
     overflow: hidden;
     border-radius: 18px;
@@ -21791,3 +21794,27 @@ html[data-glass="on"][data-theme="dark"] :where(.bottom-sheet, .post-more-menu, 
 html[data-glass="on"] :is(.notif-list, .friends-list) { box-shadow: var(--glass-shadow), var(--glass-shine); }
 html[data-glass="on"] :is(.notif-list .notif-item, .friends-list .friend-row) { border-color: transparent; box-shadow: none; }
 html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .friend-row + .friend-row) { border-top-color: var(--color-border-light); }
+
+/* ---- Location as a settings row, and as a phone sheet ---- */
+.settings-location-picker.settings-pick { margin-bottom: 0; }
+.settings-location-picker.settings-pick:not(:has(+ .settings-pick)) { margin-bottom: 0.9rem; }
+
+.settings-pick .location-picker-panel { z-index: 40; }
+
+.location-sheet-body {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The results as the list look: one panel, thin lines. */
+.location-sheet .location-picker-results {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-surface-tint);
+}
+
+.location-sheet .location-picker-results li + li { border-top: 1px solid var(--color-border-light); }
