@@ -42,11 +42,12 @@ const PERIOD_OPTIONS = [
 // The exact verse a reading challenge should reopen at. `lastAyah` is the most
 // recent "surah:ayah" the server counted today; without it the reader's own
 // last-read position is the best guess.
-// Shortcuts under Continue Reading. Ayatul Kursi opens on its own verse.
+// Shortcuts under Continue Reading. Ayatul Kursi opens at its verse, in the
+// reader's own view (one ayah or the list, whichever they used last).
 const QUICK_LINKS = [
   { label: t('Al-Kahf'), to: '/surah/18' },
   { label: t('Al-Mulk'), to: '/surah/67' },
-  { label: t('Ayatul Kursi'), to: '/surah/2?ayah=255&view=single' },
+  { label: t('Ayatul Kursi'), to: '/surah/2?ayah=255' },
   { label: t('Ya-Sin'), to: '/surah/36' },
   { label: t('Ar-Rahman'), to: '/surah/55' },
 ];
@@ -201,7 +202,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       },
       parts: [{ id: 'translation', label: shown.translationLabel || '', chip: t('Translation'), text: shown.translationText || '' }],
       defaults: { arabic: true, parts: ['translation'] },
-      link: `${window.location.origin}/surah/${shown.surahNo}?ayah=${shown.ayahNo}`,
+      link: `${window.location.origin}/surah/${shown.surahNo}/${shown.ayahNo}`,
       linkNote: t('The link to this ayah is always included.'),
       fileName: `hasanath-${shown.surahNo}-${shown.ayahNo}.png`,
       choiceKey: 'hasanath-share-daily',
@@ -244,7 +245,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
               </button>
               <Link
                 className="fav-btn"
-                to={`/surah/${shown.surahNo}?ayah=${shown.ayahNo}&view=single`}
+                to={`/surah/${shown.surahNo}?ayah=${shown.ayahNo}`}
                 title={t('Open in the reader')}
                 aria-label={t('Open {surahName} ayah {ayahNo} in the reader', { surahName: shown.surahName, ayahNo: shown.ayahNo })}
               >
@@ -290,8 +291,9 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
           <div className="scrollable-container">
             {lastReadHistory.map((entry) => {
               const name = surahs[entry.surahNo - 1]?.surahName || t('Surah {surahNo}', { surahNo: entry.surahNo });
+              // At the ayah, in the view the reader last used.
               const to = entry.ayahNo
-                ? `/surah/${entry.surahNo}?ayah=${entry.ayahNo}&view=single`
+                ? `/surah/${entry.surahNo}?ayah=${entry.ayahNo}`
                 : `/surah/${entry.surahNo}`;
               return (
                 <Link

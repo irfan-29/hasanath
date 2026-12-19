@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { usePageMeta } from './hooks/usePageMeta';
 import { AudioProvider } from './components/AudioProvider';
 import Loader from './components/Loader';
@@ -61,6 +61,16 @@ import { t } from './i18n';
 // element for the lifetime of the app, so navigating between pages cannot tear
 // it down. Moving it inside a route would reintroduce the exact bug this
 // rewrite exists to fix.
+// A shared ayah link, /surah/64/18: short to read and type. It opens at that
+// ayah in the reader's own view (one ayah unless they chose the list), the
+// same as every other link to an ayah.
+function AyahLink() {
+  const { surahNo, ayahNo } = useParams();
+  const s = Math.max(1, Number.parseInt(surahNo, 10) || 1);
+  const a = Math.max(1, Number.parseInt(ayahNo, 10) || 1);
+  return <Navigate to={`/surah/${s}?ayah=${a}`} replace />;
+}
+
 export default function App() {
   return (
     <AudioProvider>
@@ -454,6 +464,8 @@ function Shell() {
           <Route path="/hadith" element={<HadithPage />} />
           <Route path="/hadith/:collection" element={<HadithBookPage />} />
           <Route path="/surah/:surahNo" element={<SurahPage />} />
+          {/* The short form shared links use: /surah/64/18 opens that ayah on its own. */}
+          <Route path="/surah/:surahNo/:ayahNo" element={<AyahLink />} />
           <Route path="/quran/page/:pageNo" element={<QuranPageReader />} />
           <Route path="/challenges" element={<ChallengesPage />} />
           <Route path="/charity" element={<CharityPage />} />
