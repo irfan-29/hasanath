@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   challenges as api,
   friendChallenges as sharedApi,
@@ -164,8 +164,14 @@ export default function ChallengesPage() {
   const [sharedError, setSharedError] = useState('');
   // The page is split the same way the profile is: your own streaks, and the
   // ones you share. The active tab also decides what a new challenge becomes.
-  // Opens on the tab last used (mine or with friends).
-  const [tab, setTab] = useRememberedTab('challenges', ['self', 'friends'], 'self');
+  // Opens on the tab last used (mine or with friends), unless the link names
+  // one (?tab=friends from a friend-challenge reminder).
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useRememberedTab('challenges', ['self', 'friends'], 'self', searchParams.get('tab') || '');
+  const linkedTab = searchParams.get('tab');
+  useEffect(() => {
+    if (linkedTab === 'self' || linkedTab === 'friends') setTab(linkedTab);
+  }, [linkedTab, setTab]);
   const [selectedFriends, setSelectedFriends] = useState([]);
   // One-time challenges skip streak math and land under a hidden
   // "Completed" tab once they are done, so a single task can be reused

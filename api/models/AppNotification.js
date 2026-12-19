@@ -26,7 +26,10 @@ const appNotificationSchema = new mongoose.Schema({
             "admin_reply",
             // The evening reminder of challenges not yet checked in today
             // (services/challengeReminder.js).
-            "challenge_reminder"
+            "challenge_reminder",
+            // The same evening, about one friend challenge: who has checked
+            // in, or be the first and top the leaderboard.
+            "challenge_friend_reminder"
         ]
     },
     // Who caused it. Copied rather than referenced so the row still reads

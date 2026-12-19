@@ -61,7 +61,7 @@ export default function ChallengeReminderPanel({ toast }) {
       <div className="tg-row tg-row-head">
         <div>
           <div className="tg-title">{t('Remind me to check in')}</div>
-          <div className="tg-sub">{t('If a challenge is not checked in by this time, you get one notification listing what is left for today. Nothing is sent when all are done.')}</div>
+          <div className="tg-sub">{t('If a challenge is not checked in by this time, you get a reminder: one listing your own, and one for each friend challenge saying how your friends are doing. Nothing is sent when all are done.')}</div>
         </div>
       </div>
 

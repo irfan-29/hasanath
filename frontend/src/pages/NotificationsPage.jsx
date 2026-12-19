@@ -25,6 +25,7 @@ const ICONS = {
   admin_announcement: 'campaign',
   admin_reply: 'reply',
   challenge_reminder: 'emoji_events',
+  challenge_friend_reminder: 'groups',
 };
 
 function timeAgo(value) {
