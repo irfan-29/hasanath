@@ -21980,3 +21980,43 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
 :where(.container1, .card, .settings-panel) :is(.notif-list, .friends-list) { background: var(--color-surface); }
 .notif-list .notif-item:not(.is-unread),
 .friends-list .friend-row { background: transparent; }
+
+/* ---- Footer: every active module wears the centre's look ----
+   The filled gradient pill, white icon, was only for the middle slot; now
+   whichever module is open has it, wherever it sits in the footer. */
+.tabbar-item.is-active .tabbar-icon {
+  background: linear-gradient(135deg, var(--accent-fill-2), var(--accent-tab-mid) 55%, #fbbf24 130%);
+  color: #fff;
+}
+
+/* ---- One navigator look everywhere ----
+   The Qur'an list's Surah / Page / Juz bar (.browse-tabs) is the model: a
+   white track with a thin border and the chosen tab tinted. The Qur'an,
+   Hadith and Dhikr tabs, Challenges, the profile and the admin portal use
+   the same. */
+.quran-tabs,
+.challenge-tabs,
+.profile-tabs,
+.admin-tabs {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-theme="dark"] .quran-tabs,
+[data-theme="dark"] .challenge-tabs,
+[data-theme="dark"] .profile-tabs,
+[data-theme="dark"] .admin-tabs { background: var(--color-surface); }
+
+.admin-tabs { border-radius: 999px; }
+
+.admin-tab { border-radius: 999px; }
+
+.admin-tab.is-active {
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .admin-tab.is-active { color: var(--color-primary-light); }
