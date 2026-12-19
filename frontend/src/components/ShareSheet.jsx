@@ -257,7 +257,8 @@ export function ayahShareProps(data, ayahNo, { kicker } = {}) {
     },
     parts: (data.translations || []).map((e) => ({ id: e.id, label: e.label, text: (e.texts || [])[index] || '' })),
     defaults: { arabic: true, parts: primary ? [primary.id] : [] },
-    link: `${window.location.origin}/surah/${data.surahNo}?ayah=${ayahNo}&view=single`,
+    // No &view=: the ayah opens in the recipient's own view, at that ayah.
+    link: `${window.location.origin}/surah/${data.surahNo}?ayah=${ayahNo}`,
     linkNote: t('The link to this ayah is always included.'),
     fileName: `hasanath-${data.surahNo}-${ayahNo}.png`,
     choiceKey: 'hasanath-share-ayah',

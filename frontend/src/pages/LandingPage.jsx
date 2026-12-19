@@ -23,15 +23,12 @@ const FALLBACK_AYAH = {
   translationLabel: 'English - Abdullah Yusuf Ali',
 };
 
-// The signed APK ships in public/android/ and the file name carries its
-// version, so this has to move with every release. docs/android-releases.md
-// has the checklist. From 1.1 the app has no updater of its own: updates
-// come through Google Play (version.json is only read by 1.0 phones).
-const ANDROID_APP = {
-  version: '1.2.2',
-  size: '690 KB',
-  href: '/android/Hasanath-1.2.2.apk',
-};
+// The Android app is on its way to Google Play, so the page no longer offers
+// the APK: the button and the section say it is coming soon. Once the app is
+// public, set PLAY_STORE_URL and the same places become a Google Play link.
+// (The signed APK still ships in public/android/ for phones on 1.0, whose
+// updater reads version.json.)
+const PLAY_STORE_URL = '';
 
 // The studio behind Hasanath. That site lives in its own repository and is
 // deployed separately; set VITE_UMI_APPS_URL at build time if the domain moves.
@@ -1073,20 +1070,23 @@ export default function LandingPage() {
                   Explore without an account
                   <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
                 </Link>
-                {/* The Android download is the third button in this row, in the
+                {/* The Android app is the third button in this row, in the
                     same shape and size as the two before it, tinted with the
                     accent so it reads as part of the set rather than a badge
-                    dropped beside it. */}
-                <a
-                  className="btn btn-outline landing-android-btn"
-                  href={ANDROID_APP.href}
-                  download
-                  aria-label={`Download Hasanath for Android, version ${ANDROID_APP.version}, ${ANDROID_APP.size}`}
-                >
-                  <span className="material-symbols-rounded" aria-hidden="true">android</span>
-                  Download for Android
-                  <span className="landing-android-btn-meta" aria-hidden="true">{ANDROID_APP.size}</span>
-                </a>
+                    dropped beside it. Until it is on Google Play it is a
+                    label, not a link. */}
+                {PLAY_STORE_URL ? (
+                  <a className="btn btn-outline landing-android-btn" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+                    <span className="material-symbols-rounded" aria-hidden="true">android</span>
+                    Get it on Google Play
+                  </a>
+                ) : (
+                  <span className="btn btn-outline landing-android-btn is-soon" aria-disabled="true">
+                    <span className="material-symbols-rounded" aria-hidden="true">android</span>
+                    Android app
+                    <span className="landing-android-btn-meta">Coming soon on Google Play</span>
+                  </span>
+                )}
               </div>
               <div className="landing-trust">
                 <span className="landing-trust-item">
@@ -1635,24 +1635,31 @@ export default function LandingPage() {
               </span>
               <div className="landing-android-copy">
                 <p className="landing-kicker">Also on Android</p>
-                <h2 id="android-title">Keep it on your phone.</h2>
+                <h2 id="android-title">{PLAY_STORE_URL ? 'Keep it on your phone.' : 'Coming soon on Google Play.'}</h2>
                 <p>
-                  Prefer an app icon? Install Hasanath straight from the file — no
-                  store account, the same tracker, and the next version is offered
-                  from inside the app.
-                </p>
-                <p className="landing-android-meta">
-                  Version {ANDROID_APP.version} · {ANDROID_APP.size}
+                  The Hasanath Android app brings an app icon, prayer reminders and
+                  the Ayah of the Day as notifications, with the same tracker and
+                  your account.
+                  {!PLAY_STORE_URL && ' Until it is live, everything works right here in your browser.'}
                 </p>
               </div>
               <div className="landing-android-actions">
-                <a className="btn btn-primary" href={ANDROID_APP.href} download>
-                  <span className="material-symbols-rounded" aria-hidden="true">download</span>
-                  Download APK
-                </a>
-                <span className="landing-android-hint">
-                  Android asks once whether to allow installs from your browser.
-                </span>
+                {PLAY_STORE_URL ? (
+                  <a className="btn btn-primary" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+                    <span className="material-symbols-rounded" aria-hidden="true">android</span>
+                    Get it on Google Play
+                  </a>
+                ) : (
+                  <>
+                    <Link to={appHref} className="btn btn-primary">
+                      <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                      Open Hasanath
+                    </Link>
+                    <span className="landing-android-hint">
+                      Launching soon on Google Play.
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -1791,9 +1798,11 @@ export default function LandingPage() {
             <Link to="/posts">Community</Link>
             <Link to="/charity">Charity</Link>
             <Link to="/stats">Stats</Link>
-            <a href={ANDROID_APP.href} download>
-              Android app (APK)
-            </a>
+            {PLAY_STORE_URL ? (
+              <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">Android app</a>
+            ) : (
+              <span className="landing-footer-soon">Android app · coming soon</span>
+            )}
           </div>
 
           <div className="landing-footer-col">

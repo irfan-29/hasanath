@@ -201,7 +201,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
       },
       parts: [{ id: 'translation', label: shown.translationLabel || '', chip: t('Translation'), text: shown.translationText || '' }],
       defaults: { arabic: true, parts: ['translation'] },
-      link: `${window.location.origin}/surah/${shown.surahNo}?ayah=${shown.ayahNo}&view=single`,
+      link: `${window.location.origin}/surah/${shown.surahNo}?ayah=${shown.ayahNo}`,
       linkNote: t('The link to this ayah is always included.'),
       fileName: `hasanath-${shown.surahNo}-${shown.ayahNo}.png`,
       choiceKey: 'hasanath-share-daily',

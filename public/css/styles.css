@@ -22020,3 +22020,15 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
 }
 
 [data-theme="dark"] .admin-tab.is-active { color: var(--color-primary-light); }
+
+/* ---- Landing: the Android app before it is on Google Play ---- */
+.landing-android-btn.is-soon {
+  cursor: default;
+  pointer-events: none;
+}
+
+.landing-footer-soon {
+  color: var(--landing-body);
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
