@@ -22161,3 +22161,19 @@ html[dir="rtl"] .page-settings-all .material-symbols-rounded { transform: scaleX
   justify-content: space-between;
   gap: 0.75rem;
 }
+
+/* Phones: half the space between the top bar and the page. The title is
+   hidden there (the top bar names the app), so the empty heading adds no
+   gap of its own either. */
+@media (max-width: 768px) {
+  .main-content { padding-top: calc(var(--header-height) + 0.75rem); }
+  body:has(.sticky-banner-top) .main-content {
+    padding-top: calc(var(--header-height) + 0.75rem + var(--sticky-banner-height));
+  }
+  .page-header:not(.reader-header):not(:has(> :not(h1):not(p))):not(:has(> div > :not(h1):not(p))) { margin-bottom: 0; }
+  /* A heading with buttons (Challenges, Charity, Notifications): the block
+     that held the hidden title goes too, so the buttons start the page. */
+  .page-header:not(.reader-header) > div:not(:has(> :not(h1):not(p))) { display: none; }
+  /* The surah reader: its back line sits closer to the surah's name. */
+  .reader-top { margin-bottom: 0.5rem; }
+}
