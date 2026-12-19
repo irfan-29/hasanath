@@ -22058,11 +22058,10 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
 
 /* In a page's first line (the day, the month, the place): at its end, on
    the page's edge, as on the Quran reader. --ps-top centres it on that line. */
-:where(.salah-overview-day, .timings-context, .calendar-header, .masjid-location):has(> .page-settings-btn.is-inline) { position: relative; }
+:where(.salah-overview-day, .timings-context, .calendar-header):has(> .page-settings-btn.is-inline) { position: relative; }
 /* Salah: the day's line is under its "Selected day" label. */
 .salah-overview-day > .page-settings-btn.is-inline { --ps-top: 1.375rem; }
-/* Masjids: the "Location" label is a small line. */
-.masjid-location > .page-settings-btn.is-inline,
+/* Timings before a place is chosen: the "Location" label is a small line. */
 .timings-context:not(:has(.prayer-meta)) > .page-settings-btn.is-inline { --ps-top: -0.55rem; }
 .page-settings-btn.is-inline {
   position: absolute;
@@ -22148,3 +22147,13 @@ html[dir="rtl"] .page-settings-all .material-symbols-rounded { transform: scaleX
   white-space: nowrap;
 }
 
+
+/* Masjids: the distance on the first line with the preferences at its end,
+   the place on its own full line below. */
+.masjid-toolbar-top {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
