@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 
-// Turning by swiping, in the Qur'an's own direction: the reader moves on by
-// swiping to the right (the next page lies to the left, as in a printed
-// mushaf) and back by swiping to the left. Same in every app language.
+// Turning by swiping. direction 'mushaf' (the page view): the reader moves
+// on by swiping to the right (the next page lies to the left, as in a printed
+// mushaf), the same in every app language. direction 'app' (the one-ayah
+// view, which may show only a translation): the app's own way, swiping left
+// for the next, or right in a right-to-left language such as Urdu.
 //
 // Only a clear, quick, mostly sideways stroke counts, so scrolling down the
 // page never turns it. Strokes that start on something that moves sideways
@@ -13,7 +15,7 @@ const MIN_DISTANCE = 60;
 const MAX_TIME = 700;
 const IGNORE = 'input, textarea, select, [contenteditable="true"], .scrollable-container, .browse-tabs, .otb-media-strip, .bottom-sheet, .app-select-menu, [data-no-swipe]';
 
-export function useSwipe(ref, { onNext, onPrevious, enabled = true }) {
+export function useSwipe(ref, { onNext, onPrevious, enabled = true, direction = 'mushaf' }) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return undefined;
@@ -36,7 +38,9 @@ export function useSwipe(ref, { onNext, onPrevious, enabled = true }) {
       // A text selection being made is not a swipe.
       const selection = window.getSelection && window.getSelection();
       if (selection && String(selection).length > 0) return;
-      if (dx > 0) { if (onNext) onNext(); } else if (onPrevious) onPrevious();
+      const rtlApp = document.documentElement.dir === 'rtl';
+      const forward = direction === 'mushaf' || rtlApp ? dx > 0 : dx < 0;
+      if (forward) { if (onNext) onNext(); } else if (onPrevious) onPrevious();
     };
     const cancel = () => { start = null; };
 
@@ -48,5 +52,5 @@ export function useSwipe(ref, { onNext, onPrevious, enabled = true }) {
       el.removeEventListener('touchend', up);
       el.removeEventListener('touchcancel', cancel);
     };
-  }, [ref, onNext, onPrevious, enabled]);
+  }, [ref, onNext, onPrevious, enabled, direction]);
 }

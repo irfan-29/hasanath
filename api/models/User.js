@@ -147,6 +147,9 @@ const settingsSchema = new mongoose.Schema({
     // IANA zone of the chosen place; keeps "today" correct for readers far from
     // the server's clock.
     locationTimezone: String,
+    // The phone footer's order: module ids, the first four in the footer and
+    // the rest under More. Empty means the app's own order.
+    footerOrder: [String],
     // Aladhan calculation method id (see api/services/prayerTimes.js) and Asr
     // shadow school: 0 standard, 1 Hanafi.
     calculationMethod: { type: Number, default: 3 },
@@ -298,6 +301,15 @@ const userSchema = new mongoose.Schema({
     // everyone (the default), only its friends, or nobody
     // (services/postNotifications.js).
     postNotifications: { type: String, enum: ["everyone", "friends", "off"], default: "everyone" },
+    // The evening reminder to check in today's challenges
+    // (services/challengeReminder.js): the time ("20:00", "21:00", "22:00")
+    // or "off", the timezone the browser gave when it was chosen, and the
+    // day it was last sent, so it goes out at most once a day.
+    challengeReminder: {
+        time: { type: String, enum: ["20:00", "21:00", "22:00", "off"], default: "21:00" },
+        timezone: { type: String, default: "" },
+        lastSent: { type: String, default: "" }
+    },
     // Set by an admin (Admin > Users). A suspended account cannot sign in, is
     // signed out everywhere, and its posts are hidden until it is restored.
     // Nothing is deleted, so a suspension can be undone.

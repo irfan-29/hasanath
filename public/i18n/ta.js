@@ -1570,6 +1570,21 @@ window.HASANATH_I18N = {
     "The link to this hadith is always included.": "இந்த ஹதீஸின் இணைப்பு எப்போதும் சேர்க்கப்படும்.",
 
     // Choosing from a list
-    "Nothing matches “{q}”.": "“{q}” உடன் எதுவும் பொருந்தவில்லை."
+    "Nothing matches “{q}”.": "“{q}” உடன் எதுவும் பொருந்தவில்லை.",
+
+    // Challenge reminder and footer order
+    "8:00 PM": "இரவு 8:00",
+    "9:00 PM": "இரவு 9:00",
+    "10:00 PM": "இரவு 10:00",
+    "Challenge Reminder": "சவால் நினைவூட்டல்",
+    "Remind me to check in": "பதிவு செய்ய நினைவூட்டு",
+    "If a challenge is not checked in by this time, you get one notification listing what is left for today. Nothing is sent when all are done.": "இந்த நேரத்திற்குள் ஒரு சவால் பதிவு செய்யப்படாவிட்டால், இன்று மீதமுள்ளவற்றைப் பட்டியலிடும் ஒரு அறிவிப்பு வரும். அனைத்தும் முடிந்திருந்தால் எதுவும் அனுப்பப்படாது.",
+    "Move {module} up": "{module} ஐ மேலே நகர்த்து",
+    "Move {module} down": "{module} ஐ கீழே நகர்த்து",
+    "Footer": "அடிப்பட்டி",
+    "Put the modules in the order you like. The first four sit in the footer, the third in the middle; the rest open from More.": "பகுதிகளை நீங்கள் விரும்பும் வரிசையில் அமைக்கவும். முதல் நான்கு அடிப்பட்டியில் இருக்கும், மூன்றாவது நடுவில்; மற்றவை \"மேலும்\" இல் திறக்கும்.",
+    "In the footer": "அடிப்பட்டியில்",
+    "Under More": "\"மேலும்\" இல்",
+    "Back to the usual order": "வழக்கமான வரிசைக்குத் திரும்பு"
   }
 };

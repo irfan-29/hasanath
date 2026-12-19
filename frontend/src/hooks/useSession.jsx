@@ -38,6 +38,8 @@ const FALLBACK = {
   setTheme: () => {},
   setAccent: () => {},
   setGlass: () => {},
+  footerOrder: [],
+  setFooterOrder: () => {},
   dismissOtb: () => Promise.resolve(),
   refresh: () => Promise.resolve(null),
 };

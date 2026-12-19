@@ -44,6 +44,7 @@ const prayerTimes = require("./services/prayerTimes.js");
 const challengeDays = require("./utils/challengeDays.js");
 const appNotifications = require("./services/appNotifications.js");
 const postNotifications = require("./services/postNotifications.js");
+const challengeReminder = require("./services/challengeReminder.js");
 const bannersService = require("./services/banners.js");
 const broadcastsService = require("./services/broadcasts.js");
 const adminStatsService = require("./services/adminStats.js");
@@ -1515,6 +1516,8 @@ app.get("/api/app/meta", async function(req, res){
         glass: settings.glass === true,
         defaultHome,
         homePath: HOME_PATHS[defaultHome] || "/quran",
+        // The phone footer's order; empty means the app's own.
+        footerOrder: Array.isArray(settings.footerOrder) ? settings.footerOrder.map(String) : [],
         // Interface typography, mirrored into localStorage by the shell so the
         // next first paint replays it before the bundles arrive (same trick as
         // the theme above).
@@ -2960,6 +2963,8 @@ app.get("/api/notifications", requireLogin, async function(req, res){
         } catch (err) {
             console.error("api/notifications dead rows:", err.message);
         }
+        // The evening check-in reminder, if its time has come today.
+        await challengeReminder.safeRunFor(req.user);
         const [items, unread] = await Promise.all([
             appNotifications.listFor(req.user._id),
             appNotifications.unreadCount(req.user._id)
@@ -2974,16 +2979,46 @@ app.get("/api/notifications", requireLogin, async function(req, res){
 // Whose posts this account is told about: "everyone" (the default),
 // "friends" or "off". Kept on the account, not on the device, because the
 // server decides who gets a notification when a post is published.
+// Also the evening challenge reminder: "20:00", "21:00", "22:00" or "off".
+function preferencesOf(user) {
+    return {
+        posts: postNotifications.choiceOf(user),
+        choices: postNotifications.CHOICES,
+        challengeReminder: challengeReminder.choiceOf(user),
+        challengeReminderChoices: challengeReminder.CHOICES,
+    };
+}
+
 app.get("/api/notifications/preferences", requireLogin, function(req, res){
-    res.json({ posts: postNotifications.choiceOf(req.user), choices: postNotifications.CHOICES });
+    res.json(preferencesOf(req.user));
 });
 
 app.post("/api/notifications/preferences", requireLogin, async function(req, res){
-    const posts = String((req.body && req.body.posts) || "");
-    if (!postNotifications.CHOICES.includes(posts)) return res.status(400).json({ error: "invalid-choice" });
+    const body = req.body || {};
+    const set = {};
+    if (body.posts !== undefined) {
+        const posts = String(body.posts || "");
+        if (!postNotifications.CHOICES.includes(posts)) return res.status(400).json({ error: "invalid-choice" });
+        set.postNotifications = posts;
+    }
+    if (body.challengeReminder !== undefined) {
+        const time = String(body.challengeReminder || "");
+        if (!challengeReminder.CHOICES.includes(time)) return res.status(400).json({ error: "invalid-choice" });
+        set["challengeReminder.time"] = time;
+        // The browser's own timezone, so 9 PM is the person's 9 PM.
+        const tz = String(body.timezone || "").slice(0, 64);
+        if (tz) {
+            try {
+                new Intl.DateTimeFormat("en-GB", { timeZone: tz });
+                set["challengeReminder.timezone"] = tz;
+            } catch (err) { /* ignored: not a timezone */ }
+        }
+    }
+    if (!Object.keys(set).length) return res.status(400).json({ error: "invalid-choice" });
     try {
-        await User.updateOne({ _id: req.user._id }, { $set: { postNotifications: posts } });
-        res.json({ posts, choices: postNotifications.CHOICES });
+        await User.updateOne({ _id: req.user._id }, { $set: set });
+        const fresh = await User.findById(req.user._id).lean();
+        res.json(preferencesOf(fresh || req.user));
     } catch (err) {
         console.error("api/notifications/preferences:", err.message);
         res.status(500).json({ error: "failed" });
@@ -2992,6 +3027,7 @@ app.post("/api/notifications/preferences", requireLogin, async function(req, res
 
 app.get("/api/notifications/count", requireLogin, async function(req, res){
     try {
+        await challengeReminder.safeRunFor(req.user);
         res.json({ unread: await appNotifications.unreadCount(req.user._id) });
     } catch (err) {
         console.error("api/notifications/count:", err.message);
@@ -3579,6 +3615,8 @@ app.post("/api/settings", async function(req, res){
     // names, so a setting that is not listed here is silently never saved.
     if (body.glass !== undefined) patch.glass = body.glass === true || body.glass === "true" || body.glass === "on";
     if (body.defaultHome !== undefined) patch.defaultHome = String(body.defaultHome);
+    // The phone footer's order; userData keeps only known module ids.
+    if (body.footerOrder !== undefined) patch.footerOrder = Array.isArray(body.footerOrder) ? body.footerOrder : [];
     if (body.font !== undefined) patch.favoriteFont = String(body.font);
     if (body.location !== undefined) patch.location = String(body.location);
     // The place is saved as a whole: label, coordinates and IANA zone. A

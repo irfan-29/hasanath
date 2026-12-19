@@ -1568,6 +1568,21 @@ window.HASANATH_I18N = {
     "The link to this hadith is always included.": "اس حدیث کا لنک ہمیشہ شامل ہوتا ہے۔",
 
     // Choosing from a list
-    "Nothing matches “{q}”.": "“{q}” سے کچھ نہیں ملا۔"
+    "Nothing matches “{q}”.": "“{q}” سے کچھ نہیں ملا۔",
+
+    // Challenge reminder and footer order
+    "8:00 PM": "رات 8:00",
+    "9:00 PM": "رات 9:00",
+    "10:00 PM": "رات 10:00",
+    "Challenge Reminder": "چیلنج کی یاد دہانی",
+    "Remind me to check in": "چیک اِن کی یاد دلائیں",
+    "If a challenge is not checked in by this time, you get one notification listing what is left for today. Nothing is sent when all are done.": "اگر اس وقت تک کوئی چیلنج چیک اِن نہ ہو تو آج کے باقی چیلنجوں کی فہرست کے ساتھ ایک اطلاع آئے گی۔ سب مکمل ہوں تو کچھ نہیں بھیجا جاتا۔",
+    "Move {module} up": "{module} کو اوپر کریں",
+    "Move {module} down": "{module} کو نیچے کریں",
+    "Footer": "نچلی پٹی",
+    "Put the modules in the order you like. The first four sit in the footer, the third in the middle; the rest open from More.": "حصوں کو اپنی پسند کی ترتیب میں رکھیں۔ پہلے چار نچلی پٹی میں ہوں گے، تیسرا درمیان میں؛ باقی \"مزید\" میں کھلیں گے۔",
+    "In the footer": "نچلی پٹی میں",
+    "Under More": "\"مزید\" میں",
+    "Back to the usual order": "معمول کی ترتیب پر واپس"
   }
 };

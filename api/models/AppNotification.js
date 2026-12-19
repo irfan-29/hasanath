@@ -23,7 +23,10 @@ const appNotificationSchema = new mongoose.Schema({
             // A message from the admin portal, fanned out to every account.
             "admin_announcement",
             // An admin reply to a contact-admin message.
-            "admin_reply"
+            "admin_reply",
+            // The evening reminder of challenges not yet checked in today
+            // (services/challengeReminder.js).
+            "challenge_reminder"
         ]
     },
     // Who caused it. Copied rather than referenced so the row still reads

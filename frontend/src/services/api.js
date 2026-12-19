@@ -676,11 +676,16 @@ export const friends = {
 export const notifications = {
   list: () => api.get('/notifications'),
   count: () => api.get('/notifications/count'),
-  // Whose new posts this account is told about: { posts: 'everyone' | 'friends' | 'off' }.
+  // Whose new posts this account is told about: { posts: 'everyone' | 'friends' | 'off' },
+  // and when to be reminded of unchecked challenges: { challengeReminder: '21:00' | ... | 'off' }.
   preferences: () => api.get('/notifications/preferences'),
   savePreferences: (change) => api.post('/notifications/preferences', change).then((result) => {
     // The copy this device keeps for offline shows the new choice at once.
-    answers.patch('/notifications/preferences', (kept) => ({ ...(kept || {}), posts: result.posts }));
+    answers.patch('/notifications/preferences', (kept) => ({
+      ...(kept || {}),
+      posts: result.posts,
+      challengeReminder: result.challengeReminder,
+    }));
     return result;
   }),
   read: (id) => api.post(`/notifications/${id}/read`, {}),

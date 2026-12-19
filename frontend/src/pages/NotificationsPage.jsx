@@ -24,6 +24,7 @@ const ICONS = {
   new_post: 'edit_note',
   admin_announcement: 'campaign',
   admin_reply: 'reply',
+  challenge_reminder: 'emoji_events',
 };
 
 function timeAgo(value) {

@@ -317,6 +317,12 @@ function Shell() {
     return next;
   }, []);
 
+  // The phone footer's order, changed from Settings: the footer follows at
+  // once, before the save comes back.
+  const setFooterOrder = useCallback((order) => {
+    setMeta((current) => (current ? { ...current, footerOrder: Array.isArray(order) ? order : [] } : current));
+  }, []);
+
   const metaGlass = meta ? meta.glass === true : null;
   useEffect(() => {
     if (metaGlass !== null) applyGlass(metaGlass);
@@ -383,12 +389,14 @@ function Shell() {
     accent: meta ? meta.accent : null,
     setAccent,
     setGlass,
+    footerOrder: meta && Array.isArray(meta.footerOrder) ? meta.footerOrder : [],
+    setFooterOrder,
     // Sticky bars and the next unacknowledged one-time popup, delivered with
     // the boot payload. The banner component owns their presentation.
     banners: meta && meta.banners ? meta.banners : { sticky: [], otb: null },
     dismissOtb,
     refresh,
-  }), [meta, setTheme, setAccent, setGlass, dismissOtb, refresh]);
+  }), [meta, setTheme, setAccent, setGlass, setFooterOrder, dismissOtb, refresh]);
 
   // Auth routes render their own standalone cards and do not need the shell's
   // metadata (or its navbar). They do still get the theme, because setTheme

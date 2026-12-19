@@ -2032,6 +2032,10 @@ body:has(.global-audio-bar) .main-content {
   margin-top: 0.25rem;
 }
 
+/* The lines of a card are <p>s (the hadith collections); the page-wide
+   paragraph margin under each made those rows look padded at the bottom. */
+.surah-card-content p { margin-bottom: 0; }
+
 .surah-card-arrow {
   flex-shrink: 0;
   color: var(--color-text-muted);
@@ -21273,12 +21277,13 @@ html[dir="rtl"] .custom-selector > span:first-child {
 
 
 /* ---- Reading in the Qur'an's own direction ----
-   Whatever the app's language, the earlier ayah, page or surah sits on the
-   right and the next one on the left, as in a printed mushaf. (An Urdu page is already laid out this way.) */
-html:not([dir="rtl"]) .ayah-nav,
+   In the page view (QuranPageReader), whatever the app's language, the
+   earlier page sits on the right and the next one on the left, as in a
+   printed mushaf. (An Urdu page is already laid out this way.) The one-ayah
+   view and the surah pager keep the app's own direction: they may show only
+   a translation. */
 html:not([dir="rtl"]) .surah-pager.is-quran { direction: rtl; }
 
-html:not([dir="rtl"]) .ayah-nav > *,
 html:not([dir="rtl"]) .surah-pager.is-quran > * { direction: ltr; }
 
 /* The earlier one sits on the right and the next on the left, each with its
@@ -21307,11 +21312,17 @@ html:not([dir="rtl"]) .surah-pager.is-quran .surah-pager-direction { flex-direct
 
 /* A turn slides the new ayah or page in from the side it comes from: the
    next from the left, the earlier from the right. */
-.ayah-turn.is-next,
 .mushaf-page.is-next { animation: turn-from-left 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-.ayah-turn.is-previous,
 .mushaf-page.is-previous { animation: turn-from-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* One ayah at a time follows the app's direction: the next comes in from
+   the right (from the left in Urdu). */
+.ayah-turn.is-next,
+html[dir="rtl"] .ayah-turn.is-previous { animation: turn-from-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.ayah-turn.is-previous,
+html[dir="rtl"] .ayah-turn.is-next { animation: turn-from-left 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @keyframes turn-from-left {
   from { opacity: 0; transform: translateX(-28px); }
@@ -21649,41 +21660,6 @@ html[data-glass="on"] .settings-nav {
   box-shadow: var(--glass-shadow), var(--glass-shine);
 }
 
-/* ---- Menus: roomier rows with thin lines between them ----
-   The post, charity and salah menus and the stats filter. (The account
-   menu keeps its own compact look.) */
-.post-more-menu,
-.charity-more-menu,
-.salah-settings-more-menu,
-.stats-module-filter-menu {
-  min-width: 210px;
-  padding: 0;
-  overflow-x: hidden;
-  border-radius: 16px;
-  box-shadow: 0 22px 48px -24px rgba(16, 42, 40, 0.5);
-}
-
-.post-more-menu button,
-.charity-more-menu button,
-.salah-settings-more-menu button,
-.stats-module-filter-menu button {
-  gap: 0.7rem;
-  min-height: 48px;
-  padding: 0.75rem 0.95rem;
-  border-radius: 0;
-  font-size: 0.9rem;
-}
-
-.post-more-menu button + button,
-.charity-more-menu button + button,
-.salah-settings-more-menu button + button,
-.stats-module-filter-menu button + button { border-top: 1px solid var(--color-border-light); }
-
-.post-more-menu button .material-symbols-rounded,
-.charity-more-menu button .material-symbols-rounded,
-.salah-settings-more-menu button .material-symbols-rounded,
-.stats-module-filter-menu button .material-symbols-rounded { font-size: 1.2rem; }
-
 /* ---- Inside a floating sheet or menu with the glass look on ----
    The glass surface colours are see-through whites, made to lie on the
    coloured page. Inside a sheet, which is already all but solid white, they
@@ -21822,3 +21798,115 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
 }
 
 .location-sheet .location-picker-results li + li { border-top: 1px solid var(--color-border-light); }
+
+/* ---- Settings > Preferences > Footer (FooterOrderPanel) ---- */
+/* The live preview: the phone footer itself, drawn in place. */
+.footer-preview {
+  margin: 0.5rem 0 0.9rem;
+  overflow: hidden;
+  border-radius: 18px;
+  background: transparent;
+}
+
+.tabbar.is-preview {
+  position: relative;
+  z-index: auto;
+  display: grid;
+  height: 4.2rem;
+  padding: 0.3rem 0.5rem;
+  border-top: 0;
+  pointer-events: none;
+}
+
+.footer-order {
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: 18px;
+  background: var(--color-surface);
+  touch-action: pan-y;
+}
+
+.footer-order-heading {
+  margin: 0;
+  padding: 0.7rem 0.95rem 0.35rem;
+  background: var(--color-surface-tint);
+  color: var(--color-primary-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-theme="dark"] .footer-order-heading { color: var(--color-primary-light); }
+
+.footer-order-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.35rem 0.5rem 0.35rem 0.4rem;
+  border-top: 1px solid var(--color-border-light);
+  background: var(--color-surface);
+}
+
+.footer-order-heading + .footer-order-row { border-top: 0; }
+
+.footer-order-row.is-dragging {
+  position: relative;
+  z-index: 1;
+  background: var(--color-primary-glow);
+  box-shadow: 0 10px 24px -14px rgba(16, 42, 40, 0.5);
+}
+
+.footer-order-handle {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.2rem;
+  color: var(--color-text-muted);
+  font-size: 1.3rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.footer-order-row.is-dragging .footer-order-handle { cursor: grabbing; }
+
+.footer-order-icon {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+  font-size: 1.3rem;
+}
+
+.footer-order-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.footer-order-moves {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 0.2rem;
+}
+
+.footer-order-move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-surface-tint);
+  color: var(--color-text);
+}
+
+.footer-order-move:disabled { opacity: 0.35; }
+
+.footer-order-move .material-symbols-rounded { font-size: 1.25rem; }
+
+.footer-order-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}

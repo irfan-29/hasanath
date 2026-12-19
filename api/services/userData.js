@@ -67,8 +67,13 @@ const SETTINGS_FIELDS = [
   "appFont",
   "appFontSize",
   "quranFontSize",
-  "translationFontSize"
+  "translationFontSize",
+  // The phone footer's order (module ids); the first four are in the footer.
+  "footerOrder"
 ];
+
+// The modules the phone footer can hold, in the app's own order.
+const FOOTER_IDS = ["challenges", "salah", "quran", "posts", "hadith", "dhikr", "masjids", "calendar", "charity", "stats"];
 
 // Kept in sync with DEFAULT_TRANSLATION in api/app.js: a guest (or a brand-new
 // account) still gets a readable translation instead of a blank page.
@@ -141,6 +146,12 @@ async function updateSettings(req, patch) {
   // account pointing at a palette that does not exist.
   if (clean.accent !== undefined && !ACCENT_IDS.includes(String(clean.accent))) {
     delete clean.accent;
+  }
+  // The footer order: known module ids only, each once. Anything else is
+  // dropped, so a hand-built request cannot hide a module or add one.
+  if (clean.footerOrder !== undefined) {
+    const list = Array.isArray(clean.footerOrder) ? clean.footerOrder : [];
+    clean.footerOrder = [...new Set(list.map(String).filter((id) => FOOTER_IDS.includes(id)))];
   }
   // The glass look is a plain on/off. Anything that is not clearly "on" is off.
   if (clean.glass !== undefined) {

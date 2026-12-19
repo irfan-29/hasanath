@@ -8,6 +8,8 @@ import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
 import PostNotificationsPanel from '../components/settings/PostNotificationsPanel';
+import ChallengeReminderPanel from '../components/settings/ChallengeReminderPanel';
+import FooterOrderPanel from '../components/settings/FooterOrderPanel';
 import DownloadsPanel from '../components/settings/DownloadsPanel';
 import { editions as tafsirEditions, chosenTafsir, chooseTafsir, sortEditions, labelOf, knownEdition } from '../services/tafsir';
 import { afterAyah, setAfterAyah } from '../services/ayahAudio';
@@ -454,7 +456,7 @@ export default function SettingsPage() {
   // setTheme keeps the shell's boot metadata in step with the choice, and writes
   // the value the pre-paint script reads; refresh re-reads the rest of the meta
   // (default home) so a save does not need a page reload.
-  const { isLoggedIn, setTheme, setAccent, setGlass, refresh } = useSession();
+  const { isLoggedIn, setTheme, setAccent, setGlass, refresh, footerOrder, setFooterOrder } = useSession();
   const toast = useToast();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -1095,6 +1097,16 @@ export default function SettingsPage() {
             setData({ ...data, settings: { ...s, hijriAdjustment: Number(value) } });
           }
         }} />
+
+      {/* The phone footer: which four modules, in what order. */}
+      <FooterOrderPanel
+        order={footerOrder}
+        onChange={setFooterOrder}
+        // Saved quietly: the footer changing in front of the reader is the
+        // confirmation, and a toast for every move would pile up.
+        onSave={(order) => api.post('/settings', { footerOrder: order }).catch(() => {
+          toast(t('Could not save that change.'), { kind: 'delete' });
+        })} />
       </div>
       )}
 
@@ -1248,6 +1260,7 @@ export default function SettingsPage() {
 
       {/* ---- New posts: whose are announced (an account choice, any device) ---- */}
       {isLoggedIn && <PostNotificationsPanel toast={toast} />}
+      {isLoggedIn && <ChallengeReminderPanel toast={toast} />}
 
       {/* ---- Telegram ---- */}
       <div className="form-section-title">{t('Telegram Notifications')}</div>
