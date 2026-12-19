@@ -65,7 +65,9 @@ export default function ShareSheet({
   const text = [
     title,
     useArabic ? arabic.text : '',
-    ...chosen.map((part) => (part.label ? `${part.label}\n${part.text}` : part.text)),
+    // A blank line between a translation's name and its text, so a long
+    // message reads in clear blocks (WhatsApp shows it as sent).
+    ...chosen.map((part) => (part.label ? `${part.label}\n\n${part.text}` : part.text)),
     link,
   ].filter(Boolean).join('\n\n');
 
