@@ -9,7 +9,8 @@ import { t } from '../../i18n';
 // modules in their order, the first four marked as the footer and the rest as
 // More. Reorder, in the corner, opens a mode where each row has a handle to
 // drag (or to move with the arrow keys); the footer drawn above follows the
-// draft, and Save stores the order and changes the real footer.
+// draft, with More shown open, and Save stores the order and changes the
+// real footer. It has its own page in Settings (/settings/footer).
 
 export default function FooterOrderPanel({ order, onSave }) {
   const saved = orderedModules(order).map((m) => m.id);
@@ -159,9 +160,23 @@ export default function FooterOrderPanel({ order, onSave }) {
             : t('The first four modules sit in the footer, the third in the middle; the rest open from More.')}
         </p>
 
+        {/* The footer with More open, so every module shows where it lands. */}
         <div className="footer-preview" aria-hidden="true">
+          <div className="tabbar-sheet is-preview">
+            <div className="tabbar-sheet-title">{t('More modules')}</div>
+            <div className="tabbar-sheet-grid">
+              {shown.slice(FOOTER_SLOTS).map((m) => (
+                <span key={m.id} className="tabbar-sheet-item">
+                  <span className="tabbar-sheet-tile">
+                    <span className="material-symbols-rounded" aria-hidden="true" data-icon={m.icon}>{m.icon}</span>
+                  </span>
+                  <span className="tabbar-sheet-label">{m.label()}</span>
+                </span>
+              ))}
+            </div>
+          </div>
           <nav className="tabbar is-preview">
-            <TabBarItems modules={shown} preview />
+            <TabBarItems modules={shown} preview="open" />
           </nav>
         </div>
 
@@ -175,7 +190,7 @@ export default function FooterOrderPanel({ order, onSave }) {
         {reordering && !isDefaultOrder(draft) && (
           <button type="button" className="footer-order-reset" onClick={() => setDraft(FOOTER_MODULES.map((m) => m.id))}>
             <span className="material-symbols-rounded" aria-hidden="true">history</span>
-            {t('Back to the usual order')}
+            {t('Back to default order')}
           </button>
         )}
       </section>

@@ -1098,6 +1098,11 @@ export default function SettingsPage() {
           }
         }} />
 
+      </div>
+      )}
+
+      {section === 'footer' && (
+      <div className="settings-tabpanel">
       {/* The phone footer: which four modules, in what order. Saved with
           the section's Save, then the real footer changes. */}
       <FooterOrderPanel

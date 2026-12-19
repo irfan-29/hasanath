@@ -25,6 +25,12 @@ export const SETTINGS_SECTIONS = [
     hint: t('Home page, location, prayer calculation and dates.'),
   },
   {
+    id: 'footer',
+    label: t('Footer'),
+    icon: 'dashboard',
+    hint: t('Which modules sit in the footer, and in what order.'),
+  },
+  {
     id: 'salah',
     label: t('Salah'),
     icon: 'checklist_rtl',

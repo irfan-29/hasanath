@@ -12963,7 +12963,7 @@ body:has(.global-audio-bar) .main-content {
 
 /* While the sheet is open it sits directly on the footer; the footer's own
    top border drew a seam line between two surfaces of the same material. */
-body:has(.tabbar-sheet) .tabbar {
+body:has(.tabbar-sheet:not(.is-preview)) .tabbar {
   border-top-color: transparent;
 }
 
@@ -21807,6 +21807,17 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   border-radius: 18px;
   background: transparent;
 }
+
+.tabbar-sheet.is-preview {
+  position: relative;
+  bottom: auto;
+  z-index: auto;
+  padding: 0.9rem 1rem 0.75rem;
+  border-top: 0;
+  pointer-events: none;
+}
+
+.tabbar-sheet.is-preview + .tabbar.is-preview { border-top: 0; }
 
 .tabbar.is-preview {
   position: relative;

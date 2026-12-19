@@ -1575,12 +1575,13 @@ window.HASANATH_I18N = {
     "9:00 PM": "رات 9:00",
     "10:00 PM": "رات 10:00",
     "Challenge Reminder": "چیلنج کی یاد دہانی",
+    "Back to default order": "طے شدہ ترتیب پر واپس",
+    "Which modules sit in the footer, and in what order.": "نچلی پٹی میں کون سے حصے ہوں، اور کس ترتیب میں۔",
     "Remind me to check in": "چیک اِن کی یاد دلائیں",
     "If a challenge is not checked in by this time, you get one notification listing what is left for today. Nothing is sent when all are done.": "اگر اس وقت تک کوئی چیلنج چیک اِن نہ ہو تو آج کے باقی چیلنجوں کی فہرست کے ساتھ ایک اطلاع آئے گی۔ سب مکمل ہوں تو کچھ نہیں بھیجا جاتا۔",
     "Footer": "نچلی پٹی",
     "In the footer": "نچلی پٹی میں",
     "Under More": "\"مزید\" میں",
-    "Back to the usual order": "معمول کی ترتیب پر واپس",
     "Drag a module by its handle, or focus the handle and use the arrow keys. The first four go in the footer. Save when the order is right.": "کسی حصے کو اس کے ہینڈل سے گھسیٹیں، یا ہینڈل منتخب کر کے تیر والی کلیدیں استعمال کریں۔ پہلے چار نچلی پٹی میں جائیں گے۔ ترتیب درست ہو تو محفوظ کریں۔",
     "The first four modules sit in the footer, the third in the middle; the rest open from More.": "پہلے چار حصے نچلی پٹی میں ہوں گے، تیسرا درمیان میں؛ باقی \"مزید\" میں کھلیں گے۔"
   }

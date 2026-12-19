@@ -52,7 +52,7 @@ export function TabBarItems({ modules, pathname = '', preview = false, moreProps
         )
       ))}
       {preview ? (
-        <span className="tabbar-item">
+        <span className={`tabbar-item${preview === 'open' ? ' is-open' : ''}`}>
           <span className="tabbar-icon material-symbols-rounded" aria-hidden="true">more_horiz</span>
           <span className="tabbar-label">{t('More')}</span>
         </span>
