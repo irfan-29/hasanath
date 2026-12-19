@@ -21818,18 +21818,11 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   pointer-events: none;
 }
 
-.footer-order {
-  overflow: hidden;
-  border: 1px solid var(--color-border-light);
-  border-radius: 18px;
-  background: var(--color-surface);
-  touch-action: pan-y;
-}
+.footer-order { margin-top: 0; }
 
-.footer-order-heading {
-  margin: 0;
-  padding: 0.7rem 0.95rem 0.35rem;
-  background: var(--color-surface-tint);
+/* "In the footer" / "Under More" between the rows. */
+.footer-order-group {
+  margin: 0.35rem 0 -0.1rem;
   color: var(--color-primary-dark);
   font-size: 0.68rem;
   font-weight: 800;
@@ -21837,76 +21830,22 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   text-transform: uppercase;
 }
 
-[data-theme="dark"] .footer-order-heading { color: var(--color-primary-light); }
+[data-theme="dark"] .footer-order-group { color: var(--color-primary-light); }
 
-.footer-order-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 52px;
-  padding: 0.35rem 0.5rem 0.35rem 0.4rem;
-  border-top: 1px solid var(--color-border-light);
-  background: var(--color-surface);
-}
-
-.footer-order-heading + .footer-order-row { border-top: 0; }
-
-.footer-order-row.is-dragging {
-  position: relative;
-  z-index: 1;
-  background: var(--color-primary-glow);
-  box-shadow: 0 10px 24px -14px rgba(16, 42, 40, 0.5);
-}
-
-.footer-order-handle {
-  flex: 0 0 auto;
-  padding: 0.5rem 0.2rem;
-  color: var(--color-text-muted);
-  font-size: 1.3rem;
-  cursor: grab;
-  touch-action: none;
-}
-
-.footer-order-row.is-dragging .footer-order-handle { cursor: grabbing; }
-
-.footer-order-icon {
-  flex: 0 0 auto;
-  color: var(--color-primary);
-  font-size: 1.3rem;
-}
-
-.footer-order-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 0.93rem;
-  font-weight: 600;
-}
-
-.footer-order-moves {
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 0.2rem;
-}
-
-.footer-order-move {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--color-surface-tint);
-  color: var(--color-text);
-}
-
-.footer-order-move:disabled { opacity: 0.35; }
-
-.footer-order-move .material-symbols-rounded { font-size: 1.25rem; }
+.footer-order .salah-settings-icon { color: var(--color-primary); }
 
 .footer-order-reset {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
+
+.footer-order-reset .material-symbols-rounded { font-size: 1.1rem; }

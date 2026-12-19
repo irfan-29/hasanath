@@ -1098,15 +1098,13 @@ export default function SettingsPage() {
           }
         }} />
 
-      {/* The phone footer: which four modules, in what order. */}
+      {/* The phone footer: which four modules, in what order. Saved with
+          the section's Save, then the real footer changes. */}
       <FooterOrderPanel
         order={footerOrder}
-        onChange={setFooterOrder}
-        // Saved quietly: the footer changing in front of the reader is the
-        // confirmation, and a toast for every move would pile up.
-        onSave={(order) => api.post('/settings', { footerOrder: order }).catch(() => {
-          toast(t('Could not save that change.'), { kind: 'delete' });
-        })} />
+        onSave={async (order) => {
+          if (await theme.save({ footerOrder: order })) setFooterOrder(order);
+        }} />
       </div>
       )}
 

@@ -1579,12 +1579,11 @@ window.HASANATH_I18N = {
     "Challenge Reminder": "சவால் நினைவூட்டல்",
     "Remind me to check in": "பதிவு செய்ய நினைவூட்டு",
     "If a challenge is not checked in by this time, you get one notification listing what is left for today. Nothing is sent when all are done.": "இந்த நேரத்திற்குள் ஒரு சவால் பதிவு செய்யப்படாவிட்டால், இன்று மீதமுள்ளவற்றைப் பட்டியலிடும் ஒரு அறிவிப்பு வரும். அனைத்தும் முடிந்திருந்தால் எதுவும் அனுப்பப்படாது.",
-    "Move {module} up": "{module} ஐ மேலே நகர்த்து",
-    "Move {module} down": "{module} ஐ கீழே நகர்த்து",
     "Footer": "அடிப்பட்டி",
-    "Put the modules in the order you like. The first four sit in the footer, the third in the middle; the rest open from More.": "பகுதிகளை நீங்கள் விரும்பும் வரிசையில் அமைக்கவும். முதல் நான்கு அடிப்பட்டியில் இருக்கும், மூன்றாவது நடுவில்; மற்றவை \"மேலும்\" இல் திறக்கும்.",
     "In the footer": "அடிப்பட்டியில்",
     "Under More": "\"மேலும்\" இல்",
-    "Back to the usual order": "வழக்கமான வரிசைக்குத் திரும்பு"
+    "Back to the usual order": "வழக்கமான வரிசைக்குத் திரும்பு",
+    "Drag a module by its handle, or focus the handle and use the arrow keys. The first four go in the footer. Save when the order is right.": "ஒரு பகுதியை அதன் கைப்பிடியால் இழுக்கவும், அல்லது கைப்பிடியைத் தேர்ந்து அம்புக்குறி விசைகளைப் பயன்படுத்தவும். முதல் நான்கு அடிப்பட்டியில் வரும். வரிசை சரியானதும் சேமிக்கவும்.",
+    "The first four modules sit in the footer, the third in the middle; the rest open from More.": "முதல் நான்கு பகுதிகள் அடிப்பட்டியில் இருக்கும், மூன்றாவது நடுவில்; மற்றவை \"மேலும்\" இல் திறக்கும்."
   }
 };

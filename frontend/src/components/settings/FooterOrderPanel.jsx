@@ -5,141 +5,180 @@ import { t } from '../../i18n';
 
 // Settings > Preferences > Footer.
 //
-// Every module in one list, in the order the reader likes: the first four sit
-// in the phone footer (the third as the big centre button) and the rest open
-// from More. A module moves by dragging its handle, or with its up and down
-// buttons. The footer drawn above the list follows every move, and the real
-// footer follows too; the order is saved to the account a moment after the
-// last move, so it is the same on every phone.
+// The same pattern as the salah order (SalahPanel): the list shows the
+// modules in their order, the first four marked as the footer and the rest as
+// More. Reorder, in the corner, opens a mode where each row has a handle to
+// drag (or to move with the arrow keys); the footer drawn above follows the
+// draft, and Save stores the order and changes the real footer.
 
-const SAVE_DELAY = 600;
-
-export default function FooterOrderPanel({ order, onChange, onSave }) {
-  const [list, setList] = useState(() => orderedModules(order).map((m) => m.id));
-  const [dragging, setDragging] = useState('');
+export default function FooterOrderPanel({ order, onSave }) {
+  const saved = orderedModules(order).map((m) => m.id);
+  const [reordering, setReordering] = useState(false);
+  const [draft, setDraft] = useState(saved);
+  const [dragging, setDragging] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const draggingRef = useRef(null);
   const listRef = useRef(null);
-  const saveTimer = useRef(null);
-  const latest = useRef(list);
-  latest.current = list;
 
-  // A change from elsewhere (another device's order arriving) is taken in.
+  // Out of the mode the list shows what is saved.
   useEffect(() => {
-    setList(orderedModules(order).map((m) => m.id));
-  }, [order]);
+    if (!reordering) setDraft(orderedModules(order).map((m) => m.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order, reordering]);
 
-  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
-
-  const commit = (next) => {
-    setList(next);
-    onChange(next);
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => onSave(latest.current), SAVE_DELAY);
+  const shown = (reordering ? draft : saved).map((id) => FOOTER_MODULES.find((m) => m.id === id)).filter(Boolean);
+  const nameOf = (id) => {
+    const m = FOOTER_MODULES.find((x) => x.id === id);
+    return m ? m.label() : id;
   };
 
-  const move = (from, to) => {
-    if (to < 0 || to >= list.length || from === to) return;
-    const next = [...list];
-    const [id] = next.splice(from, 1);
-    next.splice(to, 0, id);
-    commit(next);
-  };
+  function moveItem(from, to) {
+    const current = draftRef.current;
+    if (from === to || to < 0 || to >= current.length) return;
+    const next = [...current];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setDraft(next);
+    setAnnouncement(t('{moved} moved to position {to} of {count}.', { moved: nameOf(moved), to: to + 1, count: next.length }));
+  }
 
-  // Dragging by the handle: the row follows the finger, taking the place of
-  // the row it is over.
-  const startDrag = (event, id) => {
-    if (event.button !== undefined && event.button !== 0) return;
-    event.preventDefault();
-    // Followed on the window: the row's element moves within the list as it
-    // passes others, and a moved element loses a pointer capture.
-    setDragging(id);
-    let current = latest.current;
-    const onMove = (e) => {
-      const rows = [...listRef.current.querySelectorAll('[data-module]')];
-      const y = e.clientY;
-      // Near the top or above the footer, the page scrolls with the drag.
-      if (y < 90) window.scrollBy(0, -14);
-      else if (y > window.innerHeight - 150) window.scrollBy(0, 14);
+  // The listeners live on the window: a row moves within the list as it
+  // passes others, and a moved element loses its pointer capture.
+  useEffect(() => {
+    if (dragging === null) return undefined;
+    const onMove = (event) => {
+      const held = draggingRef.current;
+      const container = listRef.current;
+      if (!held || !container) return;
+      const rows = Array.from(container.querySelectorAll('[data-order-row]'));
+      const y = event.clientY;
       let target = rows.length - 1;
       for (let i = 0; i < rows.length; i += 1) {
-        const r = rows[i].getBoundingClientRect();
-        if (y < r.top + r.height / 2) { target = i; break; }
+        const rect = rows[i].getBoundingClientRect();
+        if (y < rect.top + rect.height / 2) { target = i; break; }
       }
-      const from = current.indexOf(id);
-      if (target !== from) {
-        const next = [...current];
-        next.splice(from, 1);
-        next.splice(target, 0, id);
-        current = next;
-        setList(next);
-        onChange(next);
+      if (target !== held.index) {
+        moveItem(held.index, target);
+        draggingRef.current = { index: target };
+        setDragging(target);
       }
+      const edge = 76;
+      if (y < edge) window.scrollBy(0, -Math.min(18, Math.ceil((edge - y) / 4)));
+      else if (y > window.innerHeight - edge - 70) window.scrollBy(0, 14);
     };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      setDragging('');
-      commit(current);
+    const onEnd = () => {
+      draggingRef.current = null;
+      setDragging(null);
     };
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  };
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging !== null]);
 
-  const modules = list.map((id) => FOOTER_MODULES.find((m) => m.id === id)).filter(Boolean);
+  function beginDrag(event, index) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    draggingRef.current = { index };
+    setDragging(index);
+  }
 
-  const row = (m, index) => (
-    <div
-      key={m.id}
-      data-module={m.id}
-      className={`footer-order-row${dragging === m.id ? ' is-dragging' : ''}`}
-    >
-      <span className="footer-order-handle material-symbols-rounded" aria-hidden="true"
-            onPointerDown={(event) => startDrag(event, m.id)}>drag_indicator</span>
-      <span className="footer-order-icon material-symbols-rounded" aria-hidden="true" data-icon={m.icon}>{m.icon}</span>
-      <span className="footer-order-name">{m.label()}</span>
-      <span className="footer-order-moves">
-        <button type="button" className="footer-order-move" disabled={index === 0}
-                aria-label={t('Move {module} up', { module: m.label() })}
-                onClick={() => move(index, index - 1)}>
-          <span className="material-symbols-rounded" aria-hidden="true">expand_less</span>
+  function gripKeys(event, index) {
+    const moves = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: draftRef.current.length - 1 };
+    if (moves[event.key] === undefined) return;
+    event.preventDefault();
+    moveItem(index, moves[event.key]);
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      await onSave(draftRef.current);
+      setReordering(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const rowsOf = (list, start) => list.map((m, i) => {
+    const index = start + i;
+    return reordering ? (
+      <div
+        key={m.id}
+        data-order-row={m.id}
+        className={`salah-settings-row salah-settings-row-reorder${dragging === index ? ' is-dragging' : ''}`}
+      >
+        <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true" data-icon={m.icon}>{m.icon}</span>
+        <span className="salah-settings-name">{m.label()}</span>
+        <button
+          type="button"
+          className="salah-settings-grip"
+          aria-label={t('Move {name}', { name: m.label() })}
+          title={t('Drag, or use the arrow keys')}
+          onPointerDown={(event) => beginDrag(event, index)}
+          onKeyDown={(event) => gripKeys(event, index)}
+        >
+          <span className="material-symbols-rounded" aria-hidden="true">drag_indicator</span>
         </button>
-        <button type="button" className="footer-order-move" disabled={index === modules.length - 1}
-                aria-label={t('Move {module} down', { module: m.label() })}
-                onClick={() => move(index, index + 1)}>
-          <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
-        </button>
-      </span>
-    </div>
-  );
+      </div>
+    ) : (
+      <div key={m.id} className="salah-settings-row">
+        <span className="salah-settings-icon material-symbols-rounded" aria-hidden="true" data-icon={m.icon}>{m.icon}</span>
+        <span className="salah-settings-name">{m.label()}</span>
+      </div>
+    );
+  });
 
   return (
-    <>
-      <div className="form-section-title">{t('Footer')}</div>
-      <p className="form-section-hint">
-        {t('Put the modules in the order you like. The first four sit in the footer, the third in the middle; the rest open from More.')}
-      </p>
+    <div className="salah-settings footer-order">
+      <p className="sr-only" role="status">{announcement}</p>
+      <section>
+        <div className="salah-settings-head">
+          <div className="form-section-title">{t('Footer')}</div>
+          <button
+            type="button"
+            className={`salah-settings-reorder${reordering ? ' is-save' : ''}`}
+            disabled={busy}
+            aria-label={reordering ? t('Save the new order of {title}', { title: t('Footer') }) : t('Reorder {title}', { title: t('Footer') })}
+            onClick={() => (reordering ? save() : setReordering(true))}
+          >
+            {reordering ? t('Save') : t('Reorder')}
+          </button>
+        </div>
+        <p className="form-section-hint">
+          {reordering
+            ? t('Drag a module by its handle, or focus the handle and use the arrow keys. The first four go in the footer. Save when the order is right.')
+            : t('The first four modules sit in the footer, the third in the middle; the rest open from More.')}
+        </p>
 
-      <div className="footer-preview" aria-hidden="true">
-        <nav className="tabbar is-preview">
-          <TabBarItems modules={modules} preview />
-        </nav>
-      </div>
+        <div className="footer-preview" aria-hidden="true">
+          <nav className="tabbar is-preview">
+            <TabBarItems modules={shown} preview />
+          </nav>
+        </div>
 
-      <div className="footer-order" ref={listRef}>
-        <p className="footer-order-heading">{t('In the footer')}</p>
-        {modules.slice(0, FOOTER_SLOTS).map((m, i) => row(m, i))}
-        <p className="footer-order-heading">{t('Under More')}</p>
-        {modules.slice(FOOTER_SLOTS).map((m, i) => row(m, i + FOOTER_SLOTS))}
-      </div>
+        <div className={`salah-settings-list${reordering ? ' salah-settings-list-reorder' : ''}`} ref={listRef}>
+          <p className="footer-order-group">{t('In the footer')}</p>
+          {rowsOf(shown.slice(0, FOOTER_SLOTS), 0)}
+          <p className="footer-order-group">{t('Under More')}</p>
+          {rowsOf(shown.slice(FOOTER_SLOTS), FOOTER_SLOTS)}
+        </div>
 
-      {!isDefaultOrder(list) && (
-        <button type="button" className="btn btn-outline-secondary footer-order-reset"
-                onClick={() => commit(FOOTER_MODULES.map((m) => m.id))}>
-          <span className="material-symbols-rounded" aria-hidden="true">history</span>
-          {t('Back to the usual order')}
-        </button>
-      )}
-    </>
+        {reordering && !isDefaultOrder(draft) && (
+          <button type="button" className="footer-order-reset" onClick={() => setDraft(FOOTER_MODULES.map((m) => m.id))}>
+            <span className="material-symbols-rounded" aria-hidden="true">history</span>
+            {t('Back to the usual order')}
+          </button>
+        )}
+      </section>
+    </div>
   );
 }
