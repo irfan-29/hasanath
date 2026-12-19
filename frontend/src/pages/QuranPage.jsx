@@ -7,6 +7,7 @@ import ReadTab from '../components/quran/ReadTab';
 import AudioTab from '../components/quran/AudioTab';
 import FavouritesTab from '../components/quran/FavouritesTab';
 import { t } from '../i18n';
+import { useRememberedTab } from '../hooks/useRememberedTab';
 
 const TABS = [
   { id: 'audio', label: t('Audio'), icon: 'headphones' },
@@ -17,10 +18,13 @@ const TABS = [
 export default function QuranPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState(() => {
-    const hash = (window.location.hash || '').replace('#', '');
-    return TABS.some((t) => t.id === hash) ? hash : 'read';
-  });
+  // The tab last used is where the page opens; a #hash in the link wins.
+  const [tab, setTab] = useRememberedTab(
+    'quran',
+    TABS.map((x) => x.id),
+    'read',
+    (window.location.hash || '').replace('#', ''),
+  );
   const { favourites, toggleFavourite, isFavourite, reload } = useFavourites();
   const audio = useAudio();
 

@@ -17,6 +17,7 @@ import {
 } from '../services/duaData';
 import { t, tx } from '../i18n';
 import { scrollToTarget } from '../utils/scrollToTarget';
+import { useRememberedTab } from '../hooks/useRememberedTab';
 
 // An offline-first dhikr counter plus a lazily loaded dua collection. Counts
 // live in localStorage, keyed by the local day, so the counter needs no account
@@ -125,7 +126,8 @@ export default function DhikrDuaPage() {
     if (typeof window === 'undefined') return 0;
     return Number(new URLSearchParams(window.location.search).get('dua')) || 0;
   });
-  const [tab, setTab] = useState(() => (deepDua ? 'duas' : 'dhikr'));
+  // Opens on the tab last used; a link to a dua opens Duas.
+  const [tab, setTab] = useRememberedTab('dhikr', TABS.map((x) => x.id), 'dhikr', deepDua ? 'duas' : '');
   const [presetId, setPresetId] = useState('subhanallah');
   const [state, setState] = useState(loadCounts);
   const [prefs, setPrefs] = useState(loadPrefs);

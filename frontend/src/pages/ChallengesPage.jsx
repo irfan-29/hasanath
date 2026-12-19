@@ -14,6 +14,7 @@ import Avatar from '../components/Avatar';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { t, locale, tx, tn, txn } from '../i18n';
+import { useRememberedTab } from '../hooks/useRememberedTab';
 
 // Shared-challenge days are ISO keys chosen by the server. Parsing at noon
 // keeps a key on the same calendar day wherever the browser sits, and the day
@@ -163,7 +164,8 @@ export default function ChallengesPage() {
   const [sharedError, setSharedError] = useState('');
   // The page is split the same way the profile is: your own streaks, and the
   // ones you share. The active tab also decides what a new challenge becomes.
-  const [tab, setTab] = useState('self');
+  // Opens on the tab last used (mine or with friends).
+  const [tab, setTab] = useRememberedTab('challenges', ['self', 'friends'], 'self');
   const [selectedFriends, setSelectedFriends] = useState([]);
   // One-time challenges skip streak math and land under a hidden
   // "Completed" tab once they are done, so a single task can be reused

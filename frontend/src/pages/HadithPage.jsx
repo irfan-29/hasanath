@@ -4,6 +4,7 @@ import { hadiths } from '../services/api';
 import { useHadithBookmarks } from '../hooks/useHadithBookmarks';
 import Loader from '../components/Loader';
 import { t, dirIcon, tx } from '../i18n';
+import { useRememberedTab } from '../hooks/useRememberedTab';
 
 // The Hadith module's front door: a Collections tab with every book on one
 // grid, plus a Bookmarks tab listing what was saved while reading. Class names
@@ -15,7 +16,8 @@ const TABS = [
 ];
 
 export default function HadithPage() {
-  const [tab, setTab] = useState('collections');
+  // Opens on the tab last used.
+  const [tab, setTab] = useRememberedTab('hadith', TABS.map((x) => x.id), 'collections');
   const [collections, setCollections] = useState(null);
   const [error, setError] = useState('');
   const { bookmarks, favoriteFont, signedOut, toggleBookmark } = useHadithBookmarks();

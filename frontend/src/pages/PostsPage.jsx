@@ -12,6 +12,7 @@ import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import NotFound from './NotFound';
 import { t, locale, tx, tn } from '../i18n';
+import { useRememberedTab } from '../hooks/useRememberedTab';
 
 const REPORT_REASONS = [
   { value: 'spam', label: t('Spam or advertising') },
@@ -500,7 +501,8 @@ export function PostsPage() {
   const { isLoggedIn } = useSession();
   const [data, setData] = useState({ loading: true, posts: [], permalinkBase: '', hasMore: false, nextCursor: null, likedCount: 0, canPostAt: null, postingClosed: false });
   const [composing, setComposing] = useState(false);
-  const [filter, setFilter] = useState('all');
+  // All posts or only the liked ones: opens on the one last used.
+  const [filter, setFilter] = useRememberedTab('posts', ['all', 'liked'], 'all');
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Guards against a slow first page landing after the filter has changed.
