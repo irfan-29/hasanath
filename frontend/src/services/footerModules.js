@@ -12,7 +12,9 @@ export const FOOTER_MODULES = [
   { id: 'hadith', to: '/hadith', path: '/hadith', icon: 'library_books', label: () => t('Hadith') },
   { id: 'dhikr', to: '/dhikr', path: '/dhikr', icon: 'menu_book', label: () => t('Dhikr & Dua') },
   { id: 'masjids', to: '/masjids', path: '/masjids', icon: 'mosque', label: () => t('Masjids') },
-  { id: 'calendar', to: '/calendar', path: '/calendar', icon: 'calendar_month', label: () => t('Islamic Calendar') },
+  // In the footer a slot is too narrow for the full name; the More sheet and
+  // the list in Settings keep it.
+  { id: 'calendar', to: '/calendar', path: '/calendar', icon: 'calendar_month', label: () => t('Islamic Calendar'), short: () => t('Calendar') },
   { id: 'charity', to: '/charity', path: '/charity', icon: 'volunteer_activism', label: () => t('Charity') },
   { id: 'stats', to: '/stats', path: '/stats', icon: 'bar_chart', label: () => t('Stats') },
 ];

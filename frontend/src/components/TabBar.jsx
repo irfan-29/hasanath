@@ -34,11 +34,11 @@ export function TabBarItems({ modules, pathname = '', preview = false, moreProps
             <Tag
               {...linkProps(m)}
               className={`tabbar-center-btn${isActive(pathname, m.path) ? ' is-active' : ''}`}
-              aria-label={m.label()}
+              aria-label={(m.short || m.label)()}
             >
               <span className="material-symbols-rounded" aria-hidden="true" data-icon={m.icon}>{m.icon}</span>
             </Tag>
-            <span className={`tabbar-label${isActive(pathname, m.path) ? ' is-active' : ''}`}>{m.label()}</span>
+            <span className={`tabbar-label${isActive(pathname, m.path) ? ' is-active' : ''}`}>{(m.short || m.label)()}</span>
           </div>
         ) : (
           <Tag
@@ -47,7 +47,7 @@ export function TabBarItems({ modules, pathname = '', preview = false, moreProps
             className={`tabbar-item${isActive(pathname, m.path) ? ' is-active' : ''}`}
           >
             <span className="tabbar-icon material-symbols-rounded" aria-hidden="true" data-icon={m.icon}>{m.icon}</span>
-            <span className="tabbar-label">{m.label()}</span>
+            <span className="tabbar-label">{(m.short || m.label)()}</span>
           </Tag>
         )
       ))}

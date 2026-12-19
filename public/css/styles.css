@@ -21845,3 +21845,127 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
 }
 
 .footer-order-reset .material-symbols-rounded { font-size: 1.1rem; }
+
+
+/* ---- No grey inside grey ----
+   Every content panel is a light grey (the tint above). A card, row or chip
+   that sits inside one is white instead of a second, darker grey, so it reads
+   as lifted off the panel rather than sunk into it. :where() keeps this at
+   the weight of a single class, so hover, active and chosen states (which
+   name a state as well) still win. The glass look keeps its own surfaces. */
+:where(
+  .container1,
+  .card,
+  .post-card,
+  .challenge-card,
+  .prayer-card,
+  .account-card,
+  .settings-panel,
+  .stats-tile,
+  .friend-challenge-card,
+  .friend-result-list,
+  .friend-picker,
+  .leaderboard,
+  .surah-grid,
+  .notif-list,
+  .friends-list,
+  .salah-settings-list
+) :is(
+  .surah-card,
+  .surah-pager-link,
+  .surah-audio-card,
+  .salah-status,
+  .stats-tile,
+  .stats-challenge-card,
+  .stats-module-filter-btn,
+  .stats-range-chip,
+  .surah-meta-pill,
+  .surah-pill,
+  .challenge-empty-state,
+  .hadith-chip,
+  .notif-item,
+  .notif-empty,
+  .friend-row,
+  .friend-empty,
+  .friend-picker-option,
+  .friend-result-list,
+  .leaderboard,
+  .salah-settings-row,
+  .quran-challenge-item,
+  .friend-suggestion,
+  .audio-surah-row,
+  .charity-zakat-summary,
+  .charity-zakat-plan,
+  .charity-split-summary,
+  .challenge-card,
+  .challenge-consistency,
+  .card,
+  .gate-notice
+) {
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] :where(
+  .container1,
+  .card,
+  .post-card,
+  .challenge-card,
+  .prayer-card,
+  .account-card,
+  .settings-panel,
+  .stats-tile,
+  .friend-challenge-card,
+  .friend-result-list,
+  .friend-picker,
+  .leaderboard,
+  .surah-grid,
+  .notif-list,
+  .friends-list,
+  .salah-settings-list
+) :is(
+  .surah-card,
+  .surah-pager-link,
+  .surah-audio-card,
+  .salah-status,
+  .stats-tile,
+  .stats-challenge-card,
+  .stats-module-filter-btn,
+  .stats-range-chip,
+  .surah-meta-pill,
+  .surah-pill,
+  .challenge-empty-state,
+  .hadith-chip,
+  .notif-item,
+  .notif-empty,
+  .friend-row,
+  .friend-empty,
+  .friend-picker-option,
+  .friend-result-list,
+  .leaderboard,
+  .salah-settings-row,
+  .quran-challenge-item,
+  .friend-suggestion,
+  .audio-surah-row,
+  .charity-zakat-summary,
+  .charity-zakat-plan,
+  .charity-split-summary,
+  .challenge-card,
+  .challenge-consistency,
+  .card,
+  .gate-notice
+) {
+  background: var(--color-surface);
+}
+
+/* The phone lists that became one panel (surahs, hadith collections,
+   notifications, friends): inside a grey section the panel itself is white,
+   its rows clear with thin lines between them. */
+@media (max-width: 768px) {
+  :where(.container1, .card, .settings-panel) .surah-grid { background: var(--color-surface); }
+  .surah-grid .surah-card,
+  [data-theme="dark"] .surah-grid .surah-card { background: transparent; }
+}
+
+:where(.container1, .card, .settings-panel) :is(.notif-list, .friends-list) { background: var(--color-surface); }
+.notif-list .notif-item:not(.is-unread),
+.friends-list .friend-row { background: transparent; }
