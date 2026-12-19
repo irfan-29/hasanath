@@ -32,11 +32,9 @@ export default function CalendarPage() {
 
   return (
     <>
-      <div className="page-header has-page-settings">
+      <div className="page-header">
         <h1>{t('Islamic Calendar')}</h1>
         <p>{t('Hijri & Gregorian dates with special Islamic days')}</p>
-        <PageSettings section="preferences" title={t('Islamic Calendar')}
-          only={['hijriAdjustment']} onClose={(changed) => { if (changed) load(); }} />
       </div>
 
       {state.loading && !d ? <Loader variant="inline" label={t('Loading calendar')} /> : d ? (
@@ -44,6 +42,9 @@ export default function CalendarPage() {
           <div className="container1 calendar-wrapper is-flat">
             <div className="calendar-header">
               <div className="gregorian-title">{d.gregorianMonth} {d.gregorianYear}</div>
+              {/* At the end of the month's line, as on the Quran reader. */}
+              <PageSettings section="preferences" title={t('Islamic Calendar')} className="is-inline"
+                only={['hijriAdjustment']} onClose={(changed) => { if (changed) load(); }} />
               <div className="hijri-title">{tx('{hijriMonth} {hijriYear} AH', {
   hijriMonth: d.hijriMonth,
   hijriYear: d.hijriYear,

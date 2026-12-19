@@ -140,14 +140,17 @@ export default function MasjidsPage() {
 
   const widest = RADII[RADII.length - 1].metres;
   const radiusText = RADII.find((option) => option.metres === radius)?.label;
+  // At the end of the "Location" line, as on the Quran reader.
+  const preferences = (
+    <PageSettings section="preferences" title={t('Masjids Nearby')} className="is-inline"
+      only={['location']} onClose={(changed) => { if (changed) { setRadius(DEFAULT_RADIUS); load(DEFAULT_RADIUS); } }} />
+  );
   const hasPlace = state.status === 'ready' || (state.status === 'error' && Boolean(state.label));
 
   return (
     <>
-      <div className="page-header has-page-settings">
+      <div className="page-header">
         <h1>{t('Masjids Nearby')}</h1>
-        <PageSettings section="preferences" title={t('Masjids Nearby')}
-          only={['location']} onClose={(changed) => { if (changed) { setRadius(DEFAULT_RADIUS); load(DEFAULT_RADIUS); } }} />
       </div>
 
       {state.status === 'needs-location' ? (
@@ -166,6 +169,7 @@ export default function MasjidsPage() {
         <div className="masjid-toolbar">
           <div className="masjid-location">
             <span className="masjid-kicker">{t('Location')}</span>
+            {preferences}
             <LocationPicker
               value={state.label}
               disabled={busy}

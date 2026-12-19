@@ -331,10 +331,9 @@ export default function SalahPage() {
 
   return (
     <>
-      <div className="page-header has-page-settings">
+      <div className="page-header">
         <h1>{t('Salah Tracker')}</h1>
         <p>{t('Log and review your daily prayers')}</p>
-        {isLoggedIn && <PageSettings section="salah" onClose={() => load(findDate)} />}
       </div>
 
       {isLoggedIn && (
@@ -376,6 +375,8 @@ export default function SalahPage() {
                   <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
                 </button>
               </div>
+              {/* At the end of the day's line, as on the Quran reader. */}
+              <PageSettings section="salah" className="is-inline" onClose={() => load(findDate)} />
             </div>
             <div className="salah-overview-meta">
               <span className="salah-overview-badge">{t('{done} of {total} logged', { done: loggedCount, total: prayers.length })}</span>

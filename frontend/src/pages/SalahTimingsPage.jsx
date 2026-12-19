@@ -128,13 +128,18 @@ export default function SalahTimingsPage() {
 
   const details = view.details;
 
+  // At the end of the page's first line (the day, or the place before there
+  // is one), as on the Quran reader.
+  const preferences = (
+    <PageSettings section="preferences" title={t('Salah Timings')} className="is-inline"
+      only={['location', 'calculationMethod', 'asrSchool', 'timeFormat', 'hijriAdjustment']}
+      onClose={(changed) => { if (changed) load(dateKey); }} />
+  );
+
   return (
     <>
-      <div className="page-header has-page-settings">
+      <div className="page-header">
         <h1>{t('Salah Timings')}</h1>
-        <PageSettings section="preferences" title={t('Salah Timings')}
-          only={['location', 'calculationMethod', 'asrSchool', 'timeFormat', 'hijriAdjustment']}
-          onClose={(changed) => { if (changed) load(dateKey); }} />
       </div>
 
       {/*
@@ -144,6 +149,7 @@ export default function SalahTimingsPage() {
         date centred between its arrows, all on the cards' centre line.
       */}
       <div className="timings-context">
+        {preferences}
         {/* Without a place there is no day to name yet, so the date heading and
             its Hijri line stay out of the way until one is picked. */}
         {!view.needsLocation && (
