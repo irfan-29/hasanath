@@ -1583,6 +1583,13 @@ window.HASANATH_I18N = {
     "In the footer": "نچلی پٹی میں",
     "Under More": "\"مزید\" میں",
     "Drag a module by its handle, or focus the handle and use the arrow keys. The first four go in the footer. Save when the order is right.": "کسی حصے کو اس کے ہینڈل سے گھسیٹیں، یا ہینڈل منتخب کر کے تیر والی کلیدیں استعمال کریں۔ پہلے چار نچلی پٹی میں جائیں گے۔ ترتیب درست ہو تو محفوظ کریں۔",
-    "The first four modules sit in the footer, the third in the middle; the rest open from More.": "پہلے چار حصے نچلی پٹی میں ہوں گے، تیسرا درمیان میں؛ باقی \"مزید\" میں کھلیں گے۔"
+    "The first four modules sit in the footer, the third in the middle; the rest open from More.": "پہلے چار حصے نچلی پٹی میں ہوں گے، تیسرا درمیان میں؛ باقی \"مزید\" میں کھلیں گے۔",
+
+    // Page settings
+    "{name} settings": "{name} کی ترتیبات",
+    "Open in Settings": "ترتیبات میں کھولیں",
+    "Each ayah shows": "ہر آیت میں دکھائیں",
+    "Arabic only": "صرف عربی",
+    "In the full surah, the ayahs run on as one text.": "پوری سورت میں آیات ایک مسلسل متن کی طرح آتی ہیں۔"
   }
 };

@@ -13,6 +13,7 @@ import { continuesIn } from '../services/ayahAudio';
 import { t, dirIcon, tx } from '../i18n';
 import { scrollToTarget } from '../utils/scrollToTarget';
 import { useSwipe } from '../hooks/useSwipe';
+import PageSettings, { PageChoice } from '../components/PageSettings';
 
 // The reader has two presentations of the same surah: the long list and one
 // ayah at a time with previous/next. Single ayah is the default and the first
@@ -33,18 +34,27 @@ function storedView() {
   }
 }
 
-// What each ayah shows: the Arabic with its translations (the default), or the
-// translations alone. Chosen from the top line of the reader and remembered on
-// this device. There is no "Arabic only" here: that is the page reader
-// (/quran/page/:n), which sets the Arabic out as the mushaf does.
+// What each ayah shows: the Arabic with its translations (the default), the
+// Arabic alone, or the translations alone. Chosen in the reader's settings
+// sheet and remembered on this device. "Arabic only" in the full-surah list
+// runs the verses on as one text, each ending in its number, the way the
+// Arabic is read; one ayah at a time it is that ayah's Arabic.
 const SHOW_STORAGE_KEY = 'hasanath-quran-show';
+const SHOW_VALUES = ['both', 'arabic', 'translation'];
 
 function storedShow() {
   try {
-    return window.localStorage.getItem(SHOW_STORAGE_KEY) === 'translation' ? 'translation' : 'both';
+    const stored = window.localStorage.getItem(SHOW_STORAGE_KEY);
+    return SHOW_VALUES.includes(stored) ? stored : 'both';
   } catch (err) {
     return 'both';
   }
+}
+
+// The ayah's number in Arabic-Indic digits, for the end-of-ayah mark.
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+function arabicNumber(n) {
+  return String(n).replace(/[0-9]/g, (d) => ARABIC_DIGITS[Number(d)]);
 }
 
 function viewFromParams(params) {
@@ -80,7 +90,7 @@ export default function SurahPage() {
   const [view, setView] = useState(() => viewFromParams(params));
   const [show, setShow] = useState(storedShow);
   const changeShow = (value) => {
-    const next = value === 'translation' ? 'translation' : 'both';
+    const next = SHOW_VALUES.includes(value) ? value : 'both';
     setShow(next);
     try { window.localStorage.setItem(SHOW_STORAGE_KEY, next); } catch (err) { /* not remembered, still applied */ }
   };
@@ -138,15 +148,24 @@ export default function SurahPage() {
     setJumpAyah(selectedAyah);
   }, [selectedAyah]);
 
+  // Bumped when the settings sheet closes: the surah is fetched again with the
+  // translations and font now chosen, and the page stays on screen meanwhile.
+  const [reloadKey, setReloadKey] = useState(0);
+  const loadedSurah = useRef('');
   useEffect(() => {
     let cancelled = false;
-    setData(null);
+    const sameSurah = loadedSurah.current === String(surahNo);
+    if (!sameSurah) setData(null);
     setError('');
     quran.surah(surahNo)
-      .then((payload) => { if (!cancelled) setData(payload); })
-      .catch((err) => { if (!cancelled) setError(err.message || t('Could not load this surah.')); });
+      .then((payload) => {
+        if (cancelled) return;
+        loadedSurah.current = String(surahNo);
+        setData(payload);
+      })
+      .catch((err) => { if (!cancelled && !sameSurah) setError(err.message || t('Could not load this surah.')); });
     return () => { cancelled = true; };
-  }, [surahNo]);
+  }, [surahNo, reloadKey]);
 
   // Seeded from the surah payload so the hearts are correct on first paint,
   // then replaced by whatever the shared favourites hook has loaded.
@@ -603,7 +622,7 @@ export default function SurahPage() {
         )}
 
         {/* `edition`, not `t`: `t` is the translator from ../i18n. */}
-        {data.translations.map((edition) => {
+        {show !== 'arabic' && data.translations.map((edition) => {
           const translated = edition.texts[index];
           if (!translated) return null;
           const isPrimary = data.primaryTranslationId === edition.id;
@@ -620,18 +639,32 @@ export default function SurahPage() {
     );
   }
 
-  const showSelect = (
-    <FormSelect
-      compact
-      className="reader-show"
-      ariaLabel={t('What each ayah shows')}
-      value={show}
-      options={[
-        { value: 'both', label: t('Arabic and translation') },
-        { value: 'translation', label: t('Translation only') },
-      ]}
-      onChange={changeShow}
-    />
+  // The reader's settings: how it reads on this device first (what each
+  // ayah shows, one ayah or the whole surah), then Settings › Quran itself.
+  const readerSettings = (
+    <PageSettings section="quran" onClose={() => setReloadKey((n) => n + 1)}>
+      <PageChoice
+        label={t('Each ayah shows')}
+        name="reader-show"
+        value={show}
+        onChange={changeShow}
+        options={[
+          { value: 'both', label: t('Arabic and translation') },
+          { value: 'arabic', label: t('Arabic only'), hint: t('In the full surah, the ayahs run on as one text.') },
+          { value: 'translation', label: t('Translation only') },
+        ]}
+      />
+      <PageChoice
+        label={t('Reading view')}
+        name="reader-view"
+        value={view}
+        onChange={changeView}
+        options={[
+          { value: 'single', label: t('Single ayah') },
+          { value: 'list', label: t('Full surah list') },
+        ]}
+      />
+    </PageSettings>
   );
 
   return (
@@ -641,7 +674,7 @@ export default function SurahPage() {
           <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
           {t('Quran')}
         </Link>
-        {showSelect}
+        {readerSettings}
       </div>
 
       {barStuck && (
@@ -667,7 +700,7 @@ export default function SurahPage() {
                 <span className="surah-sticky-no">{data.surahNo}.</span> {data.surahName}
               </p>
             )}
-            {showSelect}
+            {readerSettings}
           </div>
         </div>
       )}
@@ -736,6 +769,7 @@ export default function SurahPage() {
               <span className="material-symbols-rounded" aria-hidden="true">list</span>
             </button>
           </div>
+
         </div>
       </header>
 
@@ -845,7 +879,23 @@ export default function SurahPage() {
           </div>
         </>
       ) : (
-        data.arabic.map((_, index) => renderAyah(index + 1))
+        show === 'arabic' ? (
+          // Arabic only, the whole surah: one running text, as it is read,
+          // each ayah closed by its number. Every ayah keeps its id, so a
+          // jump and the recitation still find it.
+          <div className="ayah-flow" dir="rtl" lang="ar" style={{ fontFamily: `'${data.favoriteFont}', serif` }}>
+            {data.arabic.map((text, index) => {
+              const ayahNo = index + 1;
+              return (
+                <span key={ayahNo} id={String(ayahNo)} className={`ayah-flow-ayah${playingAyah === ayahNo ? ' is-reciting' : ''}`}>
+                  {text}
+                  <span className="ayah-flow-end" aria-label={t('Ayah {ayahNo}', { ayahNo })}>{`\uFD3F${arabicNumber(ayahNo)}\uFD3E`}</span>
+                  {' '}
+                </span>
+              );
+            })}
+          </div>
+        ) : data.arabic.map((_, index) => renderAyah(index + 1))
       )}
 
       {/* One ayah at a time already has its own previous and next; a second

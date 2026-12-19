@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
+import PageSettings from '../components/PageSettings';
 import { t, dirIcon, tx } from '../i18n';
 
 // Markup mirrors views/calendar.ejs.
@@ -31,9 +32,11 @@ export default function CalendarPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header has-page-settings">
         <h1>{t('Islamic Calendar')}</h1>
         <p>{t('Hijri & Gregorian dates with special Islamic days')}</p>
+        <PageSettings section="preferences" title={t('Islamic Calendar')}
+          only={['hijriAdjustment']} onClose={(changed) => { if (changed) load(); }} />
       </div>
 
       {state.loading && !d ? <Loader variant="inline" label={t('Loading calendar')} /> : d ? (

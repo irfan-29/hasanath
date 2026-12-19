@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import PageSettings from '../components/PageSettings';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
@@ -143,8 +144,10 @@ export default function MasjidsPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header has-page-settings">
         <h1>{t('Masjids Nearby')}</h1>
+        <PageSettings section="preferences" title={t('Masjids Nearby')}
+          only={['location']} onClose={(changed) => { if (changed) { setRadius(DEFAULT_RADIUS); load(DEFAULT_RADIUS); } }} />
       </div>
 
       {state.status === 'needs-location' ? (

@@ -287,6 +287,9 @@ function useSection() {
     try {
       await api.post('/settings', patch);
       setState({ saving: false, error: '' });
+      // A page's own settings sheet (components/PageSettings) listens, so the
+      // page reloads only when something was actually changed.
+      window.dispatchEvent(new Event('hasanath:settings-saved'));
       // One funnel serves every setting row; the confirmation is the same
       // whichever switch the visitor just threw.
       toast(t('Settings updated'));
@@ -452,7 +455,11 @@ function AndroidAppVersion() {
   );
 }
 
-export default function SettingsPage() {
+// `embedded`: drawn inside a page's own settings sheet (components/PageSettings)
+// instead of as the Settings page. Then `section` names the part to show,
+// there is no page heading, and `only` can narrow Preferences to the rows that
+// page uses (prayer times, the calendar, masjids).
+export default function SettingsPage({ embedded = false, section: embeddedSection = '', only = null } = {}) {
   // setTheme keeps the shell's boot metadata in step with the choice, and writes
   // the value the pre-paint script reads; refresh re-reads the rest of the meta
   // (default home) so a save does not need a page reload.
@@ -461,7 +468,9 @@ export default function SettingsPage() {
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
   const theme = useSection();
-  const { section } = useParams();
+  const params = useParams();
+  const section = embedded ? embeddedSection : params.section;
+  const shows = (key) => !only || only.includes(key);
   // No :section in the URL means the index list; an unknown one falls back to
   // the index too, so a stale bookmark never shows a blank page.
   // "Storage and sync" exists only where the app can keep data on the phone.
@@ -649,7 +658,7 @@ export default function SettingsPage() {
     return <><div className="page-header"><h1>{t('Settings')}</h1></div>
       <div className="container1"><p className="post-empty">{loadError}</p></div></>;
   }
-  if (!data) return <Loader variant="page" label={t('Loading settings')} />;
+  if (!data) return <Loader variant={embedded ? 'inline' : 'page'} label={t('Loading settings')} />;
 
   // The settings index: just the four headings. Each opens its own page, so a
   // phone never has to fit a tab strip or scroll past the other sections.
@@ -836,6 +845,7 @@ export default function SettingsPage() {
 
   return (
     <>
+      {!embedded && (
       <div className="page-header">
         <Link to="/settings" className="settings-back-link">
           <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_back')}</span>
@@ -844,6 +854,7 @@ export default function SettingsPage() {
         <h1>{sectionEntry.label}</h1>
         <p>{sectionEntry.hint}</p>
       </div>
+      )}
 
       <div className="settings-panel">
       {savingError(theme)}
@@ -1004,6 +1015,7 @@ export default function SettingsPage() {
       {section === 'preferences' && (
       <div className="settings-tabpanel">
       {/* Home */}
+      {shows('home') && (
       <SelectRow label={t('Default Home Page')} value={s.defaultHome}
         options={Object.entries(data.homeOptions).map(([value, label]) => ({ value, label: t(label) }))}
         onChange={async (value) => {
@@ -1012,11 +1024,12 @@ export default function SettingsPage() {
             // "/" reads homePath from the shell's meta, so it has to be told.
             refresh();
           }
-        }} />
+        }} />)}
 
       {/* Location - any place on earth, not just the five old cities. The
           picker saves the label together with its coordinates and timezone,
           which is what prayer times are computed from. */}
+      {shows('location') && (
       <LocationPicker
         className="settings-location-picker"
         rowLabel={t('Location')}
@@ -1042,8 +1055,9 @@ export default function SettingsPage() {
               },
             });
           }
-        }} />
+        }} />)}
 
+      {shows('calculationMethod') && (
       <SelectRow label={t('Calculation Method')}
         hint={t('Authorities differ on the solar angles used for Fajr and Isha.')}
         value={s.calculationMethod}
@@ -1053,8 +1067,9 @@ export default function SettingsPage() {
             setData({ ...data, settings: { ...s, calculationMethod: Number(value) } });
           }
         }}
-        renderLabel={(v) => (data.calculationMethods || []).find((m) => Number(m.id) === Number(v))?.label || 'Muslim World League (MWL)'} />
+        renderLabel={(v) => (data.calculationMethods || []).find((m) => Number(m.id) === Number(v))?.label || 'Muslim World League (MWL)'} />)}
 
+      {shows('asrSchool') && (
       <SelectRow label={t('Asr Calculation')}
         hint={t('Hanafi uses the later, longer shadow.')}
         value={s.asrSchool}
@@ -1064,8 +1079,9 @@ export default function SettingsPage() {
             setData({ ...data, settings: { ...s, asrSchool: Number(value) } });
           }
         }}
-        renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : t('Standard (Shafi, Maliki, Hanbali)'))} />
+        renderLabel={(v) => (Number(v) === 1 ? 'Hanafi' : t('Standard (Shafi, Maliki, Hanbali)'))} />)}
 
+      {shows('timeFormat') && (
       <SelectRow label={t('Time Format')}
         hint={t('Applies to prayer times on the timings page and in Telegram messages.')}
         value={s.timeFormat}
@@ -1081,12 +1097,13 @@ export default function SettingsPage() {
         renderLabel={(v) => {
           const entry = (data.timeFormats || []).find((item) => item.value === v);
           return entry ? `${t(entry.label)} · ${entry.sample}` : `${t('12-hour')} · 6:05 PM`;
-        }} />
+        }} />)}
 
       {/* Hijri date adjustment, as a normal settings row so it matches the
           calculation and time-format choices above. The timings page, the
           calendar and the Telegram digest read it on their next fetch, so
           there is nothing else to refresh here. */}
+      {shows('hijriAdjustment') && (
       <SelectRow
         label={t('Hijri Date Adjustment')}
         hint={t('Move the Hijri date to match your masjid\'s calendar. Prayer times stay the same.')}
@@ -1096,7 +1113,7 @@ export default function SettingsPage() {
           if (await theme.save({ hijriAdjustment: Number(value) })) {
             setData({ ...data, settings: { ...s, hijriAdjustment: Number(value) } });
           }
-        }} />
+        }} />)}
 
       </div>
       )}

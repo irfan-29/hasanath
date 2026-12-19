@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PageSettings from '../components/PageSettings';
 import { api } from '../services/api';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
@@ -129,8 +130,11 @@ export default function SalahTimingsPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header has-page-settings">
         <h1>{t('Salah Timings')}</h1>
+        <PageSettings section="preferences" title={t('Salah Timings')}
+          only={['location', 'calculationMethod', 'asrSchool', 'timeFormat', 'hijriAdjustment']}
+          onClose={(changed) => { if (changed) load(dateKey); }} />
       </div>
 
       {/*

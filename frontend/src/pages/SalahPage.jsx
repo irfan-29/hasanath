@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import PageSettings from '../components/PageSettings';
 import { Link } from 'react-router-dom';
 import { api as http, salah as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
@@ -330,9 +331,10 @@ export default function SalahPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header has-page-settings">
         <h1>{t('Salah Tracker')}</h1>
         <p>{t('Log and review your daily prayers')}</p>
+        {isLoggedIn && <PageSettings section="salah" onClose={() => load(findDate)} />}
       </div>
 
       {isLoggedIn && (
