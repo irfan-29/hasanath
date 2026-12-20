@@ -1601,6 +1601,41 @@ window.HASANATH_I18N = {
 
     // Guest welcome
     "Sign in to keep your progress": "اپنی پیش رفت محفوظ رکھنے کے لیے سائن اِن کریں",
-    "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "آپ حسنات کو بطور مہمان آزما رہے ہیں۔ اپنا نماز ریکارڈ، چیلنجز، بُک مارکس اور ترتیبات محفوظ رکھنے اور ہر ڈیوائس پر پانے کے لیے سائن اِن کریں یا اکاؤنٹ بنائیں۔ جو کچھ آپ ابھی ترتیب دیں گے وہ آپ کے ساتھ رہے گا۔"
+    "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "آپ حسنات کو بطور مہمان آزما رہے ہیں۔ اپنا نماز ریکارڈ، چیلنجز، بُک مارکس اور ترتیبات محفوظ رکھنے اور ہر ڈیوائس پر پانے کے لیے سائن اِن کریں یا اکاؤنٹ بنائیں۔ جو کچھ آپ ابھی ترتیب دیں گے وہ آپ کے ساتھ رہے گا۔",
+
+    // Posts media
+    "This video can’t be played here.": "یہ ویڈیو یہاں نہیں چل سکتی۔",
+    "Open the link": "لنک کھولیں",
+    "{name} video": "{name} ویڈیو",
+    "Open photo {n} of {total}": "{total} میں سے تصویر {n} کھولیں",
+    "Photo": "تصویر",
+    "Previous photo": "پچھلی تصویر",
+    "Next photo": "اگلی تصویر",
+    "Liked by": "پسند کرنے والے",
+    "Could not load the likes. Try again.": "پسندیدگیاں لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔",
+    "No likes yet.": "ابھی کوئی پسندیدگی نہیں۔",
+    "Friend": "دوست",
+    "edited": "ترمیم شدہ",
+    "Show posts from friends": "دوستوں کی پوسٹس دکھائیں",
+    "No posts from your friends yet.": "ابھی آپ کے دوستوں کی کوئی پوسٹ نہیں۔",
+    "This link isn’t a video that can play here. Paste a {sources} link.": "یہ لنک ایسی ویڈیو نہیں جو یہاں چل سکے۔ {sources} کا لنک چسپاں کریں۔",
+    "Photos can’t be added right now. Try again later, or post without them.": "ابھی تصاویر شامل نہیں ہو سکتیں۔ بعد میں کوشش کریں، یا ان کے بغیر پوسٹ کریں۔",
+    "That photo is too large. Try another one.": "یہ تصویر بہت بڑی ہے۔ کوئی اور آزمائیں۔",
+    "That photo could not be read. Try another one.": "یہ تصویر پڑھی نہیں جا سکی۔ کوئی اور آزمائیں۔",
+    "Video or reel": "ویڈیو یا ریل",
+    "{source} {kind} – ready to post.": "{source} {kind} – پوسٹ کے لیے تیار۔",
+    "Short": "Short",
+    "reel": "ریل",
+    "video": "ویڈیو",
+    "YouTube videos and Shorts, Instagram Reels and Facebook videos and Reels.": "YouTube ویڈیوز اور Shorts، Instagram Reels اور Facebook ویڈیوز اور Reels۔",
+    "Say something about it (optional)": "اس کے بارے میں کچھ کہیں (اختیاری)",
+    "Caption (optional)": "کیپشن (اختیاری)",
+    "Remove photo {n}": "تصویر {n} ہٹائیں",
+    "Add more photos": "مزید تصاویر شامل کریں",
+    "Add photos": "تصاویر شامل کریں",
+    "See who liked this, {n} like": "دیکھیں کس نے پسند کیا، {n} پسند",
+    "See who liked this, {n} likes": "دیکھیں کس نے پسند کیا، {n} پسند",
+    "A post can have up to {n} photo.": "ایک پوسٹ میں {n} تصویر تک ہو سکتی ہے۔",
+    "A post can have up to {n} photos.": "ایک پوسٹ میں {n} تصاویر تک ہو سکتی ہیں۔"
   }
 };

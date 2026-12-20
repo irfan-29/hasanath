@@ -13,6 +13,9 @@ import Avatar from '../components/Avatar';
 import NotFound from './NotFound';
 import { t, locale, tx, tn } from '../i18n';
 import { useRememberedTab } from '../hooks/useRememberedTab';
+import { PostVideo, PostImages, LikesSheet } from '../components/posts/PostMedia';
+import { parseVideoLink } from '../services/videoLinks';
+import { scaleImage } from '../utils/scaleImage';
 
 const REPORT_REASONS = [
   { value: 'spam', label: t('Spam or advertising') },
@@ -35,6 +38,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
   const [removed, setRemoved] = useState(false);
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [likesOpen, setLikesOpen] = useState(false);
   const moreRef = useRef(null);
   const moreButtonRef = useRef(null);
   // Report flow: a small dialog with a reason, not a browser prompt.
@@ -237,12 +241,14 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
   const date = (
     <p className="post-date post-card-date">
       <Link className="post-permalink" to={`/post/${post._id}`}>{post.postedDate}</Link>
+      {post.editedAt && <span className="post-edited"> · {t('edited')}</span>}
     </p>
   );
 
   const actions = (
     <div className="post-card-footer">
       <div className="post-card-actions">
+        <span className="post-like-wrap">
         <button
           type="button"
           className={`fav-btn post-like${likeState.liked ? ' is-active' : ''}`}
@@ -258,8 +264,15 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
           <span className="material-symbols-rounded">
             {likeState.liked ? 'favorite' : 'favorite_border'}
           </span>
-          {likeState.count > 0 && <span className="post-like-count">{likeState.count}</span>}
         </button>
+        {/* The count opens who liked it (signed in). */}
+        {likeState.count > 0 && (isLoggedIn ? (
+          <button type="button" className="post-like-count post-like-count-btn" onClick={() => setLikesOpen(true)}
+                  aria-label={tn(likeState.count, 'See who liked this, {n} like', 'See who liked this, {n} likes')}>
+            {likeState.count}
+          </button>
+        ) : <span className="post-like-count">{likeState.count}</span>)}
+        </span>
         <div className="post-action-group">
           <button type="button" className="post-share" data-share-url={permalink}
                   title={t('Copy link to this post')} aria-label={t('Copy link to this post')}>
@@ -381,16 +394,16 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
 
       {post.isVideo ? (
         <>
-          <div className="post-video-embed">
-            <iframe src={`https://www.youtube.com/embed/${post.content}`} allowFullScreen title={t('Embedded video')} />
-          </div>
+          {post.content && <p className="post-content">{post.content}</p>}
+          <PostVideo post={post} />
           {post.reference && <p className="post-reference">{post.reference}</p>}
           {date}
           {actions}
         </>
       ) : (
         <>
-          <p className="post-content">{post.content}</p>
+          {post.content && <p className="post-content">{post.content}</p>}
+          <PostImages images={post.images} />
           {post.reference && <p className="post-reference">{tx('Reference: {reference}', {
   reference: post.reference,
 })}</p>}
@@ -398,6 +411,8 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
           {actions}
         </>
       )}
+
+      {likesOpen && <LikesSheet postId={post._id} onClose={() => setLikesOpen(false)} />}
 
       {reportOpen && createPortal(
         <div className="confirm-overlay" role="presentation" onClick={() => !reportBusy && setReportOpen(false)}>
@@ -502,7 +517,7 @@ export function PostsPage() {
   const [data, setData] = useState({ loading: true, posts: [], permalinkBase: '', hasMore: false, nextCursor: null, likedCount: 0, canPostAt: null, postingClosed: false });
   const [composing, setComposing] = useState(false);
   // All posts or only the liked ones: opens on the one last used.
-  const [filter, setFilter] = useRememberedTab('posts', ['all', 'liked'], 'all');
+  const [filter, setFilter] = useRememberedTab('posts', ['all', 'friends', 'liked'], 'all');
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Guards against a slow first page landing after the filter has changed.
@@ -519,7 +534,7 @@ export function PostsPage() {
     if (soft) setRefreshing(true);
     else setData((d) => ({ ...d, loading: true }));
     try {
-      const result = await api.list({ liked: filter === 'liked' });
+      const result = await api.list({ liked: filter === 'liked', friends: filter === 'friends' });
       if (request !== requestRef.current) return;
       setData((d) => ({
         loading: false,
@@ -566,7 +581,7 @@ export function PostsPage() {
     const request = requestRef.current;
     setLoadingMore(true);
     try {
-      const result = await api.list({ before: data.nextCursor, liked: filter === 'liked' });
+      const result = await api.list({ before: data.nextCursor, liked: filter === 'liked', friends: filter === 'friends' });
       if (request !== requestRef.current) return;
       setData((d) => ({
         ...d,
@@ -612,6 +627,20 @@ export function PostsPage() {
           <span className="material-symbols-rounded" aria-hidden="true">add</span>
           {t('Add Post')}
         </button>
+
+        {isLoggedIn && (
+          <button
+            type="button"
+            className={`post-filter-toggle${filter === 'friends' ? ' is-active' : ''}`}
+            aria-pressed={filter === 'friends'}
+            aria-label={filter === 'friends' ? t('Show all posts') : t('Show posts from friends')}
+            title={filter === 'friends' ? t('Show all posts') : t('Show posts from friends')}
+            onClick={() => setFilter((current) => (current === 'friends' ? 'all' : 'friends'))}
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">groups</span>
+            {t('Friends')}
+          </button>
+        )}
 
         {isLoggedIn && (
           <button
@@ -666,7 +695,7 @@ export function PostsPage() {
         <p className="post-empty">
           {filter === 'liked'
             ? (data.hasMore ? t('Load more to see your other liked posts.') : t('You have not liked any posts yet.'))
-            : t('No posts yet.')}
+            : filter === 'friends' ? t('No posts from your friends yet.') : t('No posts yet.')}
         </p>
       ) : (
         visiblePosts.map((post) => (
@@ -701,47 +730,74 @@ export function PostsPage() {
   );
 }
 
-// Seed the edit field with something a person recognises. Stored values are
-// bare YouTube ids, but a legacy row may already hold a full URL.
-function videoLink(content) {
-  const value = String(content || '');
-  if (!value) return '';
-  return /^https?:\/\//i.test(value) ? value : `https://youtu.be/${value}`;
+// The camera icon for "Add photos" (drawn here: the icon font has no photo).
+function AddPhotoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z" />
+    </svg>
+  );
 }
 
+const MAX_PHOTOS = 4;
+const VIDEO_SOURCES = 'YouTube, Instagram or Facebook';
+
+// A post's words and up to four photos, or a video link (YouTube, Instagram
+// or Facebook, reels and Shorts too) with an optional caption. The link is
+// checked as it is typed, so a link that will not play is never posted. New
+// photos are scaled down on the phone and uploaded when the post is saved.
 function PostForm({ post, onClose, onSaved }) {
   const editing = Boolean(post);
   const toast = useToast();
   const [isVideo, setIsVideo] = useState(post ? Boolean(post.isVideo) : false);
-  const [link, setLink] = useState(post && post.isVideo ? videoLink(post.content) : '');
-  const [content, setContent] = useState(post && !post.isVideo ? (post.content || '') : '');
+  const [link, setLink] = useState(post && post.isVideo && post.video && !post.videoBroken ? post.video.url : (post && post.videoBroken && post.video ? post.video.url : ''));
+  const [content, setContent] = useState(post ? (post.content || '') : '');
   const [reference, setReference] = useState(post ? (post.reference || '') : '');
+  // Photos already on the post ({ url }) and new ones picked here ({ file, preview }).
+  const [photos, setPhotos] = useState(() => (post && post.images ? post.images.map((image) => ({ ...image })) : []));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const fileRef = useRef(null);
 
-  // Accept the URL forms people actually paste. The stored value is only the
-  // id, because the card builds `embed/<id>`; storing a full watch URL would
-  // make the player request embed/https://... and fail.
-  function extractId(raw) {
-    const value = String(raw || '').trim();
-    const match = value.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/)
-      || value.match(/[?&]v=([A-Za-z0-9_-]{6,})/)
-      || value.match(/\/embed\/([A-Za-z0-9_-]{6,})/)
-      || value.match(/\/shorts\/([A-Za-z0-9_-]{6,})/);
-    return match ? match[1] : value;
+  useEffect(() => () => photos.forEach((photo) => photo.preview && URL.revokeObjectURL(photo.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const parsed = isVideo ? parseVideoLink(link) : null;
+  const linkProblem = isVideo && link.trim() && !parsed;
+  const canSave = isVideo ? Boolean(parsed) : Boolean(content.trim() || photos.length);
+
+  function pickPhotos(event) {
+    const files = [...(event.target.files || [])].filter((file) => /^image\//.test(file.type));
+    event.target.value = '';
+    if (!files.length) return;
+    const room = MAX_PHOTOS - photos.length;
+    if (files.length > room) toast(tn(MAX_PHOTOS, 'A post can have up to {n} photo.', 'A post can have up to {n} photos.'));
+    setPhotos((list) => [...list, ...files.slice(0, Math.max(0, room)).map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
   }
 
-  const canSave = isVideo ? Boolean(link.trim()) : Boolean(content.trim());
+  function removePhoto(index) {
+    setPhotos((list) => {
+      const gone = list[index];
+      if (gone && gone.preview) URL.revokeObjectURL(gone.preview);
+      return list.filter((_, i) => i !== index);
+    });
+  }
 
   async function submit() {
     setSaving(true);
     setError('');
     try {
-      const payload = {
-        content: isVideo ? extractId(link) : content,
-        reference,
-        isVideo,
-      };
+      let images = [];
+      if (!isVideo) {
+        for (const photo of photos) {
+          if (photo.url) { images.push({ url: photo.url, width: photo.width, height: photo.height }); continue; }
+          const scaled = await scaleImage(photo.file);
+          const result = await api.uploadImage(scaled);
+          images.push(result.image);
+        }
+      }
+      const payload = isVideo
+        ? { isVideo: true, link: parsed.url, content: content.trim(), reference }
+        : { isVideo: false, content, reference, images };
       const result = editing ? await api.update(post._id, payload) : await api.create(payload);
       await onSaved(result && result.post);
       if (editing) toast(t('Post updated'));
@@ -751,6 +807,10 @@ function PostForm({ post, onClose, onSaved }) {
       else if (err.status === 403 && err.body?.error === 'account-too-new') {
         setError(t('New accounts wait a little before posting. You can share your first post {whenLabel}.', { whenLabel: whenLabel(err.body.allowedAt) }));
       }
+      else if (err.body?.error === 'bad-video-link') setError(t('This link isn’t a video that can play here. Paste a {sources} link.', { sources: VIDEO_SOURCES }));
+      else if (err.body?.error === 'storage-not-configured') setError(t('Photos can’t be added right now. Try again later, or post without them.'));
+      else if (err.body?.error === 'too-large') setError(t('That photo is too large. Try another one.'));
+      else if (err.message === 'decode' || err.message === 'encode' || err.message === 'canvas') setError(t('That photo could not be read. Try another one.'));
       else if (err.body?.error === 'posting-closed') setError(t('Posting is paused for now. Please try again later.'));
       else if (err.body?.error === 'posts-daily-limit') setError(t('Today’s posts are full. Please try again tomorrow.'));
       else if (err.status === 403) setError(t('You can only edit your own posts.'));
@@ -778,36 +838,72 @@ function PostForm({ post, onClose, onSaved }) {
           <button type="button" className={`btn ${isVideo ? 'btn-outline' : 'btn-primary'}`}
                   onClick={() => setIsVideo(false)} aria-pressed={!isVideo}>
             <span className="material-symbols-rounded" aria-hidden="true">edit_note</span>
-            {t('Text')}
+            {t('Post')}
           </button>
           <button type="button" className={`btn ${isVideo ? 'btn-primary' : 'btn-outline'}`}
                   onClick={() => setIsVideo(true)} aria-pressed={isVideo}>
             <span className="material-symbols-rounded" aria-hidden="true">videocam</span>
-            {t('Video')}
+            {t('Video or reel')}
           </button>
         </div>
       )}
 
       {isVideo && (
-        <div className="form-floating">
-          <input className="form-control" type="url" value={link} onChange={(e) => setLink(e.target.value)}
-                 placeholder="https://youtu.be/..." />
-          <label>{t('Video link')}</label>
+        <div className="post-video-field">
+          <div className="form-floating">
+            <input className={`form-control${linkProblem ? ' is-invalid' : ''}`} type="url" inputMode="url" value={link}
+                   onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/..."
+                   aria-invalid={linkProblem || undefined} aria-describedby="post-video-help" />
+            <label>{t('Video link')}</label>
+          </div>
+          <p id="post-video-help" className={`post-video-help${linkProblem ? ' is-error' : parsed ? ' is-ok' : ''}`}>
+            {linkProblem
+              ? t('This link isn’t a video that can play here. Paste a {sources} link.', { sources: VIDEO_SOURCES })
+              : parsed
+                ? t('{source} {kind} – ready to post.', {
+                  source: { youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook' }[parsed.provider],
+                  kind: parsed.kind === 'short' ? t('Short') : parsed.kind === 'reel' ? t('reel') : t('video'),
+                })
+                : t('YouTube videos and Shorts, Instagram Reels and Facebook videos and Reels.')}
+          </p>
         </div>
       )}
 
+      <div className="form-floating">
+        <textarea className="form-control" rows={isVideo ? 2 : 4} value={content} onChange={(e) => setContent(e.target.value)}
+                  placeholder={isVideo ? t('Say something about it (optional)') : t('Write something…')} />
+        <label>{isVideo ? t('Caption (optional)') : t('Content')}</label>
+      </div>
+
       {!isVideo && (
-        <div className="form-floating">
-          <textarea className="form-control" rows={4} value={content} onChange={(e) => setContent(e.target.value)}
-                    placeholder={t('Write something…')} />
-          <label>{t('Content')}</label>
+        <div className="post-photos-field">
+          {photos.length > 0 && (
+            <div className="post-photos-picked">
+              {photos.map((photo, index) => (
+                <div className="post-photo-thumb" key={photo.url || photo.preview}>
+                  <img src={photo.url || photo.preview} alt="" />
+                  <button type="button" aria-label={t('Remove photo {n}', { n: index + 1 })} onClick={() => removePhoto(index)} disabled={saving}>
+                    <span className="material-symbols-rounded" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {photos.length < MAX_PHOTOS && (
+            <button type="button" className="btn btn-outline post-add-photos" onClick={() => fileRef.current && fileRef.current.click()} disabled={saving}>
+              <AddPhotoIcon />
+              {photos.length ? t('Add more photos') : t('Add photos')}
+              <span className="post-add-photos-count">{photos.length}/{MAX_PHOTOS}</span>
+            </button>
+          )}
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={pickPhotos} />
         </div>
       )}
 
       <div className="form-floating">
         <input className="form-control" type="text" value={reference} onChange={(e) => setReference(e.target.value)}
-               placeholder={isVideo ? t('Description') : t('Reference')} />
-        <label>{isVideo ? t('Description') : t('Reference')}</label>
+               placeholder={t('Reference')} />
+        <label>{t('Reference')}</label>
       </div>
 
       {error && <div className="auth-alert" role="alert"><span className="material-symbols-rounded">error</span>{error}</div>}

@@ -22199,3 +22199,182 @@ body:has(.welcome-overlay) .bottom-sheet { z-index: 1701; }
 }
 .tabbar-sheet-head .tabbar-sheet-title { margin-bottom: 0; }
 .tabbar-sheet-head .page-settings-btn { margin: -0.5rem 0; color: rgba(237, 247, 243, 0.72); }
+
+/* ---- Posts: videos and reels, photos, who liked ---- */
+
+/* Reels and Shorts are tall; Instagram's frame also has its own header and
+   caption strip below the video. */
+.post-video-embed.is-tall {
+  aspect-ratio: 9 / 16;
+  width: min(100%, 340px);
+  max-height: 620px;
+  margin-inline: auto;
+}
+.post-video-embed.is-instagram { aspect-ratio: 9 / 15.5; background: var(--color-surface); }
+
+.post-video-broken {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  margin-bottom: 0.95rem;
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 14px;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+.post-video-broken p { margin: 0 0 0.25rem; color: var(--color-text); font-weight: 600; }
+.post-video-broken a { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--color-primary); font-weight: 700; word-break: break-all; }
+.post-video-broken a .material-symbols-rounded { font-size: 1rem; }
+
+.post-images {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 0.95rem;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-surface-tint);
+  aspect-ratio: 1 / 1;
+}
+.post-images.is-2 { grid-template-columns: 1fr 1fr; aspect-ratio: 2 / 1.25; }
+.post-images.is-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 4 / 3; }
+.post-images.is-3 .post-image:first-child { grid-row: span 2; }
+.post-images.is-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+.post-image {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.post-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.post-photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 0.5rem 4.5rem;
+  background: rgba(0, 0, 0, 0.92);
+}
+.post-photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+.post-photo-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 0.6rem);
+  inset-inline-end: 0.6rem;
+  display: inline-flex;
+  width: 2.6rem;
+  height: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+.post-photo-nav {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: #fff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.post-photo-nav button {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+.post-photo-nav button:disabled { opacity: 0.35; cursor: default; }
+html[dir="rtl"] .post-photo-nav .material-symbols-rounded { transform: scaleX(-1); }
+
+.post-edited { color: var(--color-text-muted); }
+
+/* The like count opens who liked the post. */
+.post-like-count-btn {
+  margin-inline-start: -0.35rem;
+  padding: 0.35rem 0.45rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.post-like-count-btn:hover { color: var(--color-primary); text-decoration: underline; }
+
+.post-likes-sheet { gap: 0; }
+.post-likes-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.post-likes-list { margin: 0; padding: 0; list-style: none; }
+.post-likes-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.1rem;
+  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.post-likes-list li:last-child .post-likes-row { border-bottom: 0; }
+.post-likes-names { display: grid; flex: 1 1 auto; min-width: 0; }
+.post-likes-names strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-likes-names span { color: var(--color-text-muted); font-size: 0.82rem; }
+.post-likes-friend {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+[data-theme="dark"] .post-likes-friend { color: var(--color-primary-light); }
+
+/* The form: the link check under the video link, and the photos. */
+.post-video-field .form-floating { margin-bottom: 0.3rem; }
+.post-video-help { margin: 0 0 0.9rem; color: var(--color-text-muted); font-size: 0.8rem; line-height: 1.4; }
+.post-video-help.is-error { color: var(--color-danger, #dc2626); }
+.post-video-help.is-ok { color: var(--color-primary); font-weight: 600; }
+
+.post-photos-field { margin-bottom: 0.9rem; }
+.post-photos-picked { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin-bottom: 0.6rem; }
+.post-photo-thumb { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 10px; background: var(--color-surface-tint); }
+.post-photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.post-photo-thumb button {
+  position: absolute;
+  top: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: inline-flex;
+  width: 1.6rem;
+  height: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  cursor: pointer;
+}
+.post-photo-thumb button .material-symbols-rounded { font-size: 1rem; }
+.post-add-photos { display: inline-flex; align-items: center; gap: 0.45rem; }
+.post-add-photos-count { color: var(--color-text-muted); font-size: 0.78rem; font-weight: 600; }
+/* The heart and its count stay together. */
+.post-like-wrap { display: inline-flex; align-items: center; }

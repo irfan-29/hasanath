@@ -1603,6 +1603,41 @@ window.HASANATH_I18N = {
 
     // Guest welcome
     "Sign in to keep your progress": "உங்கள் முன்னேற்றத்தைச் சேமிக்க உள்நுழையுங்கள்",
-    "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "நீங்கள் விருந்தினராக ஹசனாத்தைப் பயன்படுத்துகிறீர்கள். உங்கள் தொழுகைப் பதிவு, சவால்கள், புக்மார்க்குகள் மற்றும் அமைப்புகளைச் சேமித்து, ஒவ்வொரு சாதனத்திலும் பெற உள்நுழையுங்கள் அல்லது கணக்கு உருவாக்குங்கள். இப்போது அமைப்பவை உங்களுடன் வரும்."
+    "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "நீங்கள் விருந்தினராக ஹசனாத்தைப் பயன்படுத்துகிறீர்கள். உங்கள் தொழுகைப் பதிவு, சவால்கள், புக்மார்க்குகள் மற்றும் அமைப்புகளைச் சேமித்து, ஒவ்வொரு சாதனத்திலும் பெற உள்நுழையுங்கள் அல்லது கணக்கு உருவாக்குங்கள். இப்போது அமைப்பவை உங்களுடன் வரும்.",
+
+    // Posts media
+    "This video can’t be played here.": "இந்த வீடியோவை இங்கே இயக்க முடியாது.",
+    "Open the link": "இணைப்பைத் திற",
+    "{name} video": "{name} வீடியோ",
+    "Open photo {n} of {total}": "{total} இல் {n}வது படத்தைத் திற",
+    "Photo": "படம்",
+    "Previous photo": "முந்தைய படம்",
+    "Next photo": "அடுத்த படம்",
+    "Liked by": "விரும்பியவர்கள்",
+    "Could not load the likes. Try again.": "விருப்பங்களை ஏற்ற முடியவில்லை. மீண்டும் முயலுங்கள்.",
+    "No likes yet.": "இன்னும் விருப்பங்கள் இல்லை.",
+    "Friend": "நண்பர்",
+    "edited": "திருத்தப்பட்டது",
+    "Show posts from friends": "நண்பர்களின் பதிவுகளைக் காட்டு",
+    "No posts from your friends yet.": "உங்கள் நண்பர்களிடமிருந்து இன்னும் பதிவுகள் இல்லை.",
+    "This link isn’t a video that can play here. Paste a {sources} link.": "இந்த இணைப்பு இங்கே இயங்கக்கூடிய வீடியோ அல்ல. {sources} இணைப்பை ஒட்டுங்கள்.",
+    "Photos can’t be added right now. Try again later, or post without them.": "இப்போது படங்களைச் சேர்க்க முடியாது. பின்னர் முயலுங்கள், அல்லது படங்கள் இல்லாமல் பதிவிடுங்கள்.",
+    "That photo is too large. Try another one.": "அந்தப் படம் மிகப் பெரியது. வேறொன்றை முயலுங்கள்.",
+    "That photo could not be read. Try another one.": "அந்தப் படத்தைப் படிக்க முடியவில்லை. வேறொன்றை முயலுங்கள்.",
+    "Video or reel": "வீடியோ அல்லது ரீல்",
+    "{source} {kind} – ready to post.": "{source} {kind} – பதிவிடத் தயார்.",
+    "Short": "Short",
+    "reel": "ரீல்",
+    "video": "வீடியோ",
+    "YouTube videos and Shorts, Instagram Reels and Facebook videos and Reels.": "YouTube வீடியோக்கள், Shorts, Instagram Reels, Facebook வீடியோக்கள் மற்றும் Reels.",
+    "Say something about it (optional)": "இதைப் பற்றி ஏதாவது சொல்லுங்கள் (விருப்பம்)",
+    "Caption (optional)": "தலைப்பு (விருப்பம்)",
+    "Remove photo {n}": "{n}வது படத்தை நீக்கு",
+    "Add more photos": "மேலும் படங்களைச் சேர்",
+    "Add photos": "படங்களைச் சேர்",
+    "See who liked this, {n} like": "யார் விரும்பினார்கள் என்று பார், {n} விருப்பம்",
+    "See who liked this, {n} likes": "யார் விரும்பினார்கள் என்று பார், {n} விருப்பங்கள்",
+    "A post can have up to {n} photo.": "ஒரு பதிவில் {n} படம் வரை இருக்கலாம்.",
+    "A post can have up to {n} photos.": "ஒரு பதிவில் {n} படங்கள் வரை இருக்கலாம்."
   }
 };

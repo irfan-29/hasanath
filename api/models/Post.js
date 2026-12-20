@@ -23,6 +23,28 @@ const postSchema = new mongoose.Schema({
     reference: String,
     postedDate: String,
     isVideo: Boolean,
+    // A video post's player (api/utils/videoLinks.js): YouTube, Instagram or
+    // Facebook, and whether it is a tall reel or Short. `content` is then the
+    // optional caption. Video posts from before this kept the YouTube id in
+    // `content` and have no `video`; presentPost() reads those as before.
+    video: {
+        provider: { type: String, enum: ["youtube", "instagram", "facebook"] },
+        id: String,
+        kind: String,
+        url: String
+    },
+    // Up to four photos, stored on Vercel Blob under posts/<author>/ and
+    // removed with the post. The browser has already scaled each one down.
+    images: [{
+        _id: false,
+        url: String,
+        path: String,
+        width: Number,
+        height: Number
+    }],
+    // When the author last changed the post after publishing; shown as
+    // "edited".
+    editedAt: { type: Date, default: null },
     // Stored as ids rather than a counter so a person can like once and unlike
     // later. The list itself is never sent to the browser; presentPost() turns
     // it into a count plus a per-viewer flag.

@@ -28,6 +28,7 @@ const usernameUtil = require("./utils/username.js");
 const displayName = require("./utils/displayName.js");
 const avatarStore = require("./utils/avatarStore.js");
 const avatarUpload = require("./utils/avatarUpload.js");
+const videoLinks = require("./utils/videoLinks.js");
 const emailService = require("./services/email.js");
 const googleAuth = require("./services/googleAuth.js");
 const ownerProof = require("./services/ownerProof.js");
@@ -362,7 +363,59 @@ function presentPost(post, req) {
         return String(value) === userId;
     }));
     delete raw.likedBy;
+    // A video from before links were checked: a YouTube id plays as before;
+    // anything else (an Instagram link saved as if it were YouTube) is marked
+    // so the page says it cannot be played instead of showing an empty frame.
+    if (raw.isVideo && !(raw.video && raw.video.provider)) {
+        const parsed = videoLinks.parseVideoLink(raw.content);
+        if (parsed) {
+            raw.video = parsed;
+            raw.content = "";
+        } else {
+            raw.videoBroken = true;
+            raw.video = { url: raw.content };
+            raw.content = "";
+        }
+    }
+    if (Array.isArray(raw.images)) raw.images = raw.images.map(({ url, width, height }) => ({ url, width, height }));
     return raw;
+}
+
+// ---- What a post may hold ---------------------------------------------------
+
+const POST_MAX_IMAGES = 4;
+
+// The photos sent with a post: only pictures this author uploaded (their own
+// folder on the store), at most four. Anything else is dropped.
+function postImagesFrom(body, userId) {
+    const list = Array.isArray(body.images) ? body.images : [];
+    const folder = `posts/${String(userId)}/`;
+    const size = (value) => Math.min(Math.max(Math.round(Number(value) || 0), 0), 10000);
+    const out = [];
+    for (const item of list) {
+        if (!item || typeof item.url !== "string") continue;
+        let url;
+        try { url = new URL(item.url); } catch (err) { continue; }
+        const path = decodeURIComponent(url.pathname.replace(/^\//, ""));
+        if (url.protocol !== "https:" || !/\.public\.blob\.vercel-storage\.com$/.test(url.hostname) || !path.startsWith(folder)) continue;
+        out.push({ url: url.toString(), path, width: size(item.width), height: size(item.height) });
+        if (out.length >= POST_MAX_IMAGES) break;
+    }
+    return out;
+}
+
+// The parts of a post from a create or edit request, or { error }.
+function postPartsFrom(body, userId, { isVideo }) {
+    const content = String(body.content || "").trim();
+    const reference = String(body.reference || "").trim();
+    if (isVideo) {
+        const video = videoLinks.parseVideoLink(body.link || "");
+        if (!video) return { error: "bad-video-link" };
+        return { content, reference, video, images: [] };
+    }
+    const images = postImagesFrom(body, userId);
+    if (!content && !images.length) return { error: "empty-post" };
+    return { content, reference, images };
 }
 
 // global constants
@@ -1699,7 +1752,13 @@ app.get("/api/posts", async function(req, res){
         const page = postPageOf(req);
         const visible = postModeration.visibleFilter(viewer);
         const likedOnly = Boolean(viewer && req.query.liked === "1");
-        const filter = likedOnly ? { ...visible, likedBy: viewer._id } : visible;
+        // Posts by the viewer's friends (and the viewer's own).
+        const friendsOnly = Boolean(viewer && req.query.friends === "1");
+        let filter = likedOnly ? { ...visible, likedBy: viewer._id } : visible;
+        if (friendsOnly) {
+            const ids = await friendsService.friendIds(viewer._id);
+            filter = { $and: [visible, { author: { $in: [...ids, viewer._id] } }] };
+        }
 
         // Everything this page needs is asked for at the same moment, so the
         // request waits for the slowest answer rather than the sum of them:
@@ -1767,11 +1826,11 @@ app.post("/api/posts", requireLogin, requireCanPost, postAccountLimiter, async f
         weekday: "long", month: "short", day: "2-digit", year: "numeric"
     });
 
-    const content = String(req.body.content || "").trim();
     const isVideo = Boolean(req.body.isVideo);
-    // A video's content is its link; without one the embed is blank. The old
-    // check only guarded text posts, so an empty video was accepted.
-    if (!content) return res.status(400).json({ error: "empty-post" });
+    // A video needs a link the app can play (YouTube, Instagram, Facebook);
+    // a post needs words or a photo.
+    const parts = postPartsFrom(req.body, req.user._id, { isVideo });
+    if (parts.error) return res.status(400).json({ error: parts.error });
 
     try {
         const post = await Posts.create({
@@ -1780,9 +1839,11 @@ app.post("/api/posts", requireLogin, requireCanPost, postAccountLimiter, async f
             // Snapshot for the case where the account is later deleted. Live
             // posts render the populated author's current name instead.
             authorName: displayName.displayNameFor(req.user),
-            content,
-            reference: String(req.body.reference || ""),
+            content: parts.content,
+            reference: parts.reference,
             isVideo,
+            video: parts.video,
+            images: parts.images,
             status: "published"
         });
 
@@ -1858,6 +1919,49 @@ app.post("/api/posts/:id/like", requireLogin, async function(req, res){
     }
 });
 
+// Who liked a post, friends first, for signed-in readers who can see it.
+app.get("/api/posts/:id/likes", requireLogin, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "not-found" });
+    try {
+        const post = await Posts.findById(req.params.id).select("likedBy status author authorSuspended").lean();
+        if (!post || !postModeration.canView(post, req.user)) return res.status(404).json({ error: "not-found" });
+        const ids = (post.likedBy || []).slice(-500);
+        const [people, mine] = await Promise.all([
+            User.find({ _id: { $in: ids }, suspended: { $ne: true } }).select("username name avatarUrl").lean(),
+            friendsService.friendIds(req.user._id)
+        ]);
+        const friendSet = new Set(mine.map(String));
+        // Newest like first within each group.
+        const order = new Map(ids.map((id, index) => [String(id), index]));
+        const list = people
+            .map((user) => ({ ...friendsService.publicSummary(user), isFriend: friendSet.has(String(user._id)), isMe: String(user._id) === String(req.user._id) }))
+            .sort((a, b) => (Number(b.isFriend) - Number(a.isFriend)) || (order.get(b.id) - order.get(a.id)));
+        res.json({ likes: list, total: (post.likedBy || []).length });
+    } catch (err) {
+        console.error("api/posts/:id/likes:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// A photo for a post, uploaded before the post is sent. The browser has
+// scaled it down (about 1600px); the 4 MB ceiling is Vercel's own.
+app.post("/api/posts/images", requireLogin, requireCanPost, avatarUpload.singleAvatar, async function(req, res){
+    if (!avatarStore.isConfigured()) return res.status(503).json({ error: "storage-not-configured" });
+    if (!req.file) return res.status(400).json({ error: "no-file" });
+    try {
+        const uploaded = await avatarStore.uploadPostImage({ buffer: req.file.buffer, mimetype: req.file.mimetype, userId: req.user._id });
+        if (uploaded.error) {
+            const status = uploaded.error === "invalid-type" ? 400 : uploaded.error === "storage-not-configured" ? 503 : 502;
+            return res.status(status).json({ error: uploaded.error });
+        }
+        const size = (value) => Math.min(Math.max(Math.round(Number(value) || 0), 0), 10000);
+        res.status(201).json({ image: { url: uploaded.url, width: size(req.body.width), height: size(req.body.height) } });
+    } catch (err) {
+        console.error("api/posts/images:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
 // Edit a post. Ownership is decided from the stored author id, never from
 // anything in the body: the feed and profiles are public, so a client can send
 // any id it likes and the endpoint has to be the one that says no.
@@ -1877,12 +1981,20 @@ app.patch("/api/posts/:id", requireLogin, async function(req, res){
         // quietly bring it back.
         if (post.status === "rejected") return res.status(403).json({ error: "forbidden" });
 
-        const content = String(req.body.content || "").trim();
-        if (!content) return res.status(400).json({ error: "empty-post" });
+        const parts = postPartsFrom(req.body, req.user._id, { isVideo: Boolean(post.isVideo) });
+        if (parts.error) return res.status(400).json({ error: parts.error });
 
-        post.content = content;
-        post.reference = String(req.body.reference || "").trim();
+        const before = JSON.stringify([post.content, post.reference, post.video && post.video.url, (post.images || []).map((i) => i.url)]);
+        const removed = (post.images || []).filter((old) => !parts.images.some((kept) => kept.url === old.url));
+        post.content = parts.content;
+        post.reference = parts.reference;
+        if (post.isVideo) post.video = parts.video;
+        else post.images = parts.images;
+        const after = JSON.stringify([post.content, post.reference, post.video && post.video.url, (post.images || []).map((i) => i.url)]);
+        if (before !== after) post.editedAt = new Date();
         await post.save();
+        // Photos taken out of the post are taken off the store too.
+        for (const image of removed) avatarStore.deleteAvatar(image.path);
 
         const populated = await post.populate("author", "username name avatarUrl");
         res.json({ post: presentPost(populated, req) });
@@ -1904,6 +2016,7 @@ app.delete("/api/posts/:id", requireLogin, async function(req, res){
         }
 
         await post.deleteOne();
+        for (const image of post.images || []) avatarStore.deleteAvatar(image.path);
         // The reports pointed at a post that no longer exists. Leaving them
         // would keep deleted content in the moderation queue.
         await PostReport.deleteMany({ post: post._id });

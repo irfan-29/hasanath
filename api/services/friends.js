@@ -201,6 +201,16 @@ async function listFriends(userId) {
         .sort((a, b) => a.username.localeCompare(b.username));
 }
 
+// Just the ids of someone's friends, for filters (the Friends posts).
+async function friendIds(userId) {
+    if (!userId) return [];
+    const rows = await Friendship.find({
+        status: "accepted",
+        $or: [{ requester: userId }, { recipient: userId }]
+    }).select("requester recipient").lean();
+    return rows.map((row) => (String(row.requester) === String(userId) ? row.recipient : row.requester));
+}
+
 async function pendingList(userId, field) {
     const filter = field === "recipient"
         ? { recipient: userId, status: "pending" }
@@ -409,6 +419,7 @@ module.exports = {
     sendRequest,
     respond,
     listFriends,
+    friendIds,
     incomingRequests,
     outgoingRequests,
     removeFriend,

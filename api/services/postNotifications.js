@@ -63,7 +63,7 @@ async function announce(post, author, { toEveryone = true } = {}) {
         type: TYPE,
         actor: { id: author._id, username: author.username, displayName: name },
         title: "New post",
-        body: post.isVideo ? `${name} shared a video.` : `${name} shared a post.`,
+        body: post.isVideo ? `${name} shared a video.` : (post.images && post.images.length) ? `${name} shared a photo.` : `${name} shared a post.`,
         link: `/post/${post._id}`,
         data: { postId: String(post._id) }
     };

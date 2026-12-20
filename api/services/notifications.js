@@ -193,10 +193,14 @@ function buildSalahLogMessage(user, dateLabel) {
 function buildNewPostMessage(post) {
     const kind = post.isVideo ? "New video" : "New post";
     const lines = [`<b>Hasanath</b> — ${kind}`, ""];
-    if (post.isVideo) {
+    if (post.isVideo && post.video && post.video.url) {
+        if (post.content) lines.push(escapeHtml(post.content), "");
+        lines.push(`Watch: ${escapeHtml(post.video.url)}`);
+    } else if (post.isVideo) {
         lines.push(`Watch: https://youtu.be/${escapeHtml(post.content)}`);
     } else {
         lines.push(escapeHtml(post.content || ""));
+        if (post.images && post.images.length) lines.push("", post.images.length === 1 ? "With a photo." : `With ${post.images.length} photos.`);
     }
     if (post.reference) lines.push("", `<i>${escapeHtml(post.reference)}</i>`);
     if (post.authorName) lines.push("", `— ${escapeHtml(post.authorName)}`);

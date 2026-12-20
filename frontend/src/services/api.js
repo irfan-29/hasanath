@@ -541,7 +541,17 @@ function pageQuery(params) {
 export const posts = {
   // Posts arrive a page at a time. `before` is the id of the last post already
   // shown (the server's nextCursor); `liked` narrows the feed to liked posts.
-  list: ({ before, liked } = {}) => api.get(`/posts${pageQuery({ before, liked: liked ? 1 : '' })}`),
+  list: ({ before, liked, friends } = {}) => api.get(`/posts${pageQuery({ before, liked: liked ? 1 : '', friends: friends ? 1 : '' })}`),
+  // Who liked a post, friends first.
+  likes: (id) => api.get(`/posts/${id}/likes`),
+  // A photo, already scaled down, uploaded before the post is sent.
+  uploadImage: ({ blob, width, height, type }) => {
+    const formData = new FormData();
+    formData.append('width', String(width));
+    formData.append('height', String(height));
+    formData.append('file', blob, type === 'image/jpeg' ? 'photo.jpg' : 'photo.webp');
+    return api.request('/posts/images', { method: 'POST', formData });
+  },
   create: (payload) => api.post('/posts', payload),
   one: (id) => api.get(`/posts/${id}`),
   // PATCH, not PUT: only content/reference are accepted, and the server keeps
