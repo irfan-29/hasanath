@@ -22350,6 +22350,8 @@ html[dir="rtl"] .post-photo-nav .material-symbols-rounded { transform: scaleX(-1
   text-decoration: none;
 }
 .post-likes-list li:last-child .post-likes-row { border-bottom: 0; }
+.post-likes-row:visited,
+.post-likes-row:focus { color: var(--color-text); }
 .post-likes-names { display: grid; flex: 1 1 auto; min-width: 0; }
 .post-likes-names strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-likes-names span { color: var(--color-text-muted); font-size: 0.82rem; }
