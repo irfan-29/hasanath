@@ -1676,6 +1676,9 @@ window.HASANATH_I18N = {
     "{n} comments": "{n} கருத்துகள்",
 
     // Posts comments 2
-    "Write a comment…": "கருத்து எழுதுங்கள்…"
+    "Write a comment…": "கருத்து எழுதுங்கள்…",
+
+    // Share to post
+    "Post in Hasanath": "ஹசனாத்தில் பதிவிடு"
   }
 };

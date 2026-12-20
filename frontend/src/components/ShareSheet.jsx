@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { useSession } from '../hooks/useSession';
 import { drawShareImage, canvasToBlob } from '../services/ayahImage';
 import { canShareImages, shareImage, shareText } from '../services/share';
 import { t } from '../i18n';
@@ -32,7 +34,12 @@ function remember(key, choice) {
 
 export default function ShareSheet({
   title, heading, arabic, parts, defaults = {}, link, linkNote, fileName, choiceKey, onClose, onDone,
+  // An ayah can also be posted in Hasanath: the Posts form opens with its
+  // link, which shows there as the ayah's card.
+  postText = '',
 }) {
+  const navigate = useNavigate();
+  const { isLoggedIn } = useSession();
   const available = parts.filter((part) => part.text);
   const hasArabic = Boolean(arabic && arabic.text);
   const imagesWork = canShareImages();
@@ -235,6 +242,15 @@ export default function ShareSheet({
           <span className="material-symbols-rounded" aria-hidden="true">share</span>
           {choice.format === 'image' ? t('Share picture') : t('Share text')}
         </button>
+        {postText && isLoggedIn && (
+          <button type="button" className="btn btn-outline share-post" onClick={() => {
+            onClose();
+            navigate(`/posts?compose=${encodeURIComponent(postText)}`);
+          }}>
+            <span className="material-symbols-rounded" aria-hidden="true">edit_note</span>
+            {t('Post in Hasanath')}
+          </button>
+        )}
       </div>
     </>,
     document.body,
@@ -262,5 +278,6 @@ export function ayahShareProps(data, ayahNo, { kicker } = {}) {
     linkNote: t('The link to this ayah is always included.'),
     fileName: `hasanath-${data.surahNo}-${ayahNo}.png`,
     choiceKey: 'hasanath-share-ayah',
+    postText: `${window.location.origin}/surah/${data.surahNo}/${ayahNo}`,
   };
 }

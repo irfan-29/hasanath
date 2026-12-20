@@ -15,6 +15,7 @@ export function RichText({ text, mentionNames = [], className = 'post-content', 
   const parts = [];
   let last = 0;
   const value = String(text || '');
+  if (!value.trim()) return null;
   for (const match of value.matchAll(PIECES)) {
     const [whole, url, mention] = match;
     const at = match.index;
@@ -50,6 +51,18 @@ export function ayahLinkIn(text) {
   return { surahNo, ayahNo };
 }
 
+// The words without the ayah link, when its card is shown: the card opens
+// the reader already, so the bare address would only repeat it.
+export function withoutAyahLink(text) {
+  return String(text || '')
+    .split(/(\s+)/)
+    .filter((token) => !/hasanath[^\s]*\/surah\/\d|^\S*:\/\/[^\s]*\/surah\/\d/i.test(token))
+    .join('')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
+}
+
 const AYAH_CACHE = new Map();
 
 // The ayah a post links to, as a small card: its Arabic and the reader's own
@@ -69,7 +82,8 @@ export function AyahPreview({ surahNo, ayahNo }) {
   return (
     <Link className="post-ayah-card" to={`/surah/${surahNo}/${ayahNo}`}>
       <span className="post-ayah-kicker">{ayah.surahName} {surahNo}:{ayahNo}</span>
-      <span className="post-ayah-arabic" dir="rtl" lang="ar">{ayah.arabicText}</span>
+      <span className="post-ayah-arabic" dir="rtl" lang="ar"
+            style={ayah.favoriteFont ? { fontFamily: `'${ayah.favoriteFont}', serif` } : undefined}>{ayah.arabicText}</span>
       {ayah.translationText && <span className="post-ayah-translation" dir="auto">{ayah.translationText}</span>}
       <span className="post-ayah-open">
         {t('Open in the Quran')}

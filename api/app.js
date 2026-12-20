@@ -1236,7 +1236,9 @@ app.get("/api/quran/ayah/:surahNo/:ayahNo", async function(req, res){
             surahName: surah.surahName || "",
             arabicText: arabic,
             translationText: (translationJson && translationJson.chapter && translationJson.chapter[ayahNo - 1]?.text) || "",
-            translationLabel: translationJson ? `${lan} - ${author}` : ""
+            translationLabel: translationJson ? `${lan} - ${author}` : "",
+            // The reader's own Arabic font, as on the surah page.
+            favoriteFont: settings.favoriteFont || "QPC-Hafs"
         });
     } catch (err) {
         console.error("api/quran/ayah:", err.message);

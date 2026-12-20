@@ -22,7 +22,9 @@ function loadFriends() {
   return FRIENDS;
 }
 
-export function MentionTextarea({ value, onChange, inputRef, className = 'form-control', ...props }) {
+// `fieldClassName` goes on the wrapper and `children` (a floating label) come
+// right after the text box, so a `.form-floating` label still sits beside it.
+export function MentionTextarea({ value, onChange, inputRef, className = 'form-control', fieldClassName = '', children = null, ...props }) {
   const own = useRef(null);
   const ref = inputRef || own;
   const [query, setQuery] = useState(null);
@@ -59,7 +61,7 @@ export function MentionTextarea({ value, onChange, inputRef, className = 'form-c
 
   const open = query && list.length > 0;
   return (
-    <div className="mention-field">
+    <div className={`mention-field${fieldClassName ? ` ${fieldClassName}` : ''}`}>
       <textarea
         ref={ref}
         className={className}
@@ -77,6 +79,7 @@ export function MentionTextarea({ value, onChange, inputRef, className = 'form-c
         aria-expanded={open || undefined}
         {...props}
       />
+      {children}
       {open && (
         <ul className="mention-list" role="listbox" aria-label={t('Tag a friend')}>
           {list.map((person, index) => (

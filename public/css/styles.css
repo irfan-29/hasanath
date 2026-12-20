@@ -22496,3 +22496,4 @@ html[dir="rtl"] .post-ayah-open .material-symbols-rounded { transform: scaleX(-1
 html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX(-1); }
 .post-comment-form .post-error { flex-basis: 100%; margin: 0; }
 .post-comment-signin { margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--color-border-light); text-align: center; font-weight: 700; }
+.share-post { flex: 0 0 auto; justify-content: center; width: 100%; margin-top: 0.5rem; }

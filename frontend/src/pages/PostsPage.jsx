@@ -14,7 +14,7 @@ import NotFound from './NotFound';
 import { t, locale, tx, tn } from '../i18n';
 import { useRememberedTab } from '../hooks/useRememberedTab';
 import { PostVideo, PostImages, LikesSheet } from '../components/posts/PostMedia';
-import { RichText, AyahPreview, ayahLinkIn } from '../components/posts/RichText';
+import { RichText, AyahPreview, ayahLinkIn, withoutAyahLink } from '../components/posts/RichText';
 import { CommentsSheet, MentionTextarea } from '../components/posts/Comments';
 import { parseVideoLink } from '../services/videoLinks';
 import { scaleImage } from '../utils/scaleImage';
@@ -436,7 +436,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
         </>
       ) : (
         <>
-          {post.content && <RichText text={post.content} mentionNames={mentionNames} />}
+          {post.content && <RichText text={ayahLink ? withoutAyahLink(post.content) : post.content} mentionNames={mentionNames} />}
           <PostImages images={post.images} />
           {ayahLink && <AyahPreview surahNo={ayahLink.surahNo} ayahNo={ayahLink.ayahNo} />}
           {post.reference && <p className="post-reference">{tx('Reference: {reference}', {
@@ -551,7 +551,15 @@ function appendPosts(current, incoming) {
 export function PostsPage() {
   const { isLoggedIn } = useSession();
   const [data, setData] = useState({ loading: true, posts: [], permalinkBase: '', hasMore: false, nextCursor: null, likedCount: 0, canPostAt: null, postingClosed: false });
-  const [composing, setComposing] = useState(false);
+  // "Post in Hasanath" from an ayah's share sheet opens the form with the
+  // ayah's link (/posts?compose=<link>); the address is then tidied.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [startText] = useState(() => new URLSearchParams(location.search).get('compose') || '');
+  const [composing, setComposing] = useState(() => Boolean(startText));
+  useEffect(() => {
+    if (startText) navigate('/posts', { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // All posts or only the liked ones: opens on the one last used.
   const [filter, setFilter] = useRememberedTab('posts', ['all', 'friends', 'liked'], 'all');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -720,6 +728,7 @@ export function PostsPage() {
 
       {composing && (
         <PostForm
+          initialContent={startText}
           onClose={() => setComposing(false)}
           onSaved={async () => { setComposing(false); await load(); }}
         />
@@ -782,12 +791,12 @@ const VIDEO_SOURCES = 'YouTube, Instagram or Facebook';
 // or Facebook, reels and Shorts too) with an optional caption. The link is
 // checked as it is typed, so a link that will not play is never posted. New
 // photos are scaled down on the phone and uploaded when the post is saved.
-function PostForm({ post, onClose, onSaved }) {
+function PostForm({ post, onClose, onSaved, initialContent = '' }) {
   const editing = Boolean(post);
   const toast = useToast();
   const [isVideo, setIsVideo] = useState(post ? Boolean(post.isVideo) : false);
   const [link, setLink] = useState(post && post.isVideo && post.video && !post.videoBroken ? post.video.url : (post && post.videoBroken && post.video ? post.video.url : ''));
-  const [content, setContent] = useState(post ? (post.content || '') : '');
+  const [content, setContent] = useState(post ? (post.content || '') : initialContent);
   const [reference, setReference] = useState(post ? (post.reference || '') : '');
   // Photos already on the post ({ url }) and new ones picked here ({ file, preview }).
   const [photos, setPhotos] = useState(() => (post && post.images ? post.images.map((image) => ({ ...image })) : []));
@@ -798,6 +807,8 @@ function PostForm({ post, onClose, onSaved }) {
   useEffect(() => () => photos.forEach((photo) => photo.preview && URL.revokeObjectURL(photo.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const parsed = isVideo ? parseVideoLink(link) : null;
+  // An ayah link in the words shows its card as it will look in the post.
+  const composeAyah = !isVideo && !photos.length ? ayahLinkIn(content) : null;
   const linkProblem = isVideo && link.trim() && !parsed;
   const canSave = isVideo ? Boolean(parsed) : Boolean(content.trim() || photos.length);
 
@@ -905,11 +916,11 @@ function PostForm({ post, onClose, onSaved }) {
         </div>
       )}
 
-      <div className="form-floating">
-        <MentionTextarea rows={isVideo ? 2 : 4} value={content} onChange={setContent}
-                  placeholder={isVideo ? t('Say something about it (optional)') : t('Write something… @ to tag a friend')} />
+      <MentionTextarea fieldClassName="form-floating" rows={isVideo ? 2 : 4} value={content} onChange={setContent}
+                placeholder={isVideo ? t('Say something about it (optional)') : t('Write something… @ to tag a friend')}>
         <label>{isVideo ? t('Caption (optional)') : t('Content')}</label>
-      </div>
+      </MentionTextarea>
+      {!isVideo && composeAyah && <AyahPreview surahNo={composeAyah.surahNo} ayahNo={composeAyah.ayahNo} />}
 
       {!isVideo && (
         <div className="post-photos-field">

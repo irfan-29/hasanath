@@ -1674,6 +1674,9 @@ window.HASANATH_I18N = {
     "{n} comments": "{n} تبصرے",
 
     // Posts comments 2
-    "Write a comment…": "تبصرہ لکھیں…"
+    "Write a comment…": "تبصرہ لکھیں…",
+
+    // Share to post
+    "Post in Hasanath": "حسنات میں پوسٹ کریں"
   }
 };
