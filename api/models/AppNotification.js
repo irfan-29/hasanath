@@ -29,7 +29,13 @@ const appNotificationSchema = new mongoose.Schema({
             "challenge_reminder",
             // The same evening, about one friend challenge: who has checked
             // in, or be the first and top the leaderboard.
-            "challenge_friend_reminder"
+            "challenge_friend_reminder",
+            // Activity on the person's own posts (services/postActivity.js):
+            // likes (one row per post, "Aisha and 3 others liked your post"),
+            // a comment, and being tagged in a post or a comment.
+            "post_like",
+            "post_comment",
+            "post_mention"
         ]
     },
     // Who caused it. Copied rather than referenced so the row still reads

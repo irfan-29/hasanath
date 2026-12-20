@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { friends as friendsApi, posts as api } from '../services/api';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { useConfirm } from '../components/ConfirmProvider';
@@ -14,6 +14,8 @@ import NotFound from './NotFound';
 import { t, locale, tx, tn } from '../i18n';
 import { useRememberedTab } from '../hooks/useRememberedTab';
 import { PostVideo, PostImages, LikesSheet } from '../components/posts/PostMedia';
+import { RichText, AyahPreview, ayahLinkIn } from '../components/posts/RichText';
+import { CommentsSheet, MentionTextarea } from '../components/posts/Comments';
 import { parseVideoLink } from '../services/videoLinks';
 import { scaleImage } from '../utils/scaleImage';
 
@@ -28,7 +30,7 @@ const REPORT_REASONS = [
 // Reuses views/post-card.ejs's markup, which the shared stylesheet already
 // styles. The card is factored out because the feed, a profile and a permalink
 // all render it, and three copies is how they drift.
-export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDeleted, onBlocked }) {
+export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDeleted, onBlocked, openComments = false }) {
   const { username, isLoggedIn } = useSession();
   const navigate = useNavigate();
   const ask = useConfirm();
@@ -39,6 +41,14 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [likesOpen, setLikesOpen] = useState(false);
+  // Comments open from the button, or straight away from a notification's
+  // link (/post/:id?comments=1).
+  const [commentsOpen, setCommentsOpen] = useState(openComments);
+  const [commentCount, setCommentCount] = useState(post.commentCount || 0);
+  useEffect(() => { setCommentCount(post.commentCount || 0); }, [post.commentCount]);
+  const [mentionNames, setMentionNames] = useState(post.mentionNames || []);
+  useEffect(() => { setMentionNames(post.mentionNames || []); }, [post.mentionNames]);
+  const taggedHere = Boolean(username && mentionNames.includes(String(username).toLowerCase()));
   const moreRef = useRef(null);
   const moreButtonRef = useRef(null);
   // Report flow: a small dialog with a reason, not a browser prompt.
@@ -236,6 +246,18 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
     );
   }
 
+  const ayahLink = !post.isVideo && !(post.images && post.images.length) ? ayahLinkIn(post.content) : null;
+
+  async function removeMyTag() {
+    try {
+      const result = await api.untag(post._id);
+      setMentionNames(result.mentionNames || []);
+      toast(t('Your tag was removed.'));
+    } catch {
+      toast(t('Could not remove your tag.'), { kind: 'error' });
+    }
+  }
+
   // Card order: author line with the More menu on its right edge, then the
   // content, a quiet timestamp, and finally the Like/Share row.
   const date = (
@@ -272,6 +294,12 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
             {likeState.count}
           </button>
         ) : <span className="post-like-count">{likeState.count}</span>)}
+        <button type="button" className="fav-btn post-comment-btn" onClick={() => setCommentsOpen(true)}
+                aria-label={commentCount ? tn(commentCount, '{n} comment', '{n} comments') : t('Comment')}
+                title={t('Comments')}>
+          <span className="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
+          {commentCount > 0 && <span className="post-like-count">{commentCount}</span>}
+        </button>
         </span>
         <div className="post-action-group">
           <button type="button" className="post-share" data-share-url={permalink}
@@ -346,6 +374,12 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
                   </>
                 ) : (
                   <>
+                    {taggedHere && (
+                      <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); removeMyTag(); }}>
+                        <span className="material-symbols-rounded" aria-hidden="true">person_remove</span>
+                        {t('Remove my tag')}
+                      </button>
+                    )}
                     <button
                       type="button"
                       role="menuitem"
@@ -394,7 +428,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
 
       {post.isVideo ? (
         <>
-          {post.content && <p className="post-content">{post.content}</p>}
+          {post.content && <RichText text={post.content} mentionNames={mentionNames} />}
           <PostVideo post={post} />
           {post.reference && <p className="post-reference">{post.reference}</p>}
           {date}
@@ -402,8 +436,9 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
         </>
       ) : (
         <>
-          {post.content && <p className="post-content">{post.content}</p>}
+          {post.content && <RichText text={post.content} mentionNames={mentionNames} />}
           <PostImages images={post.images} />
+          {ayahLink && <AyahPreview surahNo={ayahLink.surahNo} ayahNo={ayahLink.ayahNo} />}
           {post.reference && <p className="post-reference">{tx('Reference: {reference}', {
   reference: post.reference,
 })}</p>}
@@ -413,6 +448,7 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
       )}
 
       {likesOpen && <LikesSheet postId={post._id} onClose={() => setLikesOpen(false)} />}
+      {commentsOpen && <CommentsSheet post={post} onClose={() => setCommentsOpen(false)} onCount={setCommentCount} />}
 
       {reportOpen && createPortal(
         <div className="confirm-overlay" role="presentation" onClick={() => !reportBusy && setReportOpen(false)}>
@@ -870,8 +906,8 @@ function PostForm({ post, onClose, onSaved }) {
       )}
 
       <div className="form-floating">
-        <textarea className="form-control" rows={isVideo ? 2 : 4} value={content} onChange={(e) => setContent(e.target.value)}
-                  placeholder={isVideo ? t('Say something about it (optional)') : t('Write something…')} />
+        <MentionTextarea rows={isVideo ? 2 : 4} value={content} onChange={setContent}
+                  placeholder={isVideo ? t('Say something about it (optional)') : t('Write something… @ to tag a friend')} />
         <label>{isVideo ? t('Caption (optional)') : t('Content')}</label>
       </div>
 
@@ -921,6 +957,8 @@ function PostForm({ post, onClose, onSaved }) {
 
 export function PostPage() {
   const { id } = useParams();
+  const location = useLocation();
+  const openComments = new URLSearchParams(location.search).get('comments') === '1';
   const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, post: null, permalinkBase: '' });
 
@@ -963,6 +1001,7 @@ export function PostPage() {
         onChanged={(updated) => setState((s) => ({ ...s, post: updated }))}
         onDeleted={() => navigate('/posts')}
         onBlocked={() => navigate('/posts')}
+        openComments={openComments}
       />
       <p className="post-back"><Link to="/posts">{t('← Back to all posts')}</Link></p>
     </>

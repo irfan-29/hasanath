@@ -301,6 +301,14 @@ const userSchema = new mongoose.Schema({
     // everyone (the default), only its friends, or nobody
     // (services/postNotifications.js).
     postNotifications: { type: String, enum: ["everyone", "friends", "off"], default: "everyone" },
+    // Notifications about this person's own posts and tags: likes on their
+    // posts, comments on them, and being tagged (services/postActivity.js).
+    // Each on unless switched off in Settings > Notifications.
+    postActivity: {
+        likes: { type: Boolean, default: true },
+        comments: { type: Boolean, default: true },
+        mentions: { type: Boolean, default: true }
+    },
     // The evening reminder to check in today's challenges
     // (services/challengeReminder.js): the time ("20:00", "21:00", "22:00")
     // or "off", the timezone the browser gave when it was chosen, and the

@@ -22394,3 +22394,105 @@ html[dir="rtl"] .post-photo-nav .material-symbols-rounded { transform: scaleX(-1
 .post-add-photos-count { color: var(--color-text-muted); font-size: 0.78rem; font-weight: 600; }
 /* The heart and its count stay together. */
 .post-like-wrap { display: inline-flex; align-items: center; }
+
+/* ---- Posts: comments, tags, ayah links ---- */
+.post-mention,
+.post-link { color: var(--color-primary); font-weight: 600; text-decoration: none; word-break: break-word; }
+[data-theme="dark"] .post-mention,
+[data-theme="dark"] .post-link { color: var(--color-primary-light); }
+
+.post-comment-btn { display: inline-flex; align-items: center; gap: 0.3rem; margin-inline-start: 0.6rem; }
+.post-comment-btn .post-like-count { color: var(--color-text-secondary); font-size: 0.9rem; font-weight: 700; }
+
+.post-ayah-card {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0.95rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.post-ayah-kicker { color: var(--color-primary); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.post-ayah-arabic { font-family: 'QPC-Hafs', 'Amiri', serif; font-size: 1.45rem; line-height: 2; text-align: right; }
+.post-ayah-translation { color: var(--color-text-secondary); font-size: 0.92rem; line-height: 1.55; }
+.post-ayah-open { display: inline-flex; align-items: center; gap: 0.1rem; color: var(--color-primary); font-size: 0.82rem; font-weight: 700; }
+.post-ayah-open .material-symbols-rounded { font-size: 1.1rem; }
+html[dir="rtl"] .post-ayah-open .material-symbols-rounded { transform: scaleX(-1); }
+
+/* The @ suggestions under a text box. */
+.mention-field { position: relative; }
+.mention-list {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  margin: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  list-style: none;
+}
+.mention-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+.mention-list button.is-active { background: var(--color-primary-glow); }
+/* In the comment box at the bottom of the sheet, suggestions open upwards. */
+.post-comment-form .mention-list { top: auto; bottom: calc(100% + 4px); }
+
+.post-comments-sheet { gap: 0; height: min(82vh, 720px); }
+.post-comments-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0.5rem; }
+.post-comments-list { margin: 0; padding: 0; list-style: none; }
+.post-comment { display: flex; gap: 0.65rem; padding: 0.6rem 0; }
+.post-comment.is-hidden { opacity: 0.65; }
+.post-comment-avatar { flex: 0 0 auto; width: 2.1rem; }
+.post-comment-main { flex: 1 1 auto; min-width: 0; }
+.post-comment-head { display: flex; align-items: baseline; gap: 0.5rem; }
+.post-comment-name { color: var(--color-text); font-size: 0.9rem; font-weight: 800; text-decoration: none; }
+.post-comment-time { color: var(--color-text-muted); font-size: 0.78rem; }
+.post-comment-text { margin: 0.1rem 0 0; color: var(--color-text); font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.post-comment-note { margin: 0.25rem 0 0; color: var(--color-text-muted); font-size: 0.78rem; }
+.post-comment-actions { display: flex; gap: 0.9rem; margin-top: 0.2rem; }
+.post-comment-actions button { padding: 0.15rem 0; border: 0; background: none; color: var(--color-text-muted); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
+.post-comment-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border-light);
+}
+.post-comment-form .mention-field { flex: 1 1 auto; min-width: 0; }
+.post-comment-input { min-height: 2.75rem; max-height: 8rem; resize: none; border-radius: 22px; padding: 0.65rem 1rem; }
+.post-comment-send {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  cursor: pointer;
+}
+.post-comment-send:disabled { opacity: 0.4; cursor: default; }
+html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX(-1); }
+.post-comment-form .post-error { flex-basis: 100%; margin: 0; }
+.post-comment-signin { margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--color-border-light); text-align: center; font-weight: 700; }

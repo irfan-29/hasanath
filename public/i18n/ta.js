@@ -1638,6 +1638,44 @@ window.HASANATH_I18N = {
     "See who liked this, {n} like": "யார் விரும்பினார்கள் என்று பார், {n} விருப்பம்",
     "See who liked this, {n} likes": "யார் விரும்பினார்கள் என்று பார், {n} விருப்பங்கள்",
     "A post can have up to {n} photo.": "ஒரு பதிவில் {n} படம் வரை இருக்கலாம்.",
-    "A post can have up to {n} photos.": "ஒரு பதிவில் {n} படங்கள் வரை இருக்கலாம்."
+    "A post can have up to {n} photos.": "ஒரு பதிவில் {n} படங்கள் வரை இருக்கலாம்.",
+
+    // Posts comments
+    "Tag a friend": "நண்பரைக் குறிப்பிடு",
+    "now": "இப்போது",
+    "{n}m": "{n} நி",
+    "{n}h": "{n} ம",
+    "You are commenting too often. Wait a minute and try again.": "நீங்கள் அடிக்கடி கருத்திடுகிறீர்கள். ஒரு நிமிடம் காத்திருந்து மீண்டும் முயலுங்கள்.",
+    "Could not send that comment. Try again.": "அந்தக் கருத்தை அனுப்ப முடியவில்லை. மீண்டும் முயலுங்கள்.",
+    "Delete this comment?": "இந்தக் கருத்தை நீக்கவா?",
+    "Could not delete that comment.": "அந்தக் கருத்தை நீக்க முடியவில்லை.",
+    "Report this comment?": "இந்தக் கருத்தைப் புகாரளிக்கவா?",
+    "Reports are anonymous. If several people report a comment, it is hidden until a moderator looks at it.": "புகார்கள் அநாமதேயமானவை. பலர் ஒரு கருத்தைப் புகாரளித்தால், மதிப்பாய்வாளர் பார்க்கும் வரை அது மறைக்கப்படும்.",
+    "Report": "புகாரளி",
+    "Comments": "கருத்துகள்",
+    "Could not load the comments. Try again.": "கருத்துகளை ஏற்ற முடியவில்லை. மீண்டும் முயலுங்கள்.",
+    "No comments yet. Be the first.": "இன்னும் கருத்துகள் இல்லை. முதலில் நீங்கள் எழுதுங்கள்.",
+    "Write a comment… @ to tag a friend": "கருத்து எழுதுங்கள்… நண்பரைக் குறிப்பிட @",
+    "Write a comment": "கருத்து எழுதுங்கள்",
+    "Send": "அனுப்பு",
+    "Sign in to comment": "கருத்திட உள்நுழையுங்கள்",
+    "Open in the Quran": "குர்ஆனில் திற",
+    "Likes": "விருப்பங்கள்",
+    "“Aisha and 3 others liked your post”": "“ஆயிஷாவும் மேலும் 3 பேரும் உங்கள் பதிவை விரும்பினர்”",
+    "When someone comments on your post": "யாராவது உங்கள் பதிவில் கருத்திடும்போது",
+    "Tags": "குறிப்புகள்",
+    "When a friend tags you in a post or a comment": "ஒரு நண்பர் பதிவில் அல்லது கருத்தில் உங்களைக் குறிப்பிடும்போது",
+    "Your posts": "உங்கள் பதிவுகள்",
+    "When people like or comment on your posts, or tag you.": "உங்கள் பதிவுகளை யாராவது விரும்பும்போது, கருத்திடும்போது, அல்லது உங்களைக் குறிப்பிடும்போது.",
+    "Your tag was removed.": "உங்கள் குறிப்பு நீக்கப்பட்டது.",
+    "Could not remove your tag.": "உங்கள் குறிப்பை நீக்க முடியவில்லை.",
+    "Comment": "கருத்து",
+    "Remove my tag": "என் குறிப்பை நீக்கு",
+    "Write something… @ to tag a friend": "ஏதாவது எழுதுங்கள்… நண்பரைக் குறிப்பிட @",
+    "{n} comment": "{n} கருத்து",
+    "{n} comments": "{n} கருத்துகள்",
+
+    // Posts comments 2
+    "Write a comment…": "கருத்து எழுதுங்கள்…"
   }
 };

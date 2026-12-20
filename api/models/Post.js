@@ -45,6 +45,14 @@ const postSchema = new mongoose.Schema({
     // When the author last changed the post after publishing; shown as
     // "edited".
     editedAt: { type: Date, default: null },
+    // How many comments are showing (PostComment), kept here so the feed can
+    // show the count without counting.
+    commentCount: { type: Number, default: 0 },
+    // Friends of the author tagged with @username in the post.
+    mentions: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    // Their usernames as they were when tagged, so the page can link them
+    // without looking anyone up.
+    mentionNames: [String],
     // Stored as ids rather than a counter so a person can like once and unlike
     // later. The list itself is never sent to the browser; presentPost() turns
     // it into a count plus a per-viewer flag.

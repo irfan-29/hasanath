@@ -19,7 +19,7 @@ const REASON_LABELS = {
 
 export default function ModerationPanel() {
   const toast = useToast();
-  const [state, setState] = useState({ loading: true, posts: [], reports: [] });
+  const [state, setState] = useState({ loading: true, posts: [], reports: [], comments: [] });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
@@ -27,10 +27,10 @@ export default function ModerationPanel() {
     setState((current) => ({ ...current, loading: true }));
     try {
       const data = await moderation.queue();
-      setState({ loading: false, posts: data.posts || [], reports: data.reports || [] });
+      setState({ loading: false, posts: data.posts || [], reports: data.reports || [], comments: data.comments || [] });
       setError('');
     } catch (err) {
-      setState({ loading: false, posts: [], reports: [] });
+      setState({ loading: false, posts: [], reports: [], comments: [] });
       setError(err.status === 403 ? 'This account is not a moderator.' : 'Could not load the moderation queue.');
     }
   }, []);
@@ -53,6 +53,21 @@ export default function ModerationPanel() {
       await load();
     } catch (err) {
       setError('Could not update that post.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function actOnComment(id, action) {
+    if (busy) return;
+    setBusy(`c:${id}`);
+    setError('');
+    try {
+      await moderation.comment(id, action);
+      toast(action === 'keep' ? 'Comment kept' : 'Comment removed', { kind: action === 'keep' ? undefined : 'delete' });
+      await load();
+    } catch {
+      setError('Could not update that comment.');
     } finally {
       setBusy('');
     }
@@ -197,6 +212,44 @@ export default function ModerationPanel() {
             </article>
           ))
         )}
+      </section>
+
+      <section className="account-card">
+        <h3 className="moderation-title">
+          <span className="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
+          Reported comments
+          <span className="moderation-count">{state.comments.length}</span>
+        </h3>
+        <p className="account-hint">
+          A comment reported by three people is hidden until it is reviewed. Keep
+          restores it and clears its reports; Remove deletes it.
+        </p>
+        {state.comments.length === 0 ? (
+          <p className="post-empty">No reported comments.</p>
+        ) : state.comments.map((comment) => (
+          <article className="moderation-item" key={comment.id}>
+            <div className="moderation-meta">
+              <span className="moderation-author">
+                {(comment.author && (comment.author.name || comment.author.username)) || 'Unknown'}
+                {comment.author && comment.author.username ? ` (@${comment.author.username})` : ''}
+              </span>
+              <span className="moderation-reason">{comment.reports} {comment.reports === 1 ? 'report' : 'reports'}{comment.hidden ? ' · hidden' : ''}</span>
+              <span>{comment.reasons.map((r) => REASON_LABELS[r] || r).join(', ')}</span>
+            </div>
+            <p className="post-content">{comment.content}</p>
+            <Link className="moderation-link" to={`/post/${comment.postId}?comments=1`}>Open the post</Link>
+            <div className="moderation-actions">
+              <button type="button" className="btn btn-outline btn-sm" disabled={busy === `c:${comment.id}`} onClick={() => actOnComment(comment.id, 'keep')}>
+                <span className="material-symbols-rounded" aria-hidden="true">check</span>
+                Keep
+              </button>
+              <button type="button" className="btn btn-danger-outline btn-sm" disabled={busy === `c:${comment.id}`} onClick={() => actOnComment(comment.id, 'remove')}>
+                <span className="material-symbols-rounded" aria-hidden="true">delete</span>
+                Remove
+              </button>
+            </div>
+          </article>
+        ))}
       </section>
     </>
   );

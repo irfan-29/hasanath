@@ -401,6 +401,8 @@ async function surahAudio(surahNo, reciter) {
 
 export const quran = {
   index: quranIndex,
+  // One ayah with the primary translation, for a shared ayah link in a post.
+  ayah: (surahNo, ayahNo) => api.get(`/quran/ayah/${surahNo}/${ayahNo}`),
   // Transient: the server picks a surah and ayah at random and does not store
   // it, so the daily ayah is unchanged when the page is opened again.
   randomAyah: () => api.get('/quran/random-ayah'),
@@ -544,6 +546,12 @@ export const posts = {
   list: ({ before, liked, friends } = {}) => api.get(`/posts${pageQuery({ before, liked: liked ? 1 : '', friends: friends ? 1 : '' })}`),
   // Who liked a post, friends first.
   likes: (id) => api.get(`/posts/${id}/likes`),
+  comments: (id) => api.get(`/posts/${id}/comments`),
+  addComment: (id, content) => api.post(`/posts/${id}/comments`, { content }),
+  deleteComment: (commentId) => api.request(`/comments/${commentId}`, { method: 'DELETE' }),
+  reportComment: (commentId, reason) => api.post(`/comments/${commentId}/report`, { reason }),
+  // Take yourself off a post you were tagged in.
+  untag: (id) => api.request(`/posts/${id}/mention`, { method: 'DELETE' }),
   // A photo, already scaled down, uploaded before the post is sent.
   uploadImage: ({ blob, width, height, type }) => {
     const formData = new FormData();
@@ -576,6 +584,8 @@ export const moderation = {
   queue: () => api.get('/admin/moderation'),
   approve: (id) => api.post(`/admin/posts/${id}/approve`, {}),
   reject: (id) => api.post(`/admin/posts/${id}/reject`, {}),
+  // A reported comment: 'keep' (restore) or 'remove'.
+  comment: (id, action) => api.post(`/admin/comments/${id}/${action}`, {}),
 };
 
 // The admin portal. Same gate as moderation, split by task so each panel only

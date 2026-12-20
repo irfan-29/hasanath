@@ -29,6 +29,8 @@ const displayName = require("./utils/displayName.js");
 const avatarStore = require("./utils/avatarStore.js");
 const avatarUpload = require("./utils/avatarUpload.js");
 const videoLinks = require("./utils/videoLinks.js");
+const postActivity = require("./services/postActivity.js");
+const PostComment = require("./models/PostComment.js");
 const emailService = require("./services/email.js");
 const googleAuth = require("./services/googleAuth.js");
 const ownerProof = require("./services/ownerProof.js");
@@ -378,6 +380,9 @@ function presentPost(post, req) {
         }
     }
     if (Array.isArray(raw.images)) raw.images = raw.images.map(({ url, width, height }) => ({ url, width, height }));
+    raw.commentCount = raw.commentCount || 0;
+    raw.mentionNames = raw.mentionNames || [];
+    delete raw.mentions;
     return raw;
 }
 
@@ -1206,6 +1211,39 @@ app.get("/api/quran/random-ayah", async function(req, res){
     });
 });
 
+// One ayah: its Arabic and the reader's primary translation, for the card a
+// shared ayah link shows inside a post.
+app.get("/api/quran/ayah/:surahNo/:ayahNo", async function(req, res){
+    const surahNo = Number(req.params.surahNo);
+    const ayahNo = Number(req.params.ayahNo);
+    if (!Number.isInteger(surahNo) || surahNo < 1 || surahNo > 114 || !Number.isInteger(ayahNo) || ayahNo < 1) {
+        return res.status(404).json({ error: "not-found" });
+    }
+    try {
+        const settings = await userData.getSettings(req);
+        const { id, lan, author } = parseEdition(getPrimaryEdition(settings) || DEFAULT_TRANSLATION);
+        const [surah, translationJson] = await Promise.all([
+            cachedJsonOrNull(`https://quranapi.pages.dev/api/${surahNo}.json`),
+            cachedJson(`https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/${id}/${surahNo}.json`).catch(() => null)
+        ]);
+        if (!surah) return res.status(503).json({ error: "surah-unavailable" });
+        const arabic = (surah.arabic1 && surah.arabic1[ayahNo - 1]) || "";
+        if (!arabic) return res.status(404).json({ error: "not-found" });
+        res.set("Cache-Control", "private, max-age=3600");
+        res.json({
+            surahNo,
+            ayahNo,
+            surahName: surah.surahName || "",
+            arabicText: arabic,
+            translationText: (translationJson && translationJson.chapter && translationJson.chapter[ayahNo - 1]?.text) || "",
+            translationLabel: translationJson ? `${lan} - ${author}` : ""
+        });
+    } catch (err) {
+        console.error("api/quran/ayah:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
 // One surah: Arabic plus the reader's chosen translations. This is the payload
 // the reader page renders from, so it carries no HTML.
 // The reader's own part of a surah, for a surah whose text is already on the
@@ -1831,6 +1869,8 @@ app.post("/api/posts", requireLogin, requireCanPost, postAccountLimiter, async f
     // a post needs words or a photo.
     const parts = postPartsFrom(req.body, req.user._id, { isVideo });
     if (parts.error) return res.status(400).json({ error: parts.error });
+    // Friends tagged with @username (only friends can be tagged).
+    const tagged = await postActivity.mentionedFriends(req.user, parts.content).catch(() => []);
 
     try {
         const post = await Posts.create({
@@ -1844,6 +1884,8 @@ app.post("/api/posts", requireLogin, requireCanPost, postAccountLimiter, async f
             isVideo,
             video: parts.video,
             images: parts.images,
+            mentions: tagged.map((p) => p._id),
+            mentionNames: tagged.map((p) => p.username),
             status: "published"
         });
 
@@ -1867,6 +1909,12 @@ app.post("/api/posts", requireLogin, requireCanPost, postAccountLimiter, async f
             await postNotifications.announce(post, req.user, { toEveryone: established });
         } catch (err) {
             console.error("notify: new post rows -", err.message);
+        }
+
+        try {
+            await postActivity.notifyMentions({ people: tagged, writer: req.user, post });
+        } catch (err) {
+            console.error("notify: post mentions -", err.message);
         }
 
         res.status(201).json({ post: presentPost(post, req) });
@@ -1911,6 +1959,9 @@ app.post("/api/posts/:id/like", requireLogin, async function(req, res){
         if (liked) post.likedBy.push(req.user._id);
         else post.likedBy.splice(index, 1);
         await post.save();
+        if (liked) {
+            try { await postActivity.notifyLike(post, req.user); } catch (err) { console.error("notify: like -", err.message); }
+        }
 
         res.json({ ok: true, liked, likeCount: post.likedBy.length });
     } catch (err) {
@@ -1962,6 +2013,189 @@ app.post("/api/posts/images", requireLogin, requireCanPost, avatarUpload.singleA
     }
 });
 
+// ---- Comments ---------------------------------------------------------------
+//
+// Any signed-in reader may comment on a post they can see. A comment can be
+// deleted by whoever wrote it, by the post's author and by admins. Three
+// distinct reports hide a comment until an admin looks at it (Admin >
+// Moderation); its writer still sees it, marked as hidden.
+
+const COMMENT_HIDE_AT = 3;
+const COMMENT_PAGE = 200;
+
+function presentComment(comment, viewer, post) {
+    const author = comment.author && comment.author.username ? comment.author : null;
+    const viewerId = viewer ? String(viewer._id) : "";
+    const mine = Boolean(viewerId && author && String(author._id) === viewerId);
+    return {
+        id: String(comment._id),
+        content: comment.content,
+        mentionNames: comment.mentionNames || [],
+        createdAt: comment.createdAt,
+        author: author ? { id: String(author._id), username: author.username, name: author.name || "", avatarUrl: author.avatarUrl || "" } : null,
+        hidden: comment.status === "hidden",
+        mine,
+        canDelete: Boolean(viewer && (mine || String(post.author) === viewerId || postModeration.isAdmin(viewer)))
+    };
+}
+
+async function visiblePost(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) { res.status(404).json({ error: "not-found" }); return null; }
+    const viewer = req.isAuthenticated() ? req.user : null;
+    const post = await Posts.findById(req.params.id);
+    if (!post || !postModeration.canView(post, viewer)) { res.status(404).json({ error: "not-found" }); return null; }
+    return post;
+}
+
+app.get("/api/posts/:id/comments", async function(req, res){
+    try {
+        const post = await visiblePost(req, res);
+        if (!post) return;
+        const viewer = req.isAuthenticated() ? req.user : null;
+        const shown = viewer
+            ? { $or: [{ status: "published" }, { author: viewer._id }] }
+            : { status: "published" };
+        const rows = await PostComment.find({ post: post._id, ...shown })
+            .sort({ createdAt: -1 })
+            .limit(COMMENT_PAGE)
+            .populate("author", "username name avatarUrl suspended")
+            .lean();
+        const comments = rows
+            .filter((row) => row.author && !row.author.suspended)
+            .reverse()
+            .map((row) => presentComment(row, viewer, post));
+        res.json({ comments, commentCount: post.commentCount || 0 });
+    } catch (err) {
+        console.error("api/posts/:id/comments:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+app.post("/api/posts/:id/comments", requireLogin, async function(req, res){
+    try {
+        const post = await visiblePost(req, res);
+        if (!post) return;
+        if (post.status !== "published" && post.status) return res.status(403).json({ error: "forbidden" });
+        const content = String(req.body.content || "").trim();
+        if (!content) return res.status(400).json({ error: "empty-comment" });
+        if (content.length > 1000) return res.status(400).json({ error: "too-long" });
+        // A burst of comments from one account in a short time is refused.
+        const recent = await PostComment.countDocuments({ author: req.user._id, createdAt: { $gt: new Date(Date.now() - 60 * 1000) } });
+        if (recent >= 6 && !postModeration.isAdmin(req.user)) return res.status(429).json({ error: "rate-limited", retryAfter: 60 });
+
+        const tagged = await postActivity.mentionedFriends(req.user, content).catch(() => []);
+        const comment = await PostComment.create({
+            post: post._id,
+            author: req.user._id,
+            content,
+            mentions: tagged.map((p) => p._id),
+            mentionNames: tagged.map((p) => p.username)
+        });
+        await Posts.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
+        try {
+            await postActivity.notifyComment(post, comment, req.user);
+            await postActivity.notifyMentions({ people: tagged, writer: req.user, post, comment });
+        } catch (err) {
+            console.error("notify: comment -", err.message);
+        }
+        const populated = await comment.populate("author", "username name avatarUrl");
+        res.status(201).json({ comment: presentComment(populated, req.user, post), commentCount: (post.commentCount || 0) + 1 });
+    } catch (err) {
+        console.error("api/posts/:id/comments POST:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+app.delete("/api/comments/:id", requireLogin, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "not-found" });
+    try {
+        const comment = await PostComment.findById(req.params.id);
+        if (!comment) return res.status(404).json({ error: "not-found" });
+        const post = await Posts.findById(comment.post).select("author commentCount");
+        const me = String(req.user._id);
+        const allowed = String(comment.author) === me || (post && String(post.author) === me) || postModeration.isAdmin(req.user);
+        if (!allowed) return res.status(403).json({ error: "forbidden" });
+        await comment.deleteOne();
+        if (post && comment.status === "published") await Posts.updateOne({ _id: post._id, commentCount: { $gt: 0 } }, { $inc: { commentCount: -1 } });
+        await postActivity.retract({ commentId: comment._id });
+        res.json({ ok: true });
+    } catch (err) {
+        console.error("api/comments/:id DELETE:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+app.post("/api/comments/:id/report", requireLogin, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "not-found" });
+    const reason = String(req.body.reason || "other");
+    if (!["spam", "harassment", "misinformation", "other"].includes(reason)) return res.status(400).json({ error: "invalid-reason" });
+    try {
+        const comment = await PostComment.findById(req.params.id);
+        if (!comment || comment.status !== "published") return res.status(404).json({ error: "not-found" });
+        if (String(comment.author) === String(req.user._id)) return res.status(400).json({ error: "own-comment" });
+        if (!(comment.reports || []).some((r) => String(r.reporter) === String(req.user._id))) {
+            comment.reports.push({ reporter: req.user._id, reason });
+        }
+        let hidden = false;
+        if (comment.reports.length >= COMMENT_HIDE_AT && !comment.reviewedAt) {
+            comment.status = "hidden";
+            hidden = true;
+            await Posts.updateOne({ _id: comment.post, commentCount: { $gt: 0 } }, { $inc: { commentCount: -1 } });
+        }
+        await comment.save();
+        res.json({ ok: true, hidden });
+    } catch (err) {
+        console.error("api/comments/:id/report:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Take yourself off a post you were tagged in.
+app.delete("/api/posts/:id/mention", requireLogin, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "not-found" });
+    try {
+        const post = await Posts.findById(req.params.id).select("mentions mentionNames");
+        if (!post) return res.status(404).json({ error: "not-found" });
+        const me = String(req.user._id);
+        const at = (post.mentions || []).findIndex((id) => String(id) === me);
+        if (at >= 0) {
+            post.mentions.splice(at, 1);
+            post.mentionNames = (post.mentionNames || []).filter((name) => name !== req.user.username);
+            await post.save();
+        }
+        res.json({ ok: true, mentionNames: post.mentionNames || [] });
+    } catch (err) {
+        console.error("api/posts/:id/mention:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
+// Admin: reported comments, to restore (keep) or remove.
+app.post("/api/admin/comments/:id/:action", requireLogin, requireAdmin, async function(req, res){
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "not-found" });
+    const action = req.params.action;
+    if (!["keep", "remove"].includes(action)) return res.status(404).json({ error: "not-found" });
+    try {
+        const comment = await PostComment.findById(req.params.id);
+        if (!comment) return res.status(404).json({ error: "not-found" });
+        if (action === "remove") {
+            await comment.deleteOne();
+            if (comment.status === "published") await Posts.updateOne({ _id: comment.post, commentCount: { $gt: 0 } }, { $inc: { commentCount: -1 } });
+            await postActivity.retract({ commentId: comment._id });
+        } else {
+            if (comment.status === "hidden") await Posts.updateOne({ _id: comment.post }, { $inc: { commentCount: 1 } });
+            comment.status = "published";
+            comment.reports = [];
+            comment.reviewedAt = new Date();
+            await comment.save();
+        }
+        res.json({ ok: true });
+    } catch (err) {
+        console.error("api/admin/comments:", err.message);
+        res.status(500).json({ error: "failed" });
+    }
+});
+
 // Edit a post. Ownership is decided from the stored author id, never from
 // anything in the body: the feed and profiles are public, so a client can send
 // any id it likes and the endpoint has to be the one that says no.
@@ -1992,7 +2226,16 @@ app.patch("/api/posts/:id", requireLogin, async function(req, res){
         else post.images = parts.images;
         const after = JSON.stringify([post.content, post.reference, post.video && post.video.url, (post.images || []).map((i) => i.url)]);
         if (before !== after) post.editedAt = new Date();
+        const earlier = (post.mentions || []).map(String);
+        const tagged = await postActivity.mentionedFriends(req.user, post.content).catch(() => []);
+        post.mentions = tagged.map((p) => p._id);
+        post.mentionNames = tagged.map((p) => p.username);
         await post.save();
+        try {
+            await postActivity.notifyMentions({ people: tagged, writer: req.user, post, before: earlier });
+        } catch (err) {
+            console.error("notify: post mentions -", err.message);
+        }
         // Photos taken out of the post are taken off the store too.
         for (const image of removed) avatarStore.deleteAvatar(image.path);
 
@@ -2017,6 +2260,8 @@ app.delete("/api/posts/:id", requireLogin, async function(req, res){
 
         await post.deleteOne();
         for (const image of post.images || []) avatarStore.deleteAvatar(image.path);
+        await PostComment.deleteMany({ post: post._id });
+        await postActivity.retract({ postId: post._id });
         // The reports pointed at a post that no longer exists. Leaving them
         // would keep deleted content in the moderation queue.
         await PostReport.deleteMany({ post: post._id });
@@ -2297,7 +2542,22 @@ app.get("/api/admin/moderation", requireLogin, requireAdmin, async function(req,
                 .limit(200)
         ]);
 
+        const reportedComments = await PostComment.find({ "reports.0": { $exists: true }, reviewedAt: null })
+            .sort({ createdAt: -1 })
+            .limit(100)
+            .populate("author", "username name")
+            .lean();
         res.json({
+            comments: reportedComments.map((comment) => ({
+                id: String(comment._id),
+                postId: String(comment.post),
+                content: comment.content,
+                hidden: comment.status === "hidden",
+                reports: (comment.reports || []).length,
+                reasons: [...new Set((comment.reports || []).map((r) => r.reason))],
+                author: comment.author ? { username: comment.author.username || "", name: comment.author.name || "" } : null,
+                createdAt: comment.createdAt
+            })),
             posts: posts.map((post) => presentPost(post, req)),
             reports: reports.map((report) => ({
                 id: String(report._id),
@@ -3099,6 +3359,7 @@ function preferencesOf(user) {
         choices: postNotifications.CHOICES,
         challengeReminder: challengeReminder.choiceOf(user),
         challengeReminderChoices: challengeReminder.CHOICES,
+        activity: postActivity.preferencesOf(user),
     };
 }
 
@@ -3125,6 +3386,11 @@ app.post("/api/notifications/preferences", requireLogin, async function(req, res
                 new Intl.DateTimeFormat("en-GB", { timeZone: tz });
                 set["challengeReminder.timezone"] = tz;
             } catch (err) { /* ignored: not a timezone */ }
+        }
+    }
+    if (body.activity && typeof body.activity === "object") {
+        for (const kind of postActivity.KINDS) {
+            if (typeof body.activity[kind] === "boolean") set[`postActivity.${kind}`] = body.activity[kind];
         }
     }
     if (!Object.keys(set).length) return res.status(400).json({ error: "invalid-choice" });

@@ -1636,6 +1636,44 @@ window.HASANATH_I18N = {
     "See who liked this, {n} like": "دیکھیں کس نے پسند کیا، {n} پسند",
     "See who liked this, {n} likes": "دیکھیں کس نے پسند کیا، {n} پسند",
     "A post can have up to {n} photo.": "ایک پوسٹ میں {n} تصویر تک ہو سکتی ہے۔",
-    "A post can have up to {n} photos.": "ایک پوسٹ میں {n} تصاویر تک ہو سکتی ہیں۔"
+    "A post can have up to {n} photos.": "ایک پوسٹ میں {n} تصاویر تک ہو سکتی ہیں۔",
+
+    // Posts comments
+    "Tag a friend": "دوست کو ٹیگ کریں",
+    "now": "ابھی",
+    "{n}m": "{n} منٹ",
+    "{n}h": "{n} گھنٹے",
+    "You are commenting too often. Wait a minute and try again.": "آپ بہت جلدی جلدی تبصرے کر رہے ہیں۔ ایک منٹ رکیں اور دوبارہ کوشش کریں۔",
+    "Could not send that comment. Try again.": "یہ تبصرہ نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔",
+    "Delete this comment?": "یہ تبصرہ حذف کریں؟",
+    "Could not delete that comment.": "یہ تبصرہ حذف نہیں ہو سکا۔",
+    "Report this comment?": "اس تبصرے کی رپورٹ کریں؟",
+    "Reports are anonymous. If several people report a comment, it is hidden until a moderator looks at it.": "رپورٹس گمنام ہوتی ہیں۔ اگر کئی لوگ کسی تبصرے کی رپورٹ کریں تو ماڈریٹر کے دیکھنے تک وہ چھپا رہتا ہے۔",
+    "Report": "رپورٹ کریں",
+    "Comments": "تبصرے",
+    "Could not load the comments. Try again.": "تبصرے لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں۔",
+    "No comments yet. Be the first.": "ابھی کوئی تبصرہ نہیں۔ پہلے آپ لکھیں۔",
+    "Write a comment… @ to tag a friend": "تبصرہ لکھیں… دوست کو ٹیگ کرنے کے لیے @",
+    "Write a comment": "تبصرہ لکھیں",
+    "Send": "بھیجیں",
+    "Sign in to comment": "تبصرہ کرنے کے لیے سائن اِن کریں",
+    "Open in the Quran": "قرآن میں کھولیں",
+    "Likes": "پسندیدگیاں",
+    "“Aisha and 3 others liked your post”": "“عائشہ اور 3 دیگر نے آپ کی پوسٹ پسند کی”",
+    "When someone comments on your post": "جب کوئی آپ کی پوسٹ پر تبصرہ کرے",
+    "Tags": "ٹیگ",
+    "When a friend tags you in a post or a comment": "جب کوئی دوست آپ کو پوسٹ یا تبصرے میں ٹیگ کرے",
+    "Your posts": "آپ کی پوسٹس",
+    "When people like or comment on your posts, or tag you.": "جب لوگ آپ کی پوسٹس پسند کریں، ان پر تبصرہ کریں، یا آپ کو ٹیگ کریں۔",
+    "Your tag was removed.": "آپ کا ٹیگ ہٹا دیا گیا۔",
+    "Could not remove your tag.": "آپ کا ٹیگ نہیں ہٹایا جا سکا۔",
+    "Comment": "تبصرہ",
+    "Remove my tag": "میرا ٹیگ ہٹائیں",
+    "Write something… @ to tag a friend": "کچھ لکھیں… دوست کو ٹیگ کرنے کے لیے @",
+    "{n} comment": "{n} تبصرہ",
+    "{n} comments": "{n} تبصرے",
+
+    // Posts comments 2
+    "Write a comment…": "تبصرہ لکھیں…"
   }
 };
