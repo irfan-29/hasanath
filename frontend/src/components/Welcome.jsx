@@ -20,17 +20,33 @@ import { LANGUAGES, chosenLanguage, setLanguage, dirIcon, t } from '../i18n';
 // it), and the welcome comes back on the same page in that language.
 //
 // Shown once per account (the server keeps `welcomedAt`), whichever device it
-// is on, and never to a guest. "Skip" ends it for good; the tour alone can be
-// seen again from Settings. The step reached is kept on the device so a
-// reload carries on from it.
+// is on. A guest trying the app in a browser gets it once on that device too,
+// without the name (there is no account to name) and with one more card
+// saying that signing in keeps their progress. If that guest later signs up
+// on the same device, their language and place come with them, so the
+// account's welcome only asks for the name. "Skip" ends it for good; the tour
+// alone can be seen again from Settings. The step reached is kept on the
+// device so a reload carries on from it.
 
 const KEPT = 'hasanath-welcome';
+const GUEST_DONE = 'hasanath-guest-welcomed';
 const STEPS = ['language', 'name', 'place', 'tour'];
+const GUEST_STEPS = ['language', 'place', 'tour'];
 
-function keptStep(accountId) {
+// Whether this device's guest has been through the welcome.
+export function guestWelcomed() {
+  try { return Boolean(localStorage.getItem(GUEST_DONE)); } catch { return true; }
+}
+
+function stepsFor(guest) {
+  if (guest) return GUEST_STEPS;
+  return guestWelcomed() ? ['name'] : STEPS;
+}
+
+function keptStep(accountId, steps) {
   try {
     const kept = JSON.parse(localStorage.getItem(KEPT) || 'null');
-    return kept && kept.id === accountId && STEPS.includes(kept.step) ? kept.step : null;
+    return kept && kept.id === accountId && steps.includes(kept.step) ? kept.step : null;
   } catch {
     return null;
   }
@@ -44,8 +60,8 @@ function keepStep(accountId, step) {
 }
 
 // What the app has, said once. Each card names where the thing is.
-function tourCards() {
-  return [
+function tourCards(guest) {
+  const cards = [
     {
       icon: 'auto_stories',
       title: t('Read and listen to the Qur’an'),
@@ -79,11 +95,21 @@ function tourCards() {
       text: t('Tap your picture at the top, then Settings, to change the language, the look, your Qur’an translations, how prayer times are worked out, and your reminders. You can see this tour again there.'),
     },
   ];
+  if (guest) {
+    cards.push({
+      icon: 'account_circle',
+      title: t('Sign in to keep your progress'),
+      text: t('You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.'),
+    });
+  }
+  return cards;
 }
 
 export default function Welcome({ session, tourOnly = false, onDone }) {
-  const accountId = session.id || '';
-  const [step, setStep] = useState(() => (tourOnly ? 'tour' : keptStep(accountId) || 'language'));
+  const guest = !session.isLoggedIn;
+  const accountId = guest ? 'guest' : session.id || '';
+  const [steps] = useState(() => stepsFor(guest));
+  const [step, setStep] = useState(() => (tourOnly ? 'tour' : keptStep(accountId, steps) || steps[0]));
   const [card, setCard] = useState(0);
   const [name, setName] = useState(session.displayName || '');
   const code = chosenLanguage();
@@ -92,7 +118,7 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
   const [place, setPlace] = useState({ loading: true, label: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const cards = useMemo(tourCards, []);
+  const cards = useMemo(() => tourCards(guest), [guest]);
 
   // The place already saved, if any: an account that set one before the
   // welcome existed should see it, not an empty box.
@@ -104,6 +130,12 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
       .catch(() => { if (!cancelled) setPlace({ loading: false, label: '' }); });
     return () => { cancelled = true; };
   }, [step]);
+
+  // The step after this one, or the end.
+  function after(current) {
+    const next = steps[steps.indexOf(current) + 1];
+    if (next) go(next); else finish();
+  }
 
   function go(next) {
     setError('');
@@ -117,7 +149,9 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
   async function finish() {
     setBusy(true);
     keepStep(accountId, null);
-    if (!tourOnly) {
+    if (!tourOnly && guest) {
+      try { localStorage.setItem(GUEST_DONE, String(Date.now())); } catch { /* shown again next time */ }
+    } else if (!tourOnly) {
       try { await api.post('/account/welcomed'); } catch { /* offered again next time */ }
     }
     setBusy(false);
@@ -126,11 +160,11 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
 
   async function saveName() {
     const wanted = name.trim();
-    if (!wanted || wanted === (session.displayName || '')) { go('place'); return; }
+    if (!wanted || wanted === (session.displayName || '')) { after('name'); return; }
     setBusy(true);
     try {
       await api.post('/account/display-name', { name: wanted });
-      go('place');
+      after('name');
     } catch (err) {
       setError(err instanceof ApiError && err.body && err.body.error === 'invalid-name'
         ? t('That name cannot be used. Try another.')
@@ -157,7 +191,7 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
     setBusy(true);
     await matchTranslation(code, true);
     setBusy(false);
-    go('name');
+    after('language');
   }
 
   async function savePlace(picked) {
@@ -177,16 +211,16 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
     }
   }
 
-  const at = tourOnly ? 0 : STEPS.indexOf(step);
+  const at = tourOnly ? 0 : steps.indexOf(step);
   const forward = dirIcon('arrow_forward');
 
   return (
     <div className="welcome-overlay" role="dialog" aria-modal="true" aria-label={t('Welcome to Hasanath')}>
       <div className="welcome-card">
         <div className="welcome-top">
-          {!tourOnly && (
+          {!tourOnly && steps.length > 1 && (
             <div className="welcome-dots" aria-hidden="true">
-              {STEPS.map((id, index) => (
+              {steps.map((id, index) => (
                 <span key={id} className={`welcome-dot${index <= at ? ' is-done' : ''}`}></span>
               ))}
             </div>
@@ -282,7 +316,7 @@ export default function Welcome({ session, tourOnly = false, onDone }) {
             />
             {error && <p className="welcome-error" role="alert">{error}</p>}
             <div className="welcome-actions">
-              <button type="button" className="btn btn-primary" onClick={() => go('tour')}>
+              <button type="button" className="btn btn-primary" onClick={() => after('place')}>
                 {place.label ? t('Continue') : t('Not now')}
                 <span className="material-symbols-rounded" aria-hidden="true">{forward}</span>
               </button>

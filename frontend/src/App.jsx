@@ -26,7 +26,7 @@ import { keepForLater } from './services/offline/ahead';
 import * as outbox from './services/offline/outbox';
 import OfflineNotice from './components/OfflineNotice';
 import StoragePrompt from './components/StoragePrompt';
-import Welcome from './components/Welcome';
+import Welcome, { guestWelcomed } from './components/Welcome';
 import { retryPendingTranslation } from './services/readingLanguage';
 import * as typography from './services/typography';
 import { applyAccent, syncThemeColor } from './services/accent';
@@ -383,6 +383,10 @@ function Shell() {
 
   const session = meta && meta.session ? meta.session : null;
   const welcomeDue = Boolean(session && session.isLoggedIn && session.welcome && !meta.offline && !welcomeClosed);
+  // A guest trying the app in a browser: once on this device (not in the
+  // Android app, and not on the landing page, which is outside the shell).
+  const guestWelcomeDue = Boolean(session && session.isLoggedIn === false && meta && !meta.offline
+    && !inAndroidApp() && !welcomeClosed && !guestWelcomed());
 
   const resolved = useMemo(() => ({
     isLoggedIn: meta && meta.session ? meta.session.isLoggedIn : null,
@@ -459,7 +463,7 @@ function Shell() {
       <ToastProvider>
       <ConfirmProvider>
         <Navbar session={resolved} />
-        <AnnouncementBanner holdPopup={welcomeDue || tourOpen || backupAsked} />
+        <AnnouncementBanner holdPopup={welcomeDue || guestWelcomeDue || tourOpen || backupAsked} />
         <div className="main-content">
         <OfflineNotice />
         <Routes>
@@ -502,11 +506,11 @@ function Shell() {
       <TabBar />
       {/* Once per account on a phone: whether to keep Cloud sync on. It waits
           for the welcome, so a new reader is asked one thing at a time. */}
-      <StoragePrompt hold={welcomeDue || tourOpen} />
-      {(welcomeDue || tourOpen) && (
+      <StoragePrompt hold={welcomeDue || guestWelcomeDue || tourOpen} />
+      {(welcomeDue || guestWelcomeDue || tourOpen) && (
         <Welcome
           session={session || {}}
-          tourOnly={!welcomeDue}
+          tourOnly={!welcomeDue && !guestWelcomeDue}
           onDone={() => {
             setWelcomeClosed(true);
             setTourOpen(false);

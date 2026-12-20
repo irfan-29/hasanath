@@ -22182,3 +22182,8 @@ html[dir="rtl"] .page-settings-all .material-symbols-rounded { transform: scaleX
   line-height: 1.45;
   text-align: center;
 }
+
+/* A sheet opened from the welcome (the place search on a phone) opens over
+   it, not behind it. */
+body:has(.welcome-overlay) .sheet-scrim { z-index: 1700; }
+body:has(.welcome-overlay) .bottom-sheet { z-index: 1701; }

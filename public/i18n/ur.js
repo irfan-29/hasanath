@@ -1597,6 +1597,10 @@ window.HASANATH_I18N = {
 
     // Timings basis
     "Based on": "بنیاد",
-    "Change": "تبدیل کریں"
+    "Change": "تبدیل کریں",
+
+    // Guest welcome
+    "Sign in to keep your progress": "اپنی پیش رفت محفوظ رکھنے کے لیے سائن اِن کریں",
+    "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "آپ حسنات کو بطور مہمان آزما رہے ہیں۔ اپنا نماز ریکارڈ، چیلنجز، بُک مارکس اور ترتیبات محفوظ رکھنے اور ہر ڈیوائس پر پانے کے لیے سائن اِن کریں یا اکاؤنٹ بنائیں۔ جو کچھ آپ ابھی ترتیب دیں گے وہ آپ کے ساتھ رہے گا۔"
   }
 };
