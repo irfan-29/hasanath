@@ -22191,3 +22191,15 @@ html[dir="rtl"] .page-settings-all .material-symbols-rounded { transform: scaleX
    it, not behind it. */
 body:has(.welcome-overlay) .sheet-scrim { z-index: 1700; }
 body:has(.welcome-overlay) .bottom-sheet { z-index: 1701; }
+
+/* The footer's More sheet: its heading line ends with the footer's
+   preferences, like the pages that have them. */
+.tabbar-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+.tabbar-sheet-head .tabbar-sheet-title { margin-bottom: 0; }
+.tabbar-sheet-head .page-settings-btn { margin: -0.5rem 0; color: rgba(237, 247, 243, 0.72); }

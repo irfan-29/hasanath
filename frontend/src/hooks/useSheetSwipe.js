@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 // Swipe a bottom sheet down to close it, as in most phone apps. Mounted once
 // (App.jsx) and works for every `.bottom-sheet`: pickers, the tafsir, share,
-// a page's preferences, the location search.
+// a page's preferences, the location search, and the footer's More sheet.
 //
 // The drag starts on the sheet's grip or heading, or anywhere in it while its
 // list is scrolled to the top, and only for a downward pull (a sideways swipe
@@ -27,7 +27,7 @@ function closeSheet(sheet) {
   const button = sheet.querySelector('.sheet-close');
   if (button) { button.click(); return; }
   const scrim = sheet.previousElementSibling;
-  if (scrim && scrim.classList.contains('sheet-scrim')) {
+  if (scrim && (scrim.classList.contains('sheet-scrim') || scrim.classList.contains('tabbar-sheet-scrim'))) {
     scrim.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     scrim.click();
     return;
@@ -48,10 +48,10 @@ export function useSheetSwipe() {
     const onStart = (event) => {
       if (event.touches.length !== 1) { drag = null; return; }
       const target = event.target;
-      const sheet = target.closest && target.closest('.bottom-sheet');
+      const sheet = target.closest && target.closest('.bottom-sheet, .tabbar-sheet');
       if (!sheet) return;
       if (target.closest('input[type="range"], textarea, [data-no-sheet-swipe]')) return;
-      const onHandle = Boolean(target.closest('.sheet-grip, .sheet-head'));
+      const onHandle = Boolean(target.closest('.sheet-grip, .sheet-head, .tabbar-sheet-grip, .tabbar-sheet-head'));
       const scroller = onHandle ? null : scrollParent(target, sheet);
       if (scroller && scroller.scrollTop > 0) return;
       const touch = event.touches[0];

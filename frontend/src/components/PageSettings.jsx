@@ -16,7 +16,9 @@ import { t } from '../i18n';
 // as the reader is back on it.
 // `open` / `onOpenChange` let the page open the sheet from elsewhere too
 // (Salah Timings' "Change" under the times).
-export default function PageSettings({ section, only = null, title = '', children = null, onClose, className = '', open: openProp, onOpenChange }) {
+// `trigger={false}` draws no icon of its own: the page opens the sheet itself
+// (the footer's More sheet does, after closing).
+export default function PageSettings({ section, only = null, title = '', children = null, onClose, className = '', open: openProp, onOpenChange, trigger = true }) {
   const [openState, setOpenState] = useState(false);
   const open = openProp === undefined ? openState : openProp;
   const setOpen = (next) => {
@@ -56,6 +58,7 @@ export default function PageSettings({ section, only = null, title = '', childre
 
   return (
     <>
+      {trigger && (
       <button
         ref={button}
         type="button"
@@ -72,6 +75,7 @@ export default function PageSettings({ section, only = null, title = '', childre
           <path fill="currentColor" d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
         </svg>
       </button>
+      )}
       {open && createPortal(
         <>
           <div className="sheet-scrim" aria-hidden="true" onPointerDown={close} />
@@ -99,6 +103,15 @@ export default function PageSettings({ section, only = null, title = '', childre
         document.body,
       )}
     </>
+  );
+}
+
+// The sliders icon itself, for a page that draws its own button.
+export function PreferencesIcon() {
+  return (
+    <svg className="page-settings-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+    </svg>
   );
 }
 

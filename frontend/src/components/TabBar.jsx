@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useSession } from '../hooks/useSession.jsx';
 import { t } from '../i18n';
 import { FOOTER_SLOTS, orderedModules } from '../services/footerModules';
+import PageSettings, { PreferencesIcon } from './PageSettings';
 
 // The phone navigation: a fixed five-slot footer like the native apps this
 // shell replaces the drawer with. Four slots go straight to modules and the
@@ -72,6 +73,7 @@ export default function TabBar() {
   const modules = orderedModules(footerOrder);
   const MORE = modules.slice(FOOTER_SLOTS).map((m) => ({ ...m, label: m.label() }));
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const sheetRef = useRef(null);
   const moreBtnRef = useRef(null);
 
@@ -124,6 +126,8 @@ export default function TabBar() {
         />
       </nav>
 
+      <PageSettings section="footer" trigger={false} open={prefsOpen} onOpenChange={setPrefsOpen} />
+
       {sheetOpen && createPortal(
         <>
           <div className="tabbar-sheet-scrim" aria-hidden="true" onPointerDown={() => setSheetOpen(false)} />
@@ -135,7 +139,19 @@ export default function TabBar() {
             aria-label={t('More modules')}
           >
             <div className="tabbar-sheet-grip" aria-hidden="true" />
-            <div className="tabbar-sheet-title">{t('More modules')}</div>
+            {/* The footer's own preferences: which modules sit where. */}
+            <div className="tabbar-sheet-head">
+              <div className="tabbar-sheet-title">{t('More modules')}</div>
+              <button
+                type="button"
+                className="page-settings-btn"
+                aria-label={t('{name} settings', { name: t('Footer') })}
+                title={t('{name} settings', { name: t('Footer') })}
+                onClick={() => { setSheetOpen(false); setPrefsOpen(true); }}
+              >
+                <PreferencesIcon />
+              </button>
+            </div>
             <div className="tabbar-sheet-grid">
               {more.map((tab) => (
                 <Link
