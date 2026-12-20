@@ -1,5 +1,4 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import PageSettings from '../components/PageSettings';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
@@ -140,10 +139,6 @@ export default function MasjidsPage() {
 
   const widest = RADII[RADII.length - 1].metres;
   const radiusText = RADII.find((option) => option.metres === radius)?.label;
-  // At the end of the "Location" line, as on the Quran reader.
-  const preferences = (
-    <PageSettings section="preferences" title={t('Masjids Nearby')} only={['location']} onClose={(changed) => { if (changed) { setRadius(DEFAULT_RADIUS); load(DEFAULT_RADIUS); } }} />
-  );
   const hasPlace = state.status === 'ready' || (state.status === 'error' && Boolean(state.label));
 
   return (
@@ -166,26 +161,6 @@ export default function MasjidsPage() {
         </div>
       ) : (
         <div className="masjid-toolbar">
-          {/* The distance and the page's preferences on the first line, as
-              the Quran reader has its way back and its preferences; the place
-              gets the full width below. */}
-          <div className="masjid-toolbar-top">
-            <div className="masjid-radii" role="group" aria-label={t('Distance')}>
-              {RADII.map((option) => (
-                <button
-                  key={option.metres}
-                  type="button"
-                  className="masjid-radius"
-                  aria-pressed={radius === option.metres}
-                  onClick={() => chooseRadius(option.metres)}
-                  disabled={busy}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {preferences}
-          </div>
           <div className="masjid-location">
             <span className="masjid-kicker">{t('Location')}</span>
             <LocationPicker
@@ -195,6 +170,20 @@ export default function MasjidsPage() {
               onOpenChange={setPickerOpen}
               onSelect={choosePlace}
             />
+          </div>
+          <div className="masjid-radii" role="group" aria-label={t('Distance')}>
+            {RADII.map((option) => (
+              <button
+                key={option.metres}
+                type="button"
+                className="masjid-radius"
+                aria-pressed={radius === option.metres}
+                onClick={() => chooseRadius(option.metres)}
+                disabled={busy}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </div>
       )}

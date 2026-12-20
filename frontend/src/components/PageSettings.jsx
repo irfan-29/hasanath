@@ -14,8 +14,15 @@ import { t } from '../i18n';
 // When the sheet closes, `onClose(changed)` says whether a saved setting
 // changed, so the page reloads only then and the change is on screen as soon
 // as the reader is back on it.
-export default function PageSettings({ section, only = null, title = '', children = null, onClose, className = '' }) {
-  const [open, setOpen] = useState(false);
+// `open` / `onOpenChange` let the page open the sheet from elsewhere too
+// (Salah Timings' "Change" under the times).
+export default function PageSettings({ section, only = null, title = '', children = null, onClose, className = '', open: openProp, onOpenChange }) {
+  const [openState, setOpenState] = useState(false);
+  const open = openProp === undefined ? openState : openProp;
+  const setOpen = (next) => {
+    if (openProp === undefined) setOpenState(next);
+    if (onOpenChange) onOpenChange(next);
+  };
   const button = useRef(null);
   const changed = useRef(false);
   const entry = SETTINGS_SECTIONS.find((item) => item.id === section);

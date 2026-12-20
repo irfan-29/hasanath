@@ -1595,6 +1595,10 @@ window.HASANATH_I18N = {
     "In the full surah, the ayahs run on as one text.": "முழு சூராவில், ஆயத்துகள் ஒரே தொடர் உரையாக வரும்.",
 
     // Friend challenge reminder
-    "If a challenge is not checked in by this time, you get a reminder: one listing your own, and one for each friend challenge saying how your friends are doing. Nothing is sent when all are done.": "இந்த நேரத்திற்குள் ஒரு சவால் பதிவு செய்யப்படவில்லை என்றால், நினைவூட்டல் வரும்: உங்கள் சொந்த சவால்களுக்கு ஒன்று, ஒவ்வொரு நண்பர் சவாலுக்கும் உங்கள் நண்பர்கள் எப்படிச் செய்கிறார்கள் என்று சொல்லும் ஒன்று. எல்லாம் முடிந்தால் எதுவும் அனுப்பப்படாது."
+    "If a challenge is not checked in by this time, you get a reminder: one listing your own, and one for each friend challenge saying how your friends are doing. Nothing is sent when all are done.": "இந்த நேரத்திற்குள் ஒரு சவால் பதிவு செய்யப்படவில்லை என்றால், நினைவூட்டல் வரும்: உங்கள் சொந்த சவால்களுக்கு ஒன்று, ஒவ்வொரு நண்பர் சவாலுக்கும் உங்கள் நண்பர்கள் எப்படிச் செய்கிறார்கள் என்று சொல்லும் ஒன்று. எல்லாம் முடிந்தால் எதுவும் அனுப்பப்படாது.",
+
+    // Timings basis
+    "Based on": "அடிப்படை",
+    "Change": "மாற்று"
   }
 };

@@ -3,7 +3,6 @@ import PageSettings from '../components/PageSettings';
 import { api } from '../services/api';
 import { useToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
-import FormSelect from '../components/FormSelect';
 import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
 import SkyArc from '../components/SkyArc';
@@ -130,11 +129,16 @@ export default function SalahTimingsPage() {
 
   // At the end of the page's first line (the day, or the place before there
   // is one), as on the Quran reader.
+  // The place stays on the page (it changes when you travel); how the times
+  // are worked out is set once, so it lives here, and a note under the times
+  // says what they are based on.
   const preferences = (
     <PageSettings section="preferences" title={t('Salah Timings')} className="is-inline"
-      only={['location', 'calculationMethod', 'asrSchool', 'timeFormat', 'hijriAdjustment']}
+      only={['calculationMethod', 'asrSchool', 'timeFormat', 'hijriAdjustment']}
       onClose={(changed) => { if (changed) load(dateKey); }} />
   );
+  const methodEntry = view.methods.find((entry) => Number(entry.id) === Number(method));
+  const schoolEntry = view.asrSchools.find((entry) => Number(entry.value) === Number(school));
 
   return (
     <>
@@ -198,44 +202,6 @@ export default function SalahTimingsPage() {
           />
         </div>
 
-        {view.methods.length > 0 && (
-          <div className="timings-options">
-            <div className="timings-option">
-              <span className="timings-option-kicker">{t('Method')}</span>
-              <FormSelect
-                id="timings-method"
-                className="timings-option-select"
-                ariaLabel={t('Calculation method')}
-                placeholder={busy ? t('Loading…') : t('Choose…')}
-                value={String(method)}
-                disabled={busy}
-                onChange={(value) => save({ calculationMethod: Number(value) }, 'Calculation method updated')}
-                options={view.methods.map((entry) => ({
-                  value: String(entry.id),
-                  label: entry.short || entry.label,
-                }))}
-                compact
-              />
-            </div>
-            <div className="timings-option">
-              <span className="timings-option-kicker">{t('Asr')}</span>
-              <FormSelect
-                id="timings-asr"
-                className="timings-option-select"
-                ariaLabel={t('Asr calculation')}
-                placeholder={busy ? t('Loading…') : t('Choose…')}
-                value={String(school)}
-                disabled={busy}
-                onChange={(value) => save({ asrSchool: Number(value) }, 'Asr calculation updated')}
-                options={view.asrSchools.map((entry) => ({
-                  value: String(entry.value),
-                  label: entry.short || entry.label,
-                }))}
-                compact
-              />
-            </div>
-          </div>
-        )}
       </div>
 
       {view.loading && !details ? (
@@ -265,6 +231,14 @@ export default function SalahTimingsPage() {
             );
           })}
         </div>
+        {/* What the times are worked out with, as a quiet note; they are
+            changed in the page's preferences. */}
+        {(methodEntry || schoolEntry) && (
+          <p className="timings-basis">
+            {methodEntry && <span>{t('Based on')}: {methodEntry.label}</span>}
+            {schoolEntry && <span>{t('Asr')}: {schoolEntry.label}</span>}
+          </p>
+        )}
         </>
       ) : view.needsLocation ? (
         /* A new reader has no saved place, so the page asks for one instead of

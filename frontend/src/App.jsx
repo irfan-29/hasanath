@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { usePageMeta } from './hooks/usePageMeta';
+import { useSheetSwipe } from './hooks/useSheetSwipe';
 import { AudioProvider } from './components/AudioProvider';
 import Loader from './components/Loader';
 import Navbar from './components/Navbar';
@@ -72,6 +73,8 @@ function AyahLink() {
 }
 
 export default function App() {
+  // Any bottom sheet closes with a swipe down.
+  useSheetSwipe();
   return (
     <AudioProvider>
       <Shell />

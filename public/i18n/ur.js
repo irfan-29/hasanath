@@ -1593,6 +1593,10 @@ window.HASANATH_I18N = {
     "In the full surah, the ayahs run on as one text.": "پوری سورت میں آیات ایک مسلسل متن کی طرح آتی ہیں۔",
 
     // Friend challenge reminder
-    "If a challenge is not checked in by this time, you get a reminder: one listing your own, and one for each friend challenge saying how your friends are doing. Nothing is sent when all are done.": "اگر اس وقت تک کوئی چیلنج چیک اِن نہ ہو تو یاد دہانی آتی ہے: ایک آپ کے اپنے چیلنجز کی فہرست کے ساتھ، اور ہر دوستوں والے چیلنج کے لیے ایک، جس میں بتایا جاتا ہے کہ آپ کے دوست کیسا کر رہے ہیں۔ سب مکمل ہوں تو کچھ نہیں بھیجا جاتا۔"
+    "If a challenge is not checked in by this time, you get a reminder: one listing your own, and one for each friend challenge saying how your friends are doing. Nothing is sent when all are done.": "اگر اس وقت تک کوئی چیلنج چیک اِن نہ ہو تو یاد دہانی آتی ہے: ایک آپ کے اپنے چیلنجز کی فہرست کے ساتھ، اور ہر دوستوں والے چیلنج کے لیے ایک، جس میں بتایا جاتا ہے کہ آپ کے دوست کیسا کر رہے ہیں۔ سب مکمل ہوں تو کچھ نہیں بھیجا جاتا۔",
+
+    // Timings basis
+    "Based on": "بنیاد",
+    "Change": "تبدیل کریں"
   }
 };
