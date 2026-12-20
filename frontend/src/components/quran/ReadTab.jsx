@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { challenges, quran } from '../../services/api';
 import { useToast } from '../ToastProvider';
 import FormSelect from '../FormSelect';
-import ShareSheet from '../ShareSheet';
+import ShareSheet, { ayahShareProps } from '../ShareSheet';
 import { localDateKey } from '../../utils/date';
 import { t, dirIcon, tx } from '../../i18n';
 import BrowseList, { BROWSE_TITLE, BROWSE_COUNT } from './BrowseList';
@@ -177,7 +177,13 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
   // Sharing opens a sheet (components/ShareSheet.jsx): a picture or text with
   // the Arabic and the translation shown, as the reader picks. The daily one
   // names itself "Ayah of the Day" so the recipient knows why it arrived.
+  // The card shows the primary translation only (room), but a share offers
+  // every translation the reader has, with the same choice as sharing from
+  // the surah page: the surah is read for it (from the phone when
+  // downloaded). Until it arrives, or if it cannot, the card's own text is
+  // offered.
   const [sharing, setSharing] = useState(false);
+  const [shareSurah, setShareSurah] = useState(null);
   const closeShare = useCallback(() => setSharing(false), []);
   const shareDone = useCallback((status) => {
     if (status === 'saved') toast(t('Picture saved. The link is copied to paste with it.'));
@@ -185,12 +191,23 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
     else if (status === 'failed') toast(t('Could not share this ayah'), { kind: 'error' });
   }, [isRandom, toast]);
 
-  function shareAyah() {
-    if (shown) setSharing(true);
+  async function shareAyah() {
+    if (!shown || sharing) return;
+    const no = Number(shown.surahNo);
+    if (shareSurah && Number(shareSurah.surahNo) === no) { setSharing(true); return; }
+    setSharing('loading');
+    let data = null;
+    try { data = await quran.surah(no, { visit: false }); } catch { data = null; }
+    if (data && Array.isArray(data.arabic) && data.arabic[Number(shown.ayahNo) - 1]) setShareSurah(data);
+    setSharing(true);
   }
 
   function shownShareProps() {
     const kicker = isRandom ? t('Random Ayah') : t('Ayah of the Day');
+    if (shareSurah && Number(shareSurah.surahNo) === Number(shown.surahNo)
+        && (shareSurah.translations || []).length) {
+      return ayahShareProps(shareSurah, Number(shown.ayahNo), { kicker });
+    }
     const reference = `${shown.surahName} ${shown.surahNo}:${shown.ayahNo}`;
     return {
       title: `${kicker} · ${reference}`,
@@ -238,6 +255,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
                 type="button"
                 className="fav-btn"
                 onClick={shareAyah}
+                aria-busy={sharing === 'loading'}
                 title={t('Share this ayah')}
                 aria-label={t('Share this ayah')}
               >
@@ -528,7 +546,7 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
   term: term,
 })}</p>}
       </div>
-      {sharing && shown && <ShareSheet {...shownShareProps()} onClose={closeShare} onDone={shareDone} />}
+      {sharing === true && shown && <ShareSheet {...shownShareProps()} onClose={closeShare} onDone={shareDone} />}
     </div>
   );
 }

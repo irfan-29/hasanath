@@ -315,9 +315,9 @@ async function rememberedState(no) {
   };
 }
 
-async function surahFromServer(no) {
+async function surahFromServer(no, { visit = true } = {}) {
   const data = await api.get(`/quran/surah/${no}`);
-  if (data && data.fromKeptAnswer) recordVisit(no, data.lastRead);
+  if (data && data.fromKeptAnswer && visit) recordVisit(no, data.lastRead);
   offlineQuran.savePrefs({
     primaryTranslationId: data.primaryTranslationId || null,
     favoriteFont: data.favoriteFont || 'QPC-Hafs',
@@ -329,9 +329,11 @@ async function surahFromServer(no) {
 // A downloaded surah: the text comes from the phone; only the reader's own
 // part (favourites, where they stopped, which translations) is asked of the
 // server, and the surah opens without it if the server does not answer soon.
-async function surah(no) {
+// `visit: false` (sharing the Ayah of the Day) reads the surah without
+// counting it as opened, so it does not join Continue Reading.
+async function surah(no, { visit = true } = {}) {
   const n = Number(no);
-  if (!(await offlineQuran.hasSurah(n))) return surahFromServer(n);
+  if (!(await offlineQuran.hasSurah(n))) return surahFromServer(n, { visit });
 
   let state = null;
   try {
@@ -345,8 +347,8 @@ async function surah(no) {
     offlineQuran.savePrefs({ primaryTranslationId: state.primaryTranslationId, favoriteFont: state.favoriteFont, editionIds });
     const translations = await offlineQuran.translationsFor(n, editionIds);
     // A translation added on another device, not on this phone yet.
-    if (!translations) return surahFromServer(n);
-    if (state.fromKeptAnswer) recordVisit(n, state.lastRead);
+    if (!translations) return surahFromServer(n, { visit });
+    if (state.fromKeptAnswer && visit) recordVisit(n, state.lastRead);
     return offlineQuran.localSurah(n, translations, state);
   }
 
@@ -355,7 +357,7 @@ async function surah(no) {
   const ids = (Array.isArray(remembered) ? remembered : stored).filter((id) => stored.includes(id));
   const translations = (await offlineQuran.translationsFor(n, ids)) || [];
   const own = await rememberedState(n);
-  recordVisit(n, own.lastRead);
+  if (visit) recordVisit(n, own.lastRead);
   return offlineQuran.localSurah(n, translations, null, own);
 }
 
