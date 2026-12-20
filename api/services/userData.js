@@ -78,6 +78,10 @@ const FOOTER_IDS = ["challenges", "salah", "quran", "posts", "hadith", "dhikr", 
 // Kept in sync with DEFAULT_TRANSLATION in api/app.js: a guest (or a brand-new
 // account) still gets a readable translation instead of a blank page.
 const DEFAULT_EDITION = "eng-abdullahyusufal:English:Abdullah Yusuf Ali";
+// A new reader starts with two translations: English (Abdullah Yusuf Ali,
+// the primary one) and Tamil (Abdulhameed Baqavi). Kept in step with
+// DEFAULT_EDITIONS in services/languageEditions.js.
+const DEFAULT_TAMIL_EDITION = "tam-abdulhameedbaqa:Tamil:Abdulhameed Baqavi";
 
 // The accent palettes the stylesheet defines. Stored as an id so the stored
 // preference is a name, not a colour: changing a palette later updates every
@@ -104,7 +108,7 @@ function defaults() {
     theme: "light",
     accent: "green",
     glass: false,
-    favoriteEdition: [DEFAULT_EDITION],
+    favoriteEdition: [DEFAULT_EDITION, DEFAULT_TAMIL_EDITION],
     primaryTranslation: DEFAULT_EDITION,
     appFont: "default",
     appFontSize: 100,

@@ -15,6 +15,10 @@ const EDITIONS = {
     ur: "urd-fatehmuhammadja:Urdu:Fateh Muhammad Jalandhry"
 };
 
+// What a new reader starts with (services/userData.js defaults): English as
+// the primary translation, with Tamil beside it.
+const DEFAULT_EDITIONS = [EDITIONS.en, EDITIONS.ta];
+
 const idOf = (value) => String(value || "").split(":")[0];
 
 function editionFor(language) {
@@ -25,9 +29,10 @@ function editionFor(language) {
 //
 //   current   the editions they have now, in order
 //   fresh     true when this is the first-time setup: a reader who has never
-//             chosen editions themselves (the list is still just the default,
-//             or just the edition of a language they tried a moment ago) ends
-//             up with only their language's edition
+//             chosen editions themselves (the list is still the defaults, or
+//             just the edition of a language they tried a moment ago) ends up
+//             with their language's edition only, or, for English, with the
+//             defaults (English and Tamil)
 //
 // Otherwise nothing is taken away: the language's edition is added if it is
 // not there, and becomes the primary one.
@@ -36,9 +41,10 @@ function chosen({ current, language, fresh = false, defaultEdition = EDITIONS.en
     if (!edition) return null;
     const list = (Array.isArray(current) ? current : []).filter(Boolean);
     const given = [defaultEdition, ...Object.values(EDITIONS)].map(idOf);
-    const untouched = list.length <= 1 && (!list.length || given.includes(idOf(list[0])));
+    const untouched = list.length <= DEFAULT_EDITIONS.length && list.every((value) => given.includes(idOf(value)));
 
     if (fresh && untouched) {
+        if (language === "en") return { favoriteEdition: [...DEFAULT_EDITIONS], primaryTranslation: edition };
         return { favoriteEdition: [edition], primaryTranslation: edition };
     }
     const have = list.find((value) => idOf(value) === idOf(edition));
@@ -48,4 +54,4 @@ function chosen({ current, language, fresh = false, defaultEdition = EDITIONS.en
     };
 }
 
-module.exports = { EDITIONS, editionFor, chosen };
+module.exports = { EDITIONS, DEFAULT_EDITIONS, editionFor, chosen };
