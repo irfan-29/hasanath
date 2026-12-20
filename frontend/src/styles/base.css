@@ -22214,7 +22214,17 @@ body:has(.welcome-overlay) .bottom-sheet { z-index: 1701; }
   max-height: 620px;
   margin-inline: auto;
 }
-.post-video-embed.is-instagram { aspect-ratio: 9 / 15.5; background: var(--color-surface); }
+.post-video-embed.is-instagram {
+  /* Until Instagram says how tall its page is: a reel's shape. */
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  background: #000;
+}
+.post-video-embed.is-instagram iframe {
+  /* Taller than the window by the header and footer it hides; until measured,
+     a reel's shape plus those. */
+  height: calc(100% + 234px);
+}
 
 .post-video-broken {
   display: flex;
@@ -22323,7 +22333,13 @@ html[dir="rtl"] .post-photo-nav .material-symbols-rounded { transform: scaleX(-1
   font-weight: 700;
   cursor: pointer;
 }
-.post-like-count-btn:hover { color: var(--color-primary); text-decoration: underline; }
+.post-like-count-btn,
+.post-like-count-btn:hover,
+.post-like-count-btn:focus,
+.post-like-count-btn:active { text-decoration: none; }
+@media (hover: hover) {
+  .post-like-count-btn:hover { color: var(--color-primary); }
+}
 
 .post-likes-sheet { gap: 0; }
 .post-likes-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Avatar from '../Avatar';
@@ -33,6 +33,7 @@ export function PostVideo({ post }) {
       </div>
     );
   }
+  if (video.provider === 'instagram') return <InstagramVideo video={video} />;
   const tall = isTall(video);
   return (
     <div className={`post-video-embed${tall ? ' is-tall' : ''} is-${video.provider}`}>
@@ -42,6 +43,50 @@ export function PostVideo({ post }) {
         loading="lazy"
         allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
         allowFullScreen
+      />
+    </div>
+  );
+}
+
+// Instagram's player page carries its own header (the account, "View
+// profile") and footer ("View more on Instagram", likes, a comment box) around
+// the video. Only the video is shown: the frame is drawn at its full height
+// inside a window that hides the header above and the footer below. The page
+// tells its parent how tall it is (a "MEASURE" message, the one Instagram's
+// own embed script listens for), so the window fits each reel's own shape.
+const IG_TOP = 62;
+const IG_BOTTOM = 172;
+
+function InstagramVideo({ video }) {
+  const frame = useRef(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (!/^https:\/\/www\.instagram\.com$/.test(event.origin)) return;
+      if (!frame.current || event.source !== frame.current.contentWindow) return;
+      let data = event.data;
+      if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch { return; }
+      }
+      const measured = data && data.type === 'MEASURE' && data.details ? Number(data.details.height) : 0;
+      if (measured > IG_TOP + IG_BOTTOM + 80) setHeight(Math.round(measured));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+  const shown = height ? height - IG_TOP - IG_BOTTOM : 0;
+  return (
+    <div className={`post-video-embed is-instagram${height ? ' is-measured' : ''}`}
+         style={shown ? { height: `${shown}px`, aspectRatio: 'auto' } : undefined}>
+      <iframe
+        ref={frame}
+        src={embedUrl(video)}
+        title={t('{name} video', { name: 'Instagram' })}
+        loading="lazy"
+        scrolling="no"
+        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+        allowFullScreen
+        style={{ height: height ? `${height}px` : undefined, marginTop: `-${IG_TOP}px` }}
       />
     </div>
   );
