@@ -28,7 +28,7 @@ const FALLBACK_AYAH = {
 // public, set PLAY_STORE_URL and the same places become a Google Play link.
 // (The signed APK still ships in public/android/ for phones on 1.0, whose
 // updater reads version.json.)
-const PLAY_STORE_URL = '';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=app.hasanath';
 
 // The studio behind Hasanath. That site lives in its own repository and is
 // deployed separately; set VITE_UMI_APPS_URL at build time if the domain moves.
