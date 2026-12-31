@@ -552,7 +552,7 @@ function ChallengesPreview() {
   useScene((at) => {
     setChecked(CHALLENGE_DEMO.map(() => false));
     CHALLENGE_DEMO.forEach((_, index) => {
-      at(1300 + index * 950, () => setChecked((current) => current.map((value, i) => (i === index ? true : value))));
+      at(800 + index * 650, () => setChecked((current) => current.map((value, i) => (i === index ? true : value))));
     });
   }, 8200, touched);
 
@@ -609,7 +609,7 @@ function CommunityPreview() {
   const [cheers, setCheers] = useState(0);
   useScene((at) => {
     setCheers(0);
-    [1, 2, 3].forEach((count) => at(1200 + count * 1500, () => setCheers(count)));
+    [1, 2, 3].forEach((count) => at(700 + count * 850, () => setCheers(count)));
   }, 8400, false);
 
   return (
@@ -651,7 +651,7 @@ function FriendsPreview() {
   const [arrived, setArrived] = useState(() => wantsLessMotion());
   useScene((at) => {
     setArrived(false);
-    at(2400, () => setArrived(true));
+    at(1600, () => setArrived(true));
   }, 7400, false);
 
   const inToday = FRIEND_DEMO.filter((friend) => friend.done || arrived).length;
@@ -698,8 +698,10 @@ function FriendsPreview() {
 }
 
 // How long each feature tab stays up while the tabs are turning by themselves.
-// Long enough for a preview to finish playing in and be read.
-const FEATURE_TURN_MS = 7000;
+// Long enough for a preview to finish playing in and be read: every scene
+// above has played its last step by about three and a half seconds. The line
+// along the active tab runs for the same time (--lp-turn on the tab row).
+const FEATURE_TURN_MS = 4500;
 
 const PREVIEWS = {
   salah: SalahPreview,
@@ -879,6 +881,7 @@ export default function LandingPage() {
   const [tabsHeld, setTabsHeld] = useState(false);
   const [stageInView, setStageInView] = useState(false);
   const stageWrapRef = useRef(null);
+  const tabsRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accentOpen, setAccentOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -1103,6 +1106,21 @@ export default function LandingPage() {
     }, FEATURE_TURN_MS);
     return () => window.clearTimeout(timer);
   }, [tabsTurning, activeFeature]);
+
+  // On a phone the tabs are a row that scrolls sideways, wider than the
+  // screen. Whenever the tab that is up changes, by itself or by hand, the
+  // row is moved so that tab is in view, in the middle where there is room.
+  // Only the row moves: the page stays where it is.
+  useEffect(() => {
+    const row = tabsRef.current;
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const tab = row.querySelector('.landing-tab.is-active');
+    if (!tab) return;
+    const rowBox = row.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    const left = row.scrollLeft + (tabBox.left - rowBox.left) - (rowBox.width - tabBox.width) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: wantsLessMotion() ? 'auto' : 'smooth' });
+  }, [activeFeature]);
 
   function handleTabKey(event) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -1421,7 +1439,13 @@ export default function LandingPage() {
               onFocus={() => setTabsHeld(true)}
               onBlur={() => setTabsHeld(false)}
             >
-            <div className="landing-tabs" role="tablist" aria-label="Hasanath features">
+            <div
+              className="landing-tabs"
+              role="tablist"
+              aria-label="Hasanath features"
+              ref={tabsRef}
+              style={{ '--lp-turn': `${FEATURE_TURN_MS}ms` }}
+            >
               {FEATURES.map((feature) => (
                 <button
                   key={feature.id}

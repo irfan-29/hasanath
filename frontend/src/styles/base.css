@@ -22534,6 +22534,9 @@ html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX
 .landing.lp {
   --lp-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   --lp-nav: 76px;
+  /* The room above and below every section. Two sections meet with twice
+     this between them. */
+  --lp-gap: clamp(2rem, 4.5vw, 4rem);
   --lp-page: 0;
   --lp-glow-1: 1;
   --lp-glow-2: 0;
@@ -22688,7 +22691,7 @@ html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX
 
 .lp-hero {
   position: relative;
-  padding: clamp(2.25rem, 4.5vw, 4rem) 0 clamp(3.5rem, 7vw, 6rem);
+  padding: clamp(2.25rem, 4.5vw, 4rem) 0 calc(var(--lp-gap) + 0.75rem);
 }
 
 .lp-hero-grid {
@@ -22999,6 +23002,25 @@ html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX
   font-size: 0;
 }
 
+/* ---- The room between sections ----
+   Every section keeps the same room above and below it, less than before,
+   so the page reads as one piece and the headings follow one another
+   closely. The heading of a section sits a little nearer what it heads. */
+
+.landing.lp .landing-section,
+.landing.lp .landing-section--tight,
+.landing.lp .landing-quote-section { padding: var(--lp-gap) 0; }
+
+.landing.lp .landing-final-section { padding: 0 0 var(--lp-gap); }
+
+.landing.lp .landing-section-head { margin-bottom: clamp(1.5rem, 3vw, 3rem); }
+
+/* The row of feature tabs: nearer the preview under it, and the line along
+   the tab that is up runs for as long as that tab stays up. */
+.landing.lp .landing-tabs { margin-bottom: clamp(1.25rem, 2.5vw, 2rem); }
+
+.landing.lp .landing-tab.is-timed::after { animation-duration: var(--lp-turn, 4.5s); }
+
 /* ---- Section headings ---- */
 
 .landing.lp .landing-kicker {
@@ -23059,10 +23081,10 @@ html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX
 
 .lp-show {
   position: relative;
-  padding-top: clamp(3.5rem, 7vw, 6rem);
+  padding-top: var(--lp-gap);
 }
 
-.lp-show .landing-section-head { margin-bottom: 0; }
+.landing.lp .lp-show .landing-section-head { margin-bottom: 0; }
 
 /* Tall enough to give every screen its share of scrolling, plus one window
    for the stage itself. */
