@@ -22499,3 +22499,1168 @@ html[dir="rtl"] .post-comment-send .material-symbols-rounded { transform: scaleX
 .post-comment-form .post-error { flex-basis: 100%; margin: 0; }
 .post-comment-signin { margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--color-border-light); text-align: center; font-weight: 700; }
 .share-post { flex: 0 0 auto; justify-content: center; width: 100%; margin-top: 0.5rem; }
+
+/* ============================================================
+   Landing page: the redesign
+   ------------------------------------------------------------
+   One colour, the accent, on a light page (or the dark theme's
+   own ground), and the app's real screens instead of drawings of
+   it. This block is the whole of the redesign, kept in one place
+   and after every earlier landing rule so it wins at each screen
+   size:
+
+     - the backdrop: three soft glows of the accent that give way
+       to one another as the page is scrolled, over a fine grid
+       (LandingPage.jsx writes --lp-page and --lp-glow-1/2/3 on
+       the root), and the line under the navigation that fills as
+       the page is read;
+     - the hero, with the app on three phones and its two buttons
+       side by side;
+     - the app shown one screen at a time on a phone that holds
+       still while the page scrolls (.lp-show);
+     - quieter versions of the sections in between: softer shadows,
+       fewer boxes, headings whose words rise into place.
+
+   New parts are named lp-*; rules that restyle an older part are
+   written .landing.lp .landing-*, which outranks the rule they
+   replace. Everything that moves stands still for a reader who has
+   asked for less motion: see the last rules of this block.
+   ============================================================ */
+
+.landing.lp {
+  --lp-ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --lp-nav: 76px;
+  --lp-page: 0;
+  --lp-glow-1: 1;
+  --lp-glow-2: 0;
+  --lp-glow-3: 0;
+  /* One colour: what the page used to mark in gold is marked in the accent,
+     and the bar's glass is the page's own cool white. */
+  --landing-gold: var(--landing-teal);
+  --landing-gold-soft: var(--landing-teal-soft);
+  --landing-gold-ink: var(--landing-teal-deep);
+  --landing-nav-bg: rgba(248, 250, 252, 0.8);
+  /* One shadow for every raised surface: close, middle and far, all soft. */
+  --landing-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 14px 32px -14px rgba(15, 23, 42, 0.14),
+    0 40px 80px -44px rgba(15, 23, 42, 0.24);
+}
+
+[data-theme="dark"] .landing.lp {
+  --landing-nav-bg: rgba(6, 12, 22, 0.84);
+  --landing-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
+}
+
+/* The two places that named a second colour outright. */
+.landing.lp .landing-flame { color: var(--landing-teal); }
+.landing.lp .landing-preview-bar span { background: var(--landing-line-strong); }
+
+@media (max-width: 700px) {
+  .landing.lp { --lp-nav: 68px; }
+}
+
+/* ---- The backdrop ---- */
+
+.lp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lp-glow {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-glow--one {
+  opacity: var(--lp-glow-1);
+  background:
+    radial-gradient(62% 56% at 86% 4%, rgb(var(--accent-rgb) / 0.2), transparent 66%),
+    radial-gradient(42% 40% at 2% 42%, rgb(var(--accent-rgb) / 0.08), transparent 68%);
+}
+
+.lp-glow--two {
+  opacity: var(--lp-glow-2);
+  background:
+    radial-gradient(58% 52% at 6% 8%, rgb(var(--accent-rgb) / 0.16), transparent 66%),
+    radial-gradient(48% 46% at 100% 84%, rgb(var(--accent-rgb) / 0.1), transparent 68%);
+}
+
+.lp-glow--three {
+  opacity: var(--lp-glow-3);
+  background:
+    radial-gradient(70% 56% at 50% 0%, rgb(var(--accent-rgb) / 0.17), transparent 66%),
+    radial-gradient(44% 44% at 0% 96%, rgb(var(--accent-rgb) / 0.1), transparent 68%);
+}
+
+.lp-backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--landing-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--landing-line) 1px, transparent 1px);
+  background-position: 50% 0;
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 58% at 50% 0%, #000 8%, transparent 72%);
+  mask-image: radial-gradient(ellipse 88% 58% at 50% 0%, #000 8%, transparent 72%);
+  opacity: 0.5;
+}
+
+/* The line under the navigation: how far down the page. It shows once the
+   page has been scrolled. */
+.lp-progress {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.landing-nav.is-scrolled .lp-progress { opacity: 1; }
+
+.lp-progress i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--landing-teal-deep), var(--landing-teal));
+  transform: scaleX(var(--lp-page));
+  transform-origin: 0 50%;
+}
+
+/* ---- Shared: a phone holding one of the app's screens ---- */
+
+.lp-phone { position: relative; }
+
+.lp-phone-body {
+  padding: 3.4%;
+  border-radius: 14% / 6.9%;
+  background: linear-gradient(160deg, #1d2a2f, #080d10 62%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(3, 10, 14, 0.6),
+    0 32px 60px -30px rgba(15, 23, 42, 0.5),
+    0 64px 90px -56px rgba(15, 23, 42, 0.4);
+}
+
+[data-theme="dark"] .lp-phone-body {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    0 44px 80px -30px rgba(0, 0, 0, 0.9);
+}
+
+.lp-phone-glass {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 720 / 1493;
+  border-radius: 11.2% / 5.4%;
+  background: #e6efed;
+}
+
+.lp-phone-glass img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Light across the glass, from the upper left. */
+.lp-phone-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 30%);
+  pointer-events: none;
+}
+
+/* ---- Hero ---- */
+
+.lp-hero {
+  position: relative;
+  padding: clamp(2.25rem, 4.5vw, 4rem) 0 clamp(3.5rem, 7vw, 6rem);
+}
+
+.lp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+.lp-hero-copy { max-width: 620px; }
+
+.landing.lp .landing-eyebrow {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.lp-headline {
+  margin: 1.3rem 0 1.3rem;
+  color: var(--landing-ink);
+  font-size: clamp(3rem, 5.5vw, 4.8rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+}
+
+/* The second line of the headline: the accent alone, from deep to bright. */
+.landing.lp .landing-grad {
+  background-image: linear-gradient(100deg, var(--accent-deep) 0%, var(--accent-1) 50%, var(--accent-2) 100%);
+}
+
+[data-theme="dark"] .landing.lp .landing-grad {
+  background-image: linear-gradient(100deg, var(--accent-brightest) 0%, var(--accent-bright) 55%, var(--accent-2) 100%);
+}
+
+/* Each line of the headline rises from behind its own edge. The padding
+   keeps the tails of g and y inside the clip. */
+.lp-headline-line {
+  display: block;
+  overflow: hidden;
+  margin-bottom: -0.14em;
+  padding-bottom: 0.14em;
+}
+
+.lp-headline-line > span {
+  display: inline-block;
+  white-space: nowrap;
+  animation: lp-line-up 0.95s var(--lp-ease) both;
+}
+
+.lp-headline-line:nth-child(2) > span { animation-delay: 0.1s; }
+
+.lp-headline-line > .landing-grad {
+  animation: lp-line-up 0.95s var(--lp-ease) 0.1s both, landing-grad-drift 7s ease-in-out infinite alternate;
+}
+
+@keyframes lp-line-up {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+
+.lp-lede {
+  max-width: 33rem;
+  color: var(--landing-body);
+  font-size: clamp(1.02rem, 1.35vw, 1.16rem);
+  line-height: 1.7;
+}
+
+.lp-rise {
+  animation: lp-rise 0.8s var(--lp-ease) both;
+  animation-delay: calc(0.2s + var(--rise, 0) * 0.07s);
+}
+
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* The three buttons, as one block: two side by side, and the third under
+   them, as wide as the two together. All the same height and shape. */
+.lp-cta {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  gap: 0.7rem;
+  margin-top: 2rem;
+}
+
+.landing.lp .lp-cta-btn {
+  height: 54px;
+  padding: 0 1.7rem;
+  font-size: 0.95rem;
+}
+
+.landing.lp .lp-cta-guest { grid-column: 1 / -1; }
+
+.landing.lp .lp-cta .btn-primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 16px 30px -16px rgb(var(--accent-rgb) / 0.75);
+}
+
+/* Google's badge inside a button of the page's own shape. Black, because
+   the badge is, so the two read as one piece. The badge's file is the one
+   Google supplies; its grey outline is hidden here (the clip below keeps to
+   the black inside it), so that the only edge is the button's own. Google's
+   badge rules ask for the badge to be shown unaltered, outline included: to
+   go back to that, remove the clip-path. */
+.landing.lp .lp-store,
+.landing.lp .lp-store:hover {
+  padding: 0 0.95rem;
+  border: 1px solid #000;
+  background: #000;
+  box-shadow: 0 16px 30px -18px rgba(15, 23, 42, 0.6);
+}
+
+[data-theme="dark"] .landing.lp .lp-store,
+[data-theme="dark"] .landing.lp .lp-store:hover { border-color: var(--landing-line-strong); }
+
+.lp-store img {
+  display: block;
+  width: auto;
+  height: 36px;
+  -webkit-clip-path: inset(4.3% 1.3% round 2.9% / 9.9%);
+  clip-path: inset(4.3% 1.3% round 2.9% / 9.9%);
+}
+
+@media (hover: hover) {
+  .landing.lp .lp-store:hover { transform: translateY(-2px); }
+}
+
+.lp-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.5rem;
+  margin-top: 1.9rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--landing-line);
+  color: var(--landing-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* The three phones. The outer box of each takes the pointer and the scroll;
+   the inner one arrives, then drifts. */
+.lp-hero-art {
+  --mx: 0;
+  --my: 0;
+  --p: 0;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.07;
+  perspective: 1500px;
+}
+
+/* A glow of the accent behind the phones. */
+.lp-hero-art::before {
+  content: "";
+  position: absolute;
+  inset: 2% -4% 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.26), rgb(var(--accent-rgb) / 0));
+}
+
+/* Three fine rings around them, one inside the other. */
+.lp-rings,
+.lp-rings::before,
+.lp-rings::after {
+  position: absolute;
+  border: 1px solid var(--landing-line);
+  border-radius: 50%;
+}
+
+.lp-rings {
+  top: 48%;
+  left: 50%;
+  width: 112%;
+  aspect-ratio: 1;
+  margin: -56% 0 0 -56%;
+}
+
+.lp-rings::before,
+.lp-rings::after { content: ""; }
+
+.lp-rings::before { inset: 13%; }
+.lp-rings::after { inset: 27%; }
+
+.lp-hero-art .lp-phone {
+  position: absolute;
+  transition: transform 0.4s ease-out;
+  will-change: transform;
+}
+
+.lp-phone--main {
+  top: 2%;
+  left: 27%;
+  z-index: 3;
+  width: 46%;
+  transform:
+    translate3d(calc(var(--mx) * 12px), calc(var(--my) * 10px - var(--p) * 30px), 0)
+    rotateY(calc(var(--mx) * -6deg))
+    rotateX(calc(var(--my) * 5deg));
+}
+
+.lp-phone--left {
+  top: 15%;
+  left: -3%;
+  z-index: 2;
+  width: 36%;
+  transform:
+    translate3d(calc(var(--mx) * 26px - var(--p) * 26px), calc(var(--my) * 18px + var(--p) * 44px), 0)
+    rotate(calc(-8deg - var(--p) * 6deg));
+}
+
+.lp-phone--right {
+  top: 10%;
+  right: -3%;
+  z-index: 2;
+  width: 36%;
+  transform:
+    translate3d(calc(var(--mx) * 26px + var(--p) * 26px), calc(var(--my) * 18px + var(--p) * 56px), 0)
+    rotate(calc(8deg + var(--p) * 6deg));
+}
+
+.lp-hero-art .lp-phone-body {
+  animation: lp-phone-in 1.1s var(--lp-ease) both, lp-bob 9s ease-in-out infinite;
+  animation-delay: 0.15s, 1.4s;
+}
+
+.lp-hero-art .lp-phone--left .lp-phone-body { animation-delay: 0.34s, 2.6s; }
+.lp-hero-art .lp-phone--right .lp-phone-body { animation-delay: 0.46s, 4.1s; }
+
+@keyframes lp-phone-in {
+  from { opacity: 0; transform: translateY(80px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lp-bob {
+  50% { translate: 0 -10px; }
+}
+
+.lp-chip {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem 0.5rem 0.6rem;
+  border: 1px solid var(--landing-glass-line);
+  border-radius: 999px;
+  background: var(--landing-card);
+  box-shadow: 0 18px 32px -18px rgba(15, 23, 42, 0.4), var(--landing-glass-shine);
+  -webkit-backdrop-filter: var(--landing-glass-blur);
+  backdrop-filter: var(--landing-glass-blur);
+  color: var(--landing-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate3d(calc(var(--mx) * 38px), calc(var(--my) * 28px - var(--p) * 70px), 0);
+  transition: transform 0.4s ease-out;
+  animation: lp-chip-in 0.7s var(--lp-ease) both, lp-bob 7s ease-in-out infinite;
+}
+
+.lp-chip .material-symbols-rounded {
+  color: var(--landing-teal);
+  font-size: 1.1rem;
+}
+
+.lp-chip--remind { top: 9%; right: -1%; animation-delay: 0.9s, 2.2s; }
+.lp-chip--streak { bottom: 21%; left: -2%; animation-delay: 1.05s, 3.4s; }
+.lp-chip--private { right: 3%; bottom: 7%; animation-delay: 1.2s, 4.6s; }
+
+@keyframes lp-chip-in {
+  from { opacity: 0; scale: 0.8; }
+  to { opacity: 1; scale: 1; }
+}
+
+/* ---- The strip of module names under the hero ---- */
+
+.landing.lp .landing-marquee {
+  border: 0;
+  background: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.landing.lp .landing-marquee-group {
+  gap: 2rem;
+  padding: 0.6rem 1rem;
+}
+
+.landing.lp .landing-marquee-item {
+  gap: 2rem;
+  color: var(--landing-muted);
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+/* Between the names, a dot of the accent in place of the star. */
+.landing.lp .landing-marquee-star {
+  flex: 0 0 auto;
+  width: 0.36rem;
+  height: 0.36rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--landing-teal);
+  font-size: 0;
+}
+
+/* ---- Section headings ---- */
+
+.landing.lp .landing-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The mark before each section's small heading: the same dot as the hero's. */
+.landing.lp .landing-kicker::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--landing-teal);
+  box-shadow: 0 0 0 4px var(--landing-teal-soft);
+}
+
+.landing.lp .landing-final .landing-kicker::before {
+  background: currentColor;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.16);
+}
+
+.landing.lp .landing-section-title {
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.landing.lp .landing-section-lede { font-size: 1.04rem; }
+
+/* A heading's words rise from behind their own edge, one after another, once
+   the section is revealed. The padding keeps tails and tight letters whole. */
+.lp-word {
+  display: inline-block;
+  overflow: hidden;
+  margin: -0.08em -0.05em -0.18em;
+  padding: 0.08em 0.05em 0.18em;
+  vertical-align: top;
+}
+
+.lp-word > span {
+  display: inline-block;
+  transform: translateY(112%);
+  transition: transform 0.85s var(--lp-ease);
+  transition-delay: calc(0.08s + var(--w, 0) * 0.05s);
+}
+
+.landing-reveal.is-visible .lp-word > span { transform: translateY(0); }
+
+/* ---- The app, one screen at a time ---- */
+
+.lp-show {
+  position: relative;
+  padding-top: clamp(3.5rem, 7vw, 6rem);
+}
+
+.lp-show .landing-section-head { margin-bottom: 0; }
+
+/* Tall enough to give every screen its share of scrolling, plus one window
+   for the stage itself. */
+.lp-show-track {
+  --show: 0;
+  position: relative;
+  height: calc(100vh + var(--steps, 6) * 60vh);
+  height: calc(100svh + var(--steps, 6) * 60svh);
+  /* The stage keeps room at its top for the navigation, which covers it
+     once the stage holds still. Until then that room would be an empty band
+     under the heading, so the track starts that much higher. */
+  margin-top: calc(-1 * (var(--lp-nav) + var(--safe-top, 0px)));
+}
+
+.lp-show-pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100vh;
+  height: 100svh;
+  padding-top: calc(var(--lp-nav) + var(--safe-top, 0px));
+}
+
+.lp-show-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+}
+
+.lp-show-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 0 1.75rem;
+  list-style: none;
+}
+
+/* The rail beside the captions fills as the section is scrolled. */
+.lp-show-list::before,
+.lp-show-list::after {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  bottom: 0.9rem;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--landing-line-strong);
+}
+
+.lp-show-list::after {
+  background: var(--landing-teal);
+  transform: scaleY(var(--show));
+  transform-origin: 50% 0;
+}
+
+.lp-show-step {
+  display: grid;
+  grid-template-rows: auto 0fr;
+  width: 100%;
+  padding: 0.62rem 0;
+  border: 0;
+  background: none;
+  color: var(--landing-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: grid-template-rows 0.5s var(--lp-ease), color 0.3s ease;
+}
+
+.lp-show-step:focus-visible {
+  outline: 2px solid var(--landing-teal);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.lp-show-step-title {
+  font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  opacity: 0.6;
+  transition: opacity 0.3s ease;
+}
+
+.lp-show-step:hover .lp-show-step-title { opacity: 1; }
+
+.lp-show-step-body {
+  overflow: hidden;
+  min-height: 0;
+  color: var(--landing-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  opacity: 0;
+  transition: opacity 0.4s ease, padding 0.5s var(--lp-ease);
+}
+
+.lp-show-item.is-active .lp-show-step {
+  grid-template-rows: auto 1fr;
+  color: var(--landing-ink);
+}
+
+.lp-show-item.is-active .lp-show-step-title { opacity: 1; }
+
+.lp-show-item.is-active .lp-show-step-body {
+  padding-top: 0.3rem;
+  opacity: 1;
+}
+
+.lp-show-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.lp-show-glow {
+  position: absolute;
+  inset: 2% -14% 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.26), rgb(var(--accent-rgb) / 0));
+}
+
+/* As tall as the window allows, and no wider than a phone. It stands
+   square to the reader, so the screen stays sharp. */
+.lp-phone--show {
+  width: min(100%, 330px, calc((100vh - var(--lp-nav) - 7.5rem) * 0.5));
+  width: min(100%, 330px, calc((100svh - var(--lp-nav) - 7.5rem) * 0.5));
+}
+
+.lp-show-screen {
+  opacity: 0;
+  transform: translateY(5%) scale(1.03);
+  transition: opacity 0.55s ease, transform 0.75s var(--lp-ease);
+}
+
+.lp-show-screen.is-past { transform: translateY(-5%) scale(0.97); }
+
+.lp-show-screen.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.lp-show-dots {
+  position: relative;
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 1.1rem;
+}
+
+.lp-show-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--landing-line-strong);
+  transition: width 0.4s var(--lp-ease), background 0.3s ease;
+}
+
+.lp-show-dots i.is-active {
+  width: 22px;
+  background: var(--landing-teal);
+}
+
+/* ---- The promise: three plain columns, not three boxes ---- */
+
+.landing.lp .landing-promise-grid {
+  gap: 0;
+  margin-top: 2.5rem;
+  border-block: 1px solid var(--landing-line);
+}
+
+.landing.lp .landing-promise {
+  padding: 2rem 1.8rem 2.1rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.landing.lp .landing-promise + .landing-promise { border-left: 1px solid var(--landing-line); }
+
+/* The one thing asked in return, in the accent like the rest of the page. */
+.landing.lp .landing-dua {
+  margin-top: 2rem;
+  border-color: var(--landing-line);
+  background: var(--landing-teal-soft);
+  color: var(--landing-ink);
+}
+
+.landing.lp .landing-dua .material-symbols-rounded { color: var(--landing-teal); }
+
+/* ---- The Qur'an: the ayah lights up as it comes up the page ---- */
+
+/* --n is the number of words; each word carries its own place as --i. */
+.lp-lit { --n: 1; }
+
+.lp-lit-word {
+  opacity: clamp(0.24, calc(0.24 + (var(--p, 1) * (var(--n, 1) + 2) - var(--i, 0)) * 0.76), 1);
+  transition: opacity 0.3s linear;
+}
+
+/* ---- Three steps on one line ---- */
+
+.landing.lp .landing-steps {
+  --p: 1;
+  position: relative;
+  gap: 2rem;
+}
+
+.lp-steps-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--landing-line-strong);
+}
+
+.lp-steps-line i {
+  position: absolute;
+  inset: 0;
+  background: var(--landing-teal);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+}
+
+.landing.lp .landing-step {
+  --on: clamp(0, calc((var(--p) - var(--at, 0)) * 14), 1);
+  position: relative;
+  padding: 2.4rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The mark where each step meets the line: hollow, then filled once the
+   line has reached it. */
+.landing.lp .landing-step::before,
+.landing.lp .landing-step::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--landing-line-strong);
+  border-radius: 50%;
+  background: var(--landing-bg);
+}
+
+.landing.lp .landing-step::after {
+  border-color: var(--landing-teal);
+  background: var(--landing-teal);
+  box-shadow: 0 0 0 5px var(--landing-teal-soft);
+  opacity: var(--on);
+}
+
+.landing.lp .landing-step-number {
+  margin-bottom: 0.9rem;
+  color: var(--landing-teal-deep);
+}
+
+.landing.lp .landing-step h3 { font-size: 1.35rem; }
+
+.landing.lp .landing-step p {
+  max-width: 32ch;
+  font-size: 0.95rem;
+}
+
+/* ---- Also on Android: the words, with the app beside them ---- */
+
+.landing.lp .landing-android-card {
+  position: relative;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  align-items: stretch;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  padding: 0 clamp(1.5rem, 4vw, 3rem);
+}
+
+.lp-android-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: center;
+  gap: 1.2rem;
+  padding: clamp(1.75rem, 4vw, 3rem) 0;
+}
+
+.landing.lp .landing-android-copy h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+
+.lp-android-art {
+  position: relative;
+  min-height: 300px;
+}
+
+.lp-phone--android {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(100%, 250px);
+  transform: translate3d(-50%, calc(15% - var(--p, 0.5) * 12%), 0);
+}
+
+/* ---- The reminder: the words alone, no box ---- */
+
+.landing.lp .landing-quote {
+  max-width: 900px;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* A short rule of the accent above the words, in place of the quote mark. */
+.landing.lp .landing-quote::before {
+  content: "";
+  position: static;
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin: 0 auto 2rem;
+  border-radius: 2px;
+  background: var(--landing-teal);
+  opacity: 1;
+}
+
+.landing.lp .landing-quote-arabic {
+  margin-bottom: 1.4rem;
+  font-size: calc(clamp(1.9rem, 5vw, 3.2rem) * var(--quran-font-scale, 1));
+  line-height: calc(1.9 * var(--quran-font-scale, 1));
+}
+
+.landing.lp .landing-quote-text {
+  max-width: 720px;
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+/* The last card keeps to the accent: its second highlight is white, not warm. */
+.landing.lp .landing-final::before {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1), transparent 45%);
+}
+
+/* ---- Narrower screens ---- */
+
+@media (max-width: 980px) {
+  .lp-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .lp-hero-copy { max-width: 720px; }
+
+  .lp-hero-art {
+    width: min(100%, 520px);
+    margin-inline: auto;
+  }
+
+  .landing.lp .landing-steps {
+    gap: 0;
+    padding-left: 2.2rem;
+  }
+
+  /* The line runs down beside the steps instead of across them. */
+  .lp-steps-line {
+    top: 0.4rem;
+    right: auto;
+    bottom: 0.4rem;
+    left: 6px;
+    width: 2px;
+    height: auto;
+  }
+
+  .lp-steps-line i {
+    transform: scaleY(var(--p));
+    transform-origin: 50% 0;
+  }
+
+  .landing.lp .landing-step { padding: 0 0 2rem; }
+  .landing.lp .landing-step:last-child { padding-bottom: 0; }
+
+  .landing.lp .landing-step::before,
+  .landing.lp .landing-step::after {
+    top: 0.1rem;
+    left: -2.2rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing.lp .landing-android-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .lp-android-main { padding-bottom: 1.5rem; }
+  .lp-android-art { min-height: 250px; }
+}
+
+@media (max-width: 860px) {
+  /* The stage on a phone: the caption above, the phone under it, starting
+     right under the navigation so the heading above is followed closely.
+     Only the caption of the screen that is up is shown; the rest wait in
+     its place. */
+  .lp-show-pin {
+    align-items: flex-start;
+    padding-top: calc(var(--lp-nav) + var(--safe-top, 0px) + 1.25rem);
+  }
+
+  .lp-show-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .lp-show-list {
+    height: 5.7rem;
+    padding: 0;
+  }
+
+  .lp-show-list::before,
+  .lp-show-list::after { content: none; }
+
+  .lp-show-item {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
+    transition: opacity 0.35s ease, transform 0.5s var(--lp-ease);
+  }
+
+  .lp-show-item.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .lp-show-step {
+    grid-template-rows: auto 1fr;
+    padding: 0;
+    cursor: default;
+  }
+
+  .lp-show-step-title {
+    font-size: 1.4rem;
+    opacity: 1;
+  }
+
+  .lp-show-step-body {
+    padding-top: 0.3rem;
+    opacity: 1;
+  }
+
+  .lp-phone--show {
+    width: min(74vw, 320px, calc((100vh - var(--lp-nav) - 12rem) * 0.5));
+    width: min(74vw, 320px, calc((100svh - var(--lp-nav) - 12rem) * 0.5));
+  }
+}
+
+@media (max-width: 760px) {
+  .landing.lp .landing-promise-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .landing.lp .landing-promise { padding: 1.6rem 0; }
+
+  .landing.lp .landing-promise + .landing-promise {
+    border-top: 1px solid var(--landing-line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .lp-hero { padding-top: 1.75rem; }
+
+  .lp-headline { font-size: clamp(2.3rem, 11.2vw, 3.4rem); }
+
+  /* The block of buttons is as wide as the page; the main button takes the
+     room the badge leaves. */
+  .lp-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .landing.lp .lp-cta .btn-primary {
+    padding: 0 0.9rem;
+    font-size: 0.92rem;
+  }
+
+  .landing.lp .lp-cta-guest { font-size: 0.92rem; }
+
+  .lp-trust {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+  }
+
+  .lp-hero-art { aspect-ratio: 1 / 1.22; }
+
+  .lp-phone--main {
+    left: 21%;
+    width: 58%;
+  }
+
+  .lp-phone--left {
+    top: 17%;
+    left: -9%;
+    width: 44%;
+  }
+
+  .lp-phone--right {
+    top: 12%;
+    right: -9%;
+    width: 44%;
+  }
+
+  .lp-chip {
+    padding: 0.42rem 0.7rem 0.42rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .lp-chip--remind { top: 3%; right: 0; }
+  .lp-chip--streak { bottom: 24%; left: 0; }
+  .lp-chip--private { right: 0; bottom: 6%; }
+
+  /* The modules as a row to swipe, instead of nine cards one under another. */
+  .landing.lp .landing-tools {
+    display: flex;
+    gap: 0.8rem;
+    margin-inline: -1rem;
+    padding: 0.25rem 1rem 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+
+  .landing.lp .landing-tools::-webkit-scrollbar { display: none; }
+
+  .landing.lp .landing-tool {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 380px) {
+  /* Four short lines stay on two rows. */
+  .lp-trust {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 0.7rem 0.75rem;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 350px) {
+  /* The narrowest phones: the two buttons stay side by side, a size down.
+     The badge keeps a quarter of its height clear on every side. */
+  .lp-cta { gap: 0.5rem; }
+
+  .landing.lp .lp-cta .btn-primary {
+    padding: 0 0.6rem;
+    font-size: 0.86rem;
+  }
+
+  .landing.lp .lp-cta-guest { font-size: 0.86rem; }
+
+  .landing.lp .lp-store,
+  .landing.lp .lp-store:hover { padding: 0 0.6rem; }
+
+  .lp-store img { height: 32px; }
+}
+
+/* ---- Less motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-rise,
+  .lp-headline-line > span,
+  .lp-hero-art .lp-phone-body,
+  .lp-chip { animation: none !important; }
+
+  .lp-hero-art .lp-phone,
+  .lp-chip,
+  .lp-show-screen,
+  .lp-show-item,
+  .lp-show-step,
+  .lp-show-step-body,
+  .lp-lit-word,
+  .lp-word > span { transition: none !important; }
+
+  .lp-word > span { transform: none; }
+}

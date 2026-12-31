@@ -709,13 +709,167 @@ const PREVIEWS = {
   community: CommunityPreview,
 };
 
+// The app's own screens, as the Play Store listing shows them, with the
+// listing's captions. The pictures are in public/images/landing/.
+const SCREENS = [
+  { id: 'times', title: 'Prayer times for where you are', body: 'Reminders at the exact prayer time' },
+  { id: 'quran', title: 'Read the Qur’an in your language', body: 'Arabic with the translations you choose' },
+  { id: 'audio', title: 'Listen to the Qur’an, even offline', body: 'Full recitations you can save to your phone' },
+  { id: 'hadith', title: 'Major hadith collections', body: 'In Arabic, English, Urdu and Tamil' },
+  { id: 'dhikr', title: 'Dhikr and duas', body: 'Count your dhikr with a tap' },
+  { id: 'masjids', title: 'Find masjids nearby', body: 'On a map, nearest first' },
+];
+
+function screenSrc(id) {
+  return `/images/landing/screen-${id}.webp`;
+}
+
+// A heading whose words rise into place one after another when its section
+// is revealed. The words stay plain text, in order, so it reads the same.
+function Words({ children }) {
+  return String(children).split(/\s+/).filter(Boolean).flatMap((word, index) => [
+    <span className="lp-word" key={`${index}-${word}`} style={{ '--w': index }}>
+      <span>{word}</span>
+    </span>,
+    ' ',
+  ]);
+}
+
+// A phone holding one of the app's screens. The frame is drawn in CSS; the
+// picture is the screen alone.
+function Phone({ screen, className = '', alt = '', eager = false }) {
+  return (
+    <div className={`lp-phone ${className}`.trim()}>
+      <div className="lp-phone-body">
+        <div className="lp-phone-glass">
+          <img
+            src={screenSrc(screen)}
+            alt={alt}
+            width="720"
+            height="1493"
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The app, one screen at a time. The section is several screens tall and its
+// stage stays put while the visitor scrolls through it, so the phone holds
+// still and its screen changes: how far the section has travelled decides
+// which screen is up. Nothing here runs on a timer; it moves only when the
+// page is scrolled, or when a caption is chosen, which scrolls to that screen.
+function Showcase() {
+  const trackRef = useRef(null);
+  const activeRef = useRef(0);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const rect = track.getBoundingClientRect();
+      const travel = Math.max(1, rect.height - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      track.style.setProperty('--show', progress.toFixed(4));
+      const next = Math.min(SCREENS.length - 1, Math.floor(progress * SCREENS.length));
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActive(next);
+      }
+    };
+    const request = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    return () => {
+      window.removeEventListener('scroll', request);
+      window.removeEventListener('resize', request);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  function goTo(index) {
+    const track = trackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const travel = Math.max(1, rect.height - window.innerHeight);
+    window.scrollTo({
+      top: window.scrollY + rect.top + ((index + 0.5) / SCREENS.length) * travel,
+      behavior: wantsLessMotion() ? 'auto' : 'smooth',
+    });
+  }
+
+  return (
+    <section className="lp-show" aria-labelledby="lp-show-title">
+      <div className="landing-inner">
+        <div className="landing-section-head landing-reveal">
+          <h2 id="lp-show-title" className="landing-section-title">
+            <Words>Qur’an, Salah &amp; Dua in one app</Words>
+          </h2>
+        </div>
+      </div>
+      <div className="lp-show-track" ref={trackRef} style={{ '--steps': SCREENS.length }}>
+        <div className="lp-show-pin">
+          <div className="landing-inner lp-show-grid">
+            <ol className="lp-show-list">
+              {SCREENS.map((screen, index) => (
+                <li key={screen.id} className={`lp-show-item${index === active ? ' is-active' : ''}`}>
+                  <button
+                    type="button"
+                    className="lp-show-step"
+                    onClick={() => goTo(index)}
+                    aria-current={index === active ? 'step' : undefined}
+                  >
+                    <span className="lp-show-step-title">{screen.title}</span>
+                    <span className="lp-show-step-body">{screen.body}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <div className="lp-show-stage">
+              <span className="lp-show-glow" aria-hidden="true" />
+              <div className="lp-phone lp-phone--show">
+                <div className="lp-phone-body">
+                  <div className="lp-phone-glass">
+                    {SCREENS.map((screen, index) => (
+                      <img
+                        key={screen.id}
+                        className={`lp-show-screen${index === active ? ' is-active' : ''}${index < active ? ' is-past' : ''}`}
+                        src={screenSrc(screen.id)}
+                        alt={index === active ? screen.title : ''}
+                        width="720"
+                        height="1493"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="lp-show-dots" aria-hidden="true">
+                {SCREENS.map((screen, index) => (
+                  <i key={screen.id} className={index === active ? 'is-active' : undefined} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function LandingPage() {
   const { homePath, setTheme, theme, accent, setAccent } = useSession();
   const appHref = homePath || '/quran';
 
-  // The salah card is a real little demo, not a screenshot: tapping a prayer
-  // updates the ring. It is the smallest possible taste of the product.
-  const [done, setDone] = useState([true, true, true, false, false]);
   const [activeFeature, setActiveFeature] = useState('salah');
   // The feature tabs turn their own pages until the visitor takes over: they
   // advance every few seconds while the section is on screen, wait while the
@@ -736,14 +890,15 @@ export default function LandingPage() {
   const [selectedAccent, setSelectedAccent] = useState(
     () => document.documentElement.getAttribute('data-accent') || 'green'
   );
+  const rootRef = useRef(null);
   const artRef = useRef(null);
   const accentRef = useRef(null);
 
   const currentAccent = ACCENT_OPTIONS.find((option) => option.value === selectedAccent) || ACCENT_OPTIONS[0];
 
-  const doneCount = done.filter(Boolean).length;
   const active = FEATURES.find((feature) => feature.id === activeFeature) || FEATURES[0];
   const ActivePreview = PREVIEWS[active.id] || SalahPreview;
+  const ayahWords = String(ayah.arabicText || '').split(/\s+/).filter(Boolean);
 
   // The shell's theme is authoritative once meta arrives; reading the <html>
   // attribute first keeps the toggle correct even if the boot request failed.
@@ -813,6 +968,57 @@ export default function LandingPage() {
     return () => { cancelled = true; };
   }, []);
 
+  // What moves with the scroll. How far down the page the visitor is fills
+  // the line under the navigation and decides which of the three glows
+  // behind the page shows; and a few parts of the page (the phones in the
+  // hero, the ayah, the three steps, the phone in the Android card) are
+  // marked data-scrub and are told how far they have come up the window. All
+  // of it is written as CSS variables, once a frame, and only when the page
+  // is scrolled or resized; nothing here runs on a timer.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const scrubs = wantsLessMotion() ? [] : Array.from(root.querySelectorAll('[data-scrub]'));
+    const clamp = (value) => Math.min(1, Math.max(0, value));
+    const peak = (value, from, top, to) => {
+      if (value <= from || value >= to) return 0;
+      return value < top ? (value - from) / (top - from) : (to - value) / (to - top);
+    };
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const vh = window.innerHeight;
+      const y = window.scrollY;
+      const page = clamp(y / Math.max(1, document.documentElement.scrollHeight - vh));
+      root.style.setProperty('--lp-page', page.toFixed(4));
+      root.style.setProperty('--lp-glow-1', (1 - clamp(page / 0.36)).toFixed(3));
+      root.style.setProperty('--lp-glow-2', peak(page, 0.1, 0.48, 0.88).toFixed(3));
+      root.style.setProperty('--lp-glow-3', clamp((page - 0.6) / 0.36).toFixed(3));
+      scrubs.forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.bottom < -vh || rect.top > vh * 2) return;
+        let progress;
+        if (node.dataset.scrub === 'hero') progress = y / Math.max(1, vh * 0.9);
+        else if (node.dataset.scrub === 'enter') progress = (vh * 0.9 - rect.top) / (vh * 0.5);
+        else progress = (vh - rect.top) / (vh + rect.height);
+        node.style.setProperty('--p', clamp(progress).toFixed(4));
+      });
+    };
+    const request = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    window.addEventListener('load', request);
+    return () => {
+      window.removeEventListener('scroll', request);
+      window.removeEventListener('resize', request);
+      window.removeEventListener('load', request);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   // Reveal sections as they enter the viewport. Without JS (or with reduced
   // motion) everything starts visible, so the page is never blank.
   useEffect(() => {
@@ -857,10 +1063,6 @@ export default function LandingPage() {
     if (!node) return;
     node.style.setProperty('--mx', '0');
     node.style.setProperty('--my', '0');
-  }
-
-  function togglePrayer(index) {
-    setDone((current) => current.map((value, i) => (i === index ? !value : value)));
   }
 
   function toggleTheme() {
@@ -921,17 +1123,24 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="landing">
+    <div className="landing lp" ref={rootRef}>
       <a className="landing-skip" href="#landing-main">Skip to content</a>
 
-      <div className="landing-bg" aria-hidden="true">
-        <span className="landing-orb landing-orb--one" />
-        <span className="landing-orb landing-orb--two" />
-        <span className="landing-orb landing-orb--three" />
-        <span className="landing-grid" />
+      {/* Behind the page: three soft glows of the accent colour, which give
+          way to one another as the page is scrolled, over a fine grid that
+          fades out below the top. The effect above sets how much of each
+          glow shows. */}
+      <div className="lp-backdrop" aria-hidden="true">
+        <span className="lp-glow lp-glow--one" />
+        <span className="lp-glow lp-glow--two" />
+        <span className="lp-glow lp-glow--three" />
+        <span className="lp-backdrop-grid" />
       </div>
 
       <header className={`landing-nav${scrolled ? ' is-scrolled' : ''}`}>
+        {/* How far down the page the visitor is: a line along the foot of
+            the bar, filling from the left. */}
+        <span className="lp-progress" aria-hidden="true"><i /></span>
         <div className="landing-inner landing-nav-inner">
           <Link to="/" className="landing-brand" aria-label="Hasanath home">
             <span className="landing-brand-mark material-symbols-rounded" aria-hidden="true">mosque</span>
@@ -1045,40 +1254,36 @@ export default function LandingPage() {
       </header>
 
       <main id="landing-main">
-        <section className="landing-hero" aria-labelledby="landing-hero-title">
-          <div className="landing-inner landing-hero-grid">
-            <div className="landing-hero-copy">
-              <p className="landing-eyebrow">
+        <section className="lp-hero" aria-labelledby="landing-hero-title">
+          <div className="landing-inner lp-hero-grid">
+            <div className="lp-hero-copy">
+              <p className="landing-eyebrow lp-rise">
                 <span className="landing-eyebrow-dot" aria-hidden="true" />
                 A calmer way to grow
               </p>
-              <h1 id="landing-hero-title" className="landing-headline">
-                <span className="landing-headline-line">Every good deed,</span><br />
-                <span className="landing-grad">remembered.</span>
+              <h1 id="landing-hero-title" className="lp-headline">
+                <span className="lp-headline-line"><span>Every good deed,</span></span>
+                <span className="lp-headline-line"><span className="landing-grad">remembered.</span></span>
               </h1>
-              <p className="landing-lede">
+              <p className="lp-lede lp-rise" style={{ '--rise': 2 }}>
                 Track your salah, read the Qur’an, keep your dhikr, find the masjid
                 nearest you, and take on challenges with friends — in one quiet,
                 ad-free place.
               </p>
-              <div className="landing-cta-row">
-                <Link to="/register" className="btn btn-primary">
+              {/* Three ways in, as one block: the web app and the Android app
+                  side by side, and under them, as wide as the two together,
+                  looking around without an account. All three are the same
+                  height and shape. The middle one holds Google's own badge,
+                  shown without its outline so that the button's edge is the
+                  only edge. Until the app is on Google Play it is a label,
+                  not a link. */}
+              <div className="lp-cta lp-rise" style={{ '--rise': 3 }}>
+                <Link to="/register" className="btn btn-primary lp-cta-btn">
                   Begin your journey
-                  <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
                 </Link>
-                <Link to={appHref} className="btn btn-outline">
-                  Explore without an account
-                  <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-                </Link>
-                {/* The Android app is the third button in this row, in the
-                    same shape and size as the two before it, tinted with the
-                    accent so it reads as part of the set rather than a badge
-                    dropped beside it. Until it is on Google Play it is a
-                    label, not a link. */}
                 {PLAY_STORE_URL ? (
-                  <a className="btn btn-outline landing-android-btn" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
-                    <span className="material-symbols-rounded" aria-hidden="true">android</span>
-                    Get it on Google Play
+                  <a className="btn lp-cta-btn lp-store" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+                    <img src="/images/google-play-badge.png" alt="Get it on Google Play" width="478" height="142" />
                   </a>
                 ) : (
                   <span className="btn btn-outline landing-android-btn is-soon" aria-disabled="true">
@@ -1087,8 +1292,11 @@ export default function LandingPage() {
                     <span className="landing-android-btn-meta">Coming soon on Google Play</span>
                   </span>
                 )}
+                <Link to={appHref} className="btn btn-outline lp-cta-btn lp-cta-guest">
+                  Explore without an account
+                </Link>
               </div>
-              <div className="landing-trust">
+              <div className="lp-trust lp-rise" style={{ '--rise': 4 }}>
                 <span className="landing-trust-item">
                   <span className="material-symbols-rounded" aria-hidden="true">check_circle</span>
                   Free to use
@@ -1109,107 +1317,34 @@ export default function LandingPage() {
               </div>
             </div>
 
+            {/* The app itself, on three phones: real screens, not drawings.
+                They lean toward the pointer and drift apart as the page
+                scrolls. All of it is decoration: the same screens are shown,
+                with their names, in the section below. */}
             <div
-              className="landing-hero-art"
+              className="lp-hero-art"
               ref={artRef}
+              data-scrub="hero"
               onMouseMove={handleArtMove}
               onMouseLeave={handleArtLeave}
+              aria-hidden="true"
             >
-              <div className="landing-watermark" aria-hidden="true">حسنات</div>
-
-              <div className="landing-float landing-float--salah">
-                <div className="landing-float-inner landing-card">
-                  <div className="landing-card-top">
-                    <span className="landing-card-eyebrow">Today’s salah</span>
-                    <span className="landing-pill">Try it</span>
-                  </div>
-                  <div className="landing-salah-body">
-                    <PrayerRing value={doneCount} size={140} />
-                    <div className="landing-prayer-list">
-                      {PRAYERS.map((prayer, index) => (
-                        <button
-                          key={prayer}
-                          type="button"
-                          className={`landing-prayer${done[index] ? ' is-done' : ''}`}
-                          onClick={() => togglePrayer(index)}
-                          aria-pressed={done[index]}
-                        >
-                          <span className="landing-prayer-icon material-symbols-rounded" aria-hidden="true">
-                            {done[index] ? 'check' : 'radio_button_unchecked'}
-                          </span>
-                          {prayer}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="landing-card-hint">Tap a prayer to try it</p>
-                  <span className="sr-only" aria-live="polite">
-                    {doneCount} of {PRAYERS.length} prayers complete
-                  </span>
-                </div>
-              </div>
-
-              <div className="landing-float landing-float--ayah">
-                <div className="landing-float-inner landing-card landing-card--ayah">
-                  <div className="landing-card-top">
-                    <span className="landing-card-eyebrow">Ayah of the day</span>
-                    <span className="landing-pill">{liveAyah ? 'Live' : 'Reflection'}</span>
-                  </div>
-                  <p className="landing-ayah-arabic" lang="ar" dir="rtl">{ayah.arabicText}</p>
-                  <p className="landing-ayah-translation">{ayah.translationText}</p>
-                  <div className="landing-ayah-meta">
-                    <span>{ayah.surahName} · {ayah.surahNo}:{ayah.ayahNo}</span>
-                    <span>{ayah.translationLabel || 'Translation'}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="landing-float landing-float--streak">
-                <div className="landing-float-inner landing-card landing-card--streak">
-                  <div className="landing-card-top">
-                    <span className="landing-card-eyebrow">Consistency</span>
-                    <span className="landing-pill">12 days</span>
-                  </div>
-                  <div className="landing-streak-top">
-                    <span className="landing-flame material-symbols-rounded" aria-hidden="true">
-                      local_fire_department
-                    </span>
-                    <div>
-                      <strong>12</strong>
-                      <span>day streak</span>
-                    </div>
-                  </div>
-                  <div className="landing-week" aria-hidden="true">
-                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
-                      <span
-                        key={`${day}-${index}`}
-                        className={`landing-day${index < 5 ? ' is-done' : ''}`}
-                      >
-                        {day}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="landing-card-hint">Small and steady beats big and brief.</p>
-                </div>
-              </div>
-
-              <div className="landing-float landing-float--post">
-                <div className="landing-float-inner">
-                  <MiniPost
-                    initial="A"
-                    name="Amina"
-                    time="2m"
-                    text="A small reminder: the deed most beloved to Allah is the one done consistently, even if it is small."
-                  />
-                </div>
-              </div>
-
-              <div className="landing-float landing-float--badge" aria-hidden="true">
-                <div className="landing-float-inner landing-badge-float">
-                  <span className="material-symbols-rounded">verified</span>
-                  Private by design
-                </div>
-              </div>
+              <span className="lp-rings" />
+              <Phone screen="quran" className="lp-phone--left" eager />
+              <Phone screen="dhikr" className="lp-phone--right" eager />
+              <Phone screen="times" className="lp-phone--main" eager />
+              <span className="lp-chip lp-chip--remind">
+                <span className="material-symbols-rounded">notifications</span>
+                Maghrib in 10 minutes
+              </span>
+              <span className="lp-chip lp-chip--streak">
+                <span className="material-symbols-rounded">local_fire_department</span>
+                12 day streak
+              </span>
+              <span className="lp-chip lp-chip--private">
+                <span className="material-symbols-rounded">verified</span>
+                Private by design
+              </span>
             </div>
           </div>
         </section>
@@ -1229,6 +1364,8 @@ export default function LandingPage() {
           </div>
         </div>
 
+        <Showcase />
+
         {/* What Hasanath is, and is not, paid for by. These three are the
             reason someone can trust an app with their worship, so they get a
             section of their own near the top, and it closes with the only
@@ -1238,7 +1375,7 @@ export default function LandingPage() {
             <div className="landing-section-head landing-reveal">
               <p className="landing-kicker">Our promise</p>
               <h2 id="promise-title" className="landing-section-title">
-                Free. No ads. No outside funding.
+                <Words>Free. No ads. No outside funding.</Words>
               </h2>
             </div>
             <div className="landing-promise-grid">
@@ -1268,7 +1405,7 @@ export default function LandingPage() {
             <div className="landing-section-head landing-reveal">
               <p className="landing-kicker">One quiet place</p>
               <h2 id="features-title" className="landing-section-title">
-                Everything your worship needs.
+                <Words>Everything your worship needs.</Words>
               </h2>
               <p className="landing-section-lede">
                 No dashboards to manage, no streak anxiety. Just the practices you
@@ -1348,7 +1485,7 @@ export default function LandingPage() {
             <div className="landing-split-copy landing-reveal">
               <p className="landing-kicker">Together</p>
               <h2 id="together-title" className="landing-section-title">
-                Good habits hold better with company.
+                <Words>Good habits hold better with company.</Words>
               </h2>
               <p className="landing-section-lede">
                 Add a friend by username, then start a challenge you all check in
@@ -1445,7 +1582,7 @@ export default function LandingPage() {
             <div className="landing-split-copy landing-reveal">
               <p className="landing-kicker">The Qur’an</p>
               <h2 id="quran-title" className="landing-section-title">
-                Open the Qur’an, without the noise.
+                <Words>Open the Qur’an, without the noise.</Words>
               </h2>
               <p className="landing-section-lede">
                 All 114 surahs, the translations you trust, and reciter audio in the
@@ -1475,7 +1612,7 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            <div className="landing-ayah-live landing-reveal">
+            <div className="landing-ayah-live landing-reveal" data-scrub="enter">
               <div className="landing-ayah-live-head">
                 <div>
                   <span className="landing-card-eyebrow">Ayah of the day</span>
@@ -1483,7 +1620,18 @@ export default function LandingPage() {
                 </div>
                 <span className="landing-pill">{liveAyah ? 'Live' : 'Daily'}</span>
               </div>
-              <p className="landing-ayah-live-arabic" lang="ar" dir="rtl">{ayah.arabicText}</p>
+              {/* The ayah lights up word by word as it comes up the page.
+                  The words are the ayah's own, split only at its spaces. */}
+              <p
+                className="landing-ayah-live-arabic lp-lit"
+                lang="ar"
+                dir="rtl"
+                style={{ '--n': ayahWords.length }}
+              >
+                {ayahWords.map((word, index) => (
+                  <span key={`${index}-${word}`} className="lp-lit-word" style={{ '--i': index }}>{word}{' '}</span>
+                ))}
+              </p>
               <p className="landing-ayah-live-translation">{ayah.translationText}</p>
               <div className="landing-ayah-live-meta">
                 <span>{ayah.surahName} · {ayah.surahNo}:{ayah.ayahNo}</span>
@@ -1505,19 +1653,22 @@ export default function LandingPage() {
             <div className="landing-section-head landing-reveal">
               <p className="landing-kicker">A simple rhythm</p>
               <h2 id="how-title" className="landing-section-title">
-                Three steps, repeated gently.
+                <Words>Three steps, repeated gently.</Words>
               </h2>
               <p className="landing-section-lede">
                 Hasanath is built around consistency, not perfection. Start where
                 you are.
               </p>
             </div>
-            <div className="landing-steps">
+            {/* The three steps sit on one line, and the line fills as the
+                section comes up the page: each step lights as it is reached. */}
+            <div className="landing-steps" data-scrub="enter">
+              <span className="lp-steps-line" aria-hidden="true"><i /></span>
               {STEPS.map((step, index) => (
                 <div
                   className="landing-step landing-reveal"
                   key={step.title}
-                  style={{ '--step-delay': `${index * 0.1}s` }}
+                  style={{ '--step-delay': `${index * 0.1}s`, '--at': index * 0.42 }}
                 >
                   <span className="landing-step-number">
                     {String(index + 1).padStart(2, '0')}
@@ -1561,7 +1712,7 @@ export default function LandingPage() {
             <div className="landing-split-copy landing-reveal">
               <p className="landing-kicker">Community</p>
               <h2 id="community-title" className="landing-section-title">
-                Reflections worth sharing.
+                <Words>Reflections worth sharing.</Words>
               </h2>
               <p className="landing-section-lede">
                 Share a verse, a lesson, or a quiet win. Read what others are
@@ -1594,7 +1745,7 @@ export default function LandingPage() {
             <div className="landing-section-head landing-reveal">
               <p className="landing-kicker">Everything inside</p>
               <h2 id="tools-title" className="landing-section-title">
-                The rest of the day, in the same place.
+                <Words>The rest of the day, in the same place.</Words>
               </h2>
               <p className="landing-section-lede">
                 Hadith, prayer times, the qiblah, the Hijri calendar, giving, dhikr
@@ -1629,37 +1780,41 @@ export default function LandingPage() {
 
         <section className="landing-section landing-android" aria-labelledby="android-title">
           <div className="landing-inner">
-            <div className="landing-android-card landing-reveal">
-              <span className="landing-android-mark material-symbols-rounded" aria-hidden="true">
-                android
-              </span>
-              <div className="landing-android-copy">
-                <p className="landing-kicker">Also on Android</p>
-                <h2 id="android-title">{PLAY_STORE_URL ? 'Keep it on your phone.' : 'Coming soon on Google Play.'}</h2>
-                <p>
-                  The Hasanath Android app brings an app icon, prayer reminders and
-                  the Ayah of the Day as notifications, with the same tracker and
-                  your account.
-                  {!PLAY_STORE_URL && ' Until it is live, everything works right here in your browser.'}
-                </p>
+            <div className="landing-android-card landing-reveal" data-scrub="through">
+              <div className="lp-android-main">
+                <span className="landing-android-mark material-symbols-rounded" aria-hidden="true">
+                  android
+                </span>
+                <div className="landing-android-copy">
+                  <p className="landing-kicker">Also on Android</p>
+                  <h2 id="android-title"><Words>{PLAY_STORE_URL ? 'Keep it on your phone.' : 'Coming soon on Google Play.'}</Words></h2>
+                  <p>
+                    The Hasanath Android app brings an app icon, prayer reminders and
+                    the Ayah of the Day as notifications, with the same tracker and
+                    your account.
+                    {!PLAY_STORE_URL && ' Until it is live, everything works right here in your browser.'}
+                  </p>
+                </div>
+                <div className="landing-android-actions">
+                  {PLAY_STORE_URL ? (
+                    <a className="btn lp-cta-btn lp-store" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+                      <img src="/images/google-play-badge.png" alt="Get it on Google Play" width="478" height="142" />
+                    </a>
+                  ) : (
+                    <>
+                      <Link to={appHref} className="btn btn-primary">
+                        <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                        Open Hasanath
+                      </Link>
+                      <span className="landing-android-hint">
+                        Launching soon on Google Play.
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
-              <div className="landing-android-actions">
-                {PLAY_STORE_URL ? (
-                  <a className="btn btn-primary" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
-                    <span className="material-symbols-rounded" aria-hidden="true">android</span>
-                    Get it on Google Play
-                  </a>
-                ) : (
-                  <>
-                    <Link to={appHref} className="btn btn-primary">
-                      <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-                      Open Hasanath
-                    </Link>
-                    <span className="landing-android-hint">
-                      Launching soon on Google Play.
-                    </span>
-                  </>
-                )}
+              <div className="lp-android-art" aria-hidden="true">
+                <Phone screen="times" className="lp-phone--android" />
               </div>
             </div>
           </div>
@@ -1686,7 +1841,7 @@ export default function LandingPage() {
               <span className="landing-final-orbit" aria-hidden="true" />
               <p className="landing-kicker">Start where you are</p>
               <h2 id="landing-final-title" className="landing-final-title">
-                One prayer. One page. One day.
+                <Words>One prayer. One page. One day.</Words>
               </h2>
               <p className="landing-final-lede">
                 You do not need a perfect week to begin. You need one small deed,
