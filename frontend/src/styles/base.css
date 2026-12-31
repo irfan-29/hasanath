@@ -12822,6 +12822,18 @@ body:has(.global-audio-bar) .main-content {
   color: #fff;
 }
 
+/* The guest's way in, as a round button the size of the picture a signed-in
+   reader has in the same place, holding only the sign-in mark. */
+.header-guest-btn.is-round {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.header-guest-btn.is-round .material-symbols-rounded { font-size: 1.1rem; }
+
 /* The footer: a full-bleed chrome bar pinned to the bottom edge - no side
    margins, no float, no rounded card. Hidden on desktop; the sidebar owns
    it there. */

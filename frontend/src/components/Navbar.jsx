@@ -287,9 +287,17 @@ export default function Navbar({ session }) {
               <Link to="/settings" className="header-action-btn" aria-label={t('Settings')}>
                 <span className="material-symbols-rounded" aria-hidden="true">settings</span>
               </Link>
-              <a href="/login" className="header-guest-btn is-primary">
+              {/* The way in sits where a signed-in reader's picture would:
+                  a round button of the same size, holding the sign-in mark.
+                  The words are kept for screen readers and as a tooltip, so
+                  the bar has room for the app's name beside it. */}
+              <a
+                href="/login"
+                className="header-guest-btn is-primary is-round"
+                aria-label={t('Sign in')}
+                title={t('Sign in')}
+              >
                 <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                {t('Sign in')}
               </a>
             </div>
           )}
