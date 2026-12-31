@@ -47,6 +47,9 @@ export default function LocationPicker({
   // grey, a chevron) instead of a field: rowLabel names it, rowHint goes under.
   rowLabel = '',
   rowHint = null,
+  // An icon in front of the place, inside the button (Salah Timings shows a
+  // pin there, so the place needs no heading of its own).
+  leadIcon = '',
 }) {
   // On a phone the search opens as a sheet from the bottom, like every other
   // choice in the app; on a wider screen as a panel under the field.
@@ -244,6 +247,7 @@ export default function LocationPicker({
       disabled={disabled}
       onClick={() => setOpen((current) => !current)}
     >
+      {leadIcon && <span className="location-picker-lead material-symbols-rounded" aria-hidden="true">{leadIcon}</span>}
       <span className="app-field-value">{value || t('Choose location')}</span>
       <span className="app-field-icon material-symbols-rounded" aria-hidden="true">expand_more</span>
     </button>

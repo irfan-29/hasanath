@@ -190,10 +190,12 @@ export default function SalahTimingsPage() {
           </div>
         )}
 
+        {/* One line: a pin, the place, and the arrow that opens the search.
+            The pin says what the line is, so it needs no heading. */}
         <div className="timings-location">
-          <span className="timings-location-kicker">{t('Location')}</span>
           <LocationPicker
             className="timings-location-picker"
+            leadIcon="location_on"
             value={view.location}
             disabled={busy}
             open={pickerOpen}
