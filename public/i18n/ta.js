@@ -583,8 +583,6 @@ window.HASANATH_I18N = {
     "Email or username": "மின்னஞ்சல் அல்லது பயனர்பெயர்",
     "Forgot password?": "கடவுச்சொல் மறந்துவிட்டதா?",
     "Signing in…": "உள்நுழைகிறது…",
-    "{strong} Hasanath is not officially released yet. New accounts may be limited while we finish it.": "{strong} Hasanath இன்னும் அதிகாரப்பூர்வமாக வெளியிடப்படவில்லை. அதை முடிக்கும் வரை புதிய கணக்குகள் வரம்பிடப்படலாம்.",
-    "Early access.": "முன்னோட்ட அணுகல்.",
     "Confirm password": "கடவுச்சொல்லை உறுதிசெய்",
     "At least 8 characters.": "குறைந்தது 8 எழுத்துகள்.",
     "I agree to the {link} and the {link2}.": "நான் {link} மற்றும் {link2} ஆகியவற்றை ஏற்கிறேன்.",

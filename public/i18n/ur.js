@@ -581,8 +581,6 @@ window.HASANATH_I18N = {
     "Email or username": "ای میل یا یوزرنیم",
     "Forgot password?": "پاس ورڈ بھول گئے؟",
     "Signing in…": "سائن ان ہو رہا ہے…",
-    "{strong} Hasanath is not officially released yet. New accounts may be limited while we finish it.": "{strong} Hasanath ابھی باضابطہ طور پر جاری نہیں ہوا۔ جب تک ہم اسے مکمل کر رہے ہیں، نئے اکاؤنٹس محدود ہو سکتے ہیں۔",
-    "Early access.": "ابتدائی رسائی۔",
     "Confirm password": "پاس ورڈ کی تصدیق کریں",
     "At least 8 characters.": "کم از کم 8 حروف۔",
     "I agree to the {link} and the {link2}.": "میں {link} اور {link2} سے اتفاق کرتا/کرتی ہوں۔",

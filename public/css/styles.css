@@ -3223,46 +3223,6 @@ hr {
   color: #fca5a5;
 }
 
-/* The early-access notice on sign-up: a calm accent note, not an error. It
-   tells the reader before they fill the form that the app is still before its
-   public release and that new accounts are limited. */
-.auth-early {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  margin: 0 0 1.15rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid rgb(var(--accent-rgb) / 0.18);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-glow);
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  text-align: left;
-}
-
-.auth-early .material-symbols-rounded {
-  flex-shrink: 0;
-  color: var(--color-primary-dark);
-  font-size: 1.1rem;
-  line-height: 1.4;
-}
-
-.auth-early p { margin: 0; }
-
-.auth-early strong {
-  color: var(--color-text);
-  font-weight: 800;
-}
-
-[data-theme="dark"] .auth-early {
-  border-color: rgb(var(--accent-rgb) / 0.25);
-}
-
-[data-theme="dark"] .auth-early .material-symbols-rounded {
-  color: var(--color-primary-light);
-}
-
 .auth-form .form-floating {
   text-align: left;
 }
