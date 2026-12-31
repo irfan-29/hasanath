@@ -67,7 +67,7 @@ export default function HadithPage() {
   count: collections.length,
 })}</span>
           </div>
-          <div className="surah-grid">
+          <div className="surah-grid hadith-collections">
             {collections.map((c, i) => (
               <Link key={c.id} to={`/hadith/${c.id}`} className="surah-card">
                 <span className="surah-card-number">{i + 1}</span>

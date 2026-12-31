@@ -673,7 +673,6 @@ window.HASANATH_I18N = {
     "My challenges{part}": "میرے چیلنجز{part}",
     "Friends{part}": "دوست{part}",
     "Consistency": "باقاعدگی",
-    "{bestEver} {value} best": "بہترین {bestEver} {value}",
     "day streak": "دن کا تسلسل",
     "{activeCount} active": "{activeCount} فعال",
     "Small and steady beats big and brief.": "تھوڑا مگر مسلسل، زیادہ مگر وقتی سے بہتر ہے۔",
@@ -1673,6 +1672,12 @@ window.HASANATH_I18N = {
 
     // Posts comments 2
     "Write a comment…": "تبصرہ لکھیں…",
+
+    // The streak summary on Challenges: two words that used to stay in English
+    "{n} day best": "بہترین {n} دن",
+    "{n} days best": "بہترین {n} دن",
+    "{n} challenge": "{n} چیلنج",
+    "{n} challenges": "{n} چیلنجز",
 
     // Share to post
     "Post in Hasanath": "حسنات میں پوسٹ کریں"

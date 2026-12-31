@@ -23852,3 +23852,384 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
     white-space: nowrap;
   }
 }
+
+/* ==========================================================================
+   Phone layout pass
+   One pass over every screen at phone width, to the same three rules:
+   nothing that is not needed to act (labels that repeat the thing below
+   them, a ring and a badge that both give one count), type no larger than a
+   phone needs, and one screen without scrolling wherever the content is
+   short enough for that. Wider screens are untouched: every rule here is
+   inside this one media query, and it comes last so it wins without
+   !important.
+   ========================================================================== */
+/* Shown by the phone layout only (it follows). */
+.challenge-consistency-stats,
+.challenge-consistency-best { display: none; }
+
+/* Salah Timings before a place is chosen: the first line is now the place
+   itself (it used to have a "Location" label over it), so the preferences
+   icon is centred on that line instead of sitting above it. */
+.timings-context:not(:has(.prayer-meta)) > .page-settings-btn.is-inline { --ps-top: 0.45rem; }
+
+/* The pin before a place is part of the one-line place control. Masjids
+   Nearby uses that control on a phone only; wider, its place is a field
+   under a label, with no pin. */
+.masjid-location .location-picker-lead { display: none; }
+
+/* The place search inside the "Choose your location" card
+   (components/PlaceEmpty.jsx) is opened by the card's button, so its own
+   field is not drawn; the panel still hangs from where the field would be. */
+.place-empty-picker { width: 100%; max-width: 100%; }
+.place-empty-picker > .app-field-control { display: none; }
+.timings-empty .masjid-hint { margin-top: 0.35rem; }
+
+@media (max-width: 600px) {
+  /* --- Salah ---------------------------------------------------------------
+     The day, then one line that carries the ring, the count and the way to
+     the stats, then the prayers. The ring used to be a 156px block of its own
+     between the day and the list, which pushed the last prayer under the tab
+     bar on a small phone. */
+  .salah-overview.is-flat {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6rem 0.8rem;
+  }
+  .salah-overview.is-flat > .salah-overview-head,
+  .salah-overview.is-flat > .salah-overview-body { display: contents; }
+  .salah-overview-kicker { display: none; }
+  .salah-overview.is-flat .salah-overview-day { grid-column: 1 / -1; grid-row: 1; }
+  .salah-overview-day > .page-settings-btn.is-inline { --ps-top: 0; }
+  .salah-overview.is-flat .salah-ring {
+    grid-column: 1;
+    grid-row: 2;
+    width: 4.3rem;
+    height: 4.3rem;
+  }
+  .salah-overview.is-flat .salah-ring-track,
+  .salah-overview.is-flat .salah-ring-fill { stroke-width: 11; }
+  .salah-overview.is-flat .salah-ring-label {
+    flex-flow: row wrap;
+    align-items: baseline;
+    align-content: center;
+    gap: 0.1rem;
+  }
+  .salah-overview.is-flat .salah-ring-label strong { font-size: 1.3rem; letter-spacing: -0.03em; }
+  .salah-overview.is-flat .salah-ring-label span { margin: 0; font-size: 0.72rem; }
+  .salah-overview.is-flat .salah-ring-label em { display: none; }
+  .salah-overview.is-flat .salah-overview-meta {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* Beside the ring the count reads as a sentence, not a second badge. */
+  .salah-overview.is-flat .salah-overview-badge {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font-size: 0.92rem;
+  }
+  [data-theme="dark"] .salah-overview.is-flat .salah-overview-badge { color: var(--color-text); }
+  .salah-overview.is-flat > .auth-alert { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+  .salah-overview.is-flat .salah-prayer-statuses { grid-column: 1 / -1; grid-row: 4; gap: 0.5rem; }
+  /* A full finger's height for each prayer now that there is room for it. */
+  .salah-overview.is-flat .salah-status { min-height: 3.45rem; }
+
+  /* --- Qur'an reader -------------------------------------------------------
+     Three short lines above the verse instead of a header, a row of pills and
+     a boxed slider: the name with its number, meaning and Arabic title; the
+     facts with the view switch; the ayah slider with its Go button. */
+  .reader-top { margin-bottom: 0.35rem; }
+  .surah-reader-header {
+    display: grid;
+    grid-template-columns: fit-content(62%) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+  .surah-reader-header > .surah-header-top,
+  .surah-reader-header > .surah-header-bar,
+  .surah-reader-header .surah-header-title,
+  .surah-reader-header .surah-arabic-line { display: contents; }
+  .surah-reader-header .surah-page-kicker { display: none; }
+  .surah-reader-header h1 {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    font-size: 1.28rem;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .surah-reader-header h1[data-no]::before {
+    content: attr(data-no) ". ";
+    color: var(--color-text-muted);
+    font-weight: 700;
+  }
+  .surah-header-top .surah-arabic-translation {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .surah-header-top .surah-arabic-name {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 1.3rem;
+    line-height: 1.35;
+  }
+  .surah-header-bar .surah-meta-row { grid-column: 1 / 3; grid-row: 2; }
+  .surah-header-bar .reader-view-toggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
+
+  .ayah-jump {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+    padding: 0.3rem 0.35rem 0.3rem 0.85rem;
+    border-radius: 999px;
+    text-align: start;
+  }
+  .ayah-jump-head { display: contents; }
+  .ayah-jump-label { order: 1; flex: 0 1 auto; min-width: 0; font-size: 0.62rem; letter-spacing: 0.08em; }
+  .ayah-jump .form-range { order: 2; flex: 1 1 4rem; min-width: 3rem; max-width: none; margin: 0; }
+  .ayah-jump .btn { order: 3; flex: 0 0 auto; }
+
+  /* --- Challenges ----------------------------------------------------------
+     The streak summary is one line with the way to the stats at its end, and
+     the facts as a second; it was a 190px card under a full-width stats
+     button. Each challenge keeps its name, its dates and one row for the
+     streak and the check-in. */
+  .challenges-header { display: none; }
+  .challenge-tabs { margin-bottom: 0.6rem; }
+  .challenge-consistency {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    margin-bottom: 0.6rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 16px;
+  }
+  .challenge-consistency-head { display: none; }
+  .challenge-consistency-body { display: contents; }
+  .challenge-consistency-hint { display: none; }
+  .challenge-consistency-flame {
+    grid-column: 1;
+    grid-row: 1;
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 12px;
+    font-size: 1.3rem;
+  }
+  .challenge-consistency-copy { grid-column: 2; grid-row: 1; }
+  .challenge-consistency-copy strong { font-size: 1.35rem; letter-spacing: -0.03em; }
+  .challenge-consistency-copy span { font-size: 0.84rem; }
+  .challenge-consistency .challenge-consistency-stats { display: inline-flex; grid-column: 3; grid-row: 1; }
+  .challenge-consistency .challenge-consistency-meta {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: auto;
+    margin: 0;
+    justify-content: flex-start;
+  }
+  .challenge-consistency .challenge-consistency-best { display: inline-flex; }
+  .post-actions.challenge-add-row { margin-bottom: 0.7rem; }
+
+  .challenge-list { gap: 0.6rem; }
+  .challenge-card { padding: 0.75rem 0.85rem; border-radius: 16px; }
+  .challenge-card:not(.is-reading):not(.is-one-time) .challenge-card-eyebrow { display: none; }
+  .challenge-header-row { flex-wrap: nowrap; gap: 0.5rem; }
+  .challenge-title-block { flex: 1 1 auto; min-width: 0; }
+  .challenge-card-title { font-size: 0.98rem; line-height: 1.3; }
+  .challenge-actions { gap: 0.15rem; margin-block: -0.2rem; margin-inline-end: -0.3rem; }
+  .challenge-window { margin-top: 0.3rem; }
+  .challenge-checkin-meta { margin-top: 0.6rem; padding-top: 0.6rem; }
+  .challenge-checkin-meta .btn { width: auto; margin-inline-start: auto; }
+
+  /* --- Posts ---------------------------------------------------------------
+     Writing a post and the two filters share one line. Cards lose a third of
+     their padding and the text comes down to reading size. */
+  .post-actions:not(.challenge-add-row) { gap: 0.4rem; margin-bottom: 0.7rem; }
+  .post-actions:not(.challenge-add-row) .btn-primary { width: auto; flex: 1 1 auto; min-height: 2.4rem; padding-inline: 0.8rem; }
+  .post-actions .post-filter-toggle { min-height: 2.4rem; padding-inline: 0.7rem; }
+  .post-wait-note { margin-bottom: 0.7rem; padding: 0.6rem 0.75rem; font-size: 0.8rem; line-height: 1.45; }
+  .post-card { margin-bottom: 0.7rem; padding: 0.8rem 0.9rem 0.6rem; border-radius: 16px; }
+  .post-content { font-size: 0.94rem; line-height: 1.55; }
+
+  /* --- Notifications: the count and "Mark all read" on one line ----------- */
+  .notif-toolbar { flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .notif-toolbar .btn { width: auto; min-height: 2.25rem; padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+  .notif-item { padding-block: 0.7rem; }
+
+  /* --- Stats: three figures to a row instead of two ----------------------- */
+  .stats-section-head h2 { font-size: 1.05rem; }
+  .stats-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .stats-tile { padding: 0.6rem 0.65rem; border-radius: 14px; }
+  .stats-tile-label { font-size: 0.64rem; letter-spacing: 0.04em; line-height: 1.25; }
+  .stats-tile-value { font-size: 1.2rem; }
+
+  /* --- Charity -------------------------------------------------------------
+     Given, remaining and lifetime side by side; the bar and the donation
+     button share the line under them. */
+  .charity-header-actions { gap: 0.4rem; }
+  .charity-header-actions .btn { min-height: 2.4rem; padding-block: 0.4rem; }
+  .charity-cap-note { margin-block: 0.35rem 0.6rem; }
+  .charity-list { gap: 0.65rem; }
+  .charity-card { padding: 0.85rem 0.9rem; border-radius: 16px; }
+  .charity-card-title { font-size: 1.02rem; }
+  .charity-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-top: 0.6rem;
+  }
+  .charity-card-summary { display: contents; }
+  .charity-card-summary .charity-stats-row {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .charity-stat span { font-size: 0.62rem; letter-spacing: 0.05em; }
+  .charity-stat strong { font-size: 1rem; }
+  .charity-card-body .charity-progress { grid-column: 1; margin: 0; }
+  .charity-card-summary-actions { grid-column: 2; }
+
+  /* --- Hadith collections: a book to a line and a half, not three --------- */
+  .hadith-collections .surah-card { min-height: 0; padding-block: 0.6rem; }
+  .hadith-collections .surah-card-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.4rem;
+  }
+  .hadith-collections .surah-name { flex: 0 0 100%; margin: 0; }
+  .hadith-collections .surah-translation,
+  .hadith-collections .surah-meta { margin: 0; }
+  .hadith-collections .surah-meta::before { content: "·"; margin-inline-end: 0.4rem; }
+
+  /* --- Section headings inside a screen ------------------------------------ */
+  .card-header h3 { font-size: 1.02rem; }
+
+  /* --- Dhikr counter: the counter and what follows it in one screen -------- */
+  .dhikr-panel { padding: 0.8rem 0.9rem 0.9rem; }
+  .dhikr-panel .card-header { margin-bottom: 0.6rem; padding-bottom: 0.5rem; }
+  .dhikr-panel .app-field { margin-bottom: 0.7rem; }
+  .dhikr-arabic { margin-bottom: 0.15rem; }
+  .dhikr-transliteration { font-size: 0.84rem; }
+  .dhikr-meaning { margin-top: 0.05rem; font-size: 0.8rem; }
+  .dhikr-tap { width: 8rem; height: 8rem; margin: 0.7rem 0 0; }
+  .dhikr-progress { margin-top: 0.55rem; }
+  .dhikr-bar { margin-top: 0.4rem; }
+  .dhikr-actions { margin-top: 0.7rem; }
+  .dhikr-feel { gap: 0.45rem; margin-top: 0.75rem; padding-top: 0.7rem; }
+  .dhikr-feel-hint { font-size: 0.76rem; line-height: 1.4; }
+  .dhikr-opts { gap: 0.35rem; }
+  .dhikr-opt { padding: 0.35rem 0.65rem; font-size: 0.78rem; }
+
+  /* Charity card, second line: the bar, then the button. */
+  .charity-card-body .charity-progress { grid-row: 2; flex-flow: row nowrap; }
+  .charity-card-body .charity-card-summary-actions { grid-row: 2; }
+  .charity-card-summary-actions .btn { min-height: 2.25rem; padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+
+  /* Posts, first line: all four controls. */
+  .post-actions:not(.challenge-add-row) { flex-wrap: nowrap; gap: 0.35rem; }
+  .post-actions:not(.challenge-add-row) .btn-primary { flex: 1 1 auto; min-width: 0; padding-inline: 0.6rem; white-space: nowrap; }
+  .post-actions .post-filter-toggle { flex: 0 0 auto; padding-inline: 0.6rem; }
+  .post-actions .post-filter-toggle.post-refresh { width: 2.4rem; padding-inline: 0; justify-content: center; }
+  .post-card .post-content { font-size: 0.94rem; line-height: 1.55; }
+
+  /* A challenge's last line: the streak, the best, the check-in. */
+  .challenge-checkin-meta { gap: 0.35rem; }
+  .challenge-checkin-meta .streak-badge { padding-inline: 0.5rem; font-size: 0.74rem; }
+  .challenge-checkin-meta .btn { padding-inline: 0.7rem; font-size: 0.76rem; }
+
+  .charity-card-body .charity-progress-track { flex: 1 1 auto; width: auto; }
+  .challenge-checkin-meta > * { margin: 0; }
+  .challenge-checkin-meta .btn { margin-inline-start: auto; padding-inline: 0.6rem; }
+  .post-wait-note { margin-top: 0; }
+  .post-actions:not(.challenge-add-row) .btn-primary,
+  .post-actions .post-filter-toggle { height: 2.4rem; min-height: 0; }
+
+  /* --- Masjids nearby: the place on one line behind a pin, as on Salah
+     Timings, instead of a "Location" label over a full field. -------------- */
+  .masjid-toolbar { gap: 0.4rem; margin-bottom: 0.65rem; }
+  .masjid-toolbar .masjid-kicker { display: none; }
+  .masjid-toolbar .masjid-location { flex: 1 1 100%; max-width: none; }
+  .masjid-toolbar .masjid-location .app-field-control.app-select-trigger {
+    display: inline-flex;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    width: auto;
+    max-width: 100%;
+    min-height: 0;
+    padding: 0.3rem 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+  .masjid-toolbar .masjid-location .app-field-value {
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .masjid-toolbar .masjid-location .app-field-icon {
+    position: static;
+    flex: 0 0 auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    font-size: 1.2rem;
+    transform: none;
+  }
+  .masjid-location .location-picker-lead { display: inline-block; flex: 0 0 auto; font-size: 1.1rem; }
+
+  /* Masjids: a shorter map, so the first masjids show under it. */
+  .masjid-map { height: 15rem; min-height: 0; }
+  .masjid-map-wrap { margin-bottom: 0.65rem; }
+  .masjid-count { margin-block: 0.2rem 0.5rem; }
+
+  /* Salah Timings: the six times and the line under them fit a small phone. */
+  .sky-arc { margin-bottom: 0.25rem; }
+  .timings-basis { margin-top: 0.5rem; font-size: 0.7rem; line-height: 1.45; }
+  /* Before a place is chosen the first line is the place itself; the
+     preferences icon sits on that line. */
+  .timings-context:not(:has(.prayer-meta)) > .page-settings-btn.is-inline { --ps-top: 0.1rem; }
+
+  /* --- Calendar ------------------------------------------------------------ */
+  .calendar-header { margin-bottom: 0.5rem; }
+  .calendar-header .gregorian-title { font-size: 1.2rem; line-height: 1.25; }
+  .calendar-header .hijri-title { font-size: 0.86rem; }
+  .calendar-controls { gap: 0.35rem; margin-bottom: 0.6rem; }
+  .calendar-table td { height: 3.2rem; }
+
+  /* --- Qur'an home: less air between its short sections -------------------- */
+  .quran-tab-panel > .container1.is-flat { margin-bottom: 0.95rem; }
+  .daily-ayah { padding-block: 0.85rem; }
+
+  /* --- Settings: the list of sections -------------------------------------- */
+  .settings-nav-row { gap: 0.75rem; padding: 0.7rem 0.85rem; }
+  .settings-nav-icon { width: 2.25rem; height: 2.25rem; font-size: 1.2rem; }
+
+  /* --- Account -------------------------------------------------------------- */
+  .account-card { margin-bottom: 0.65rem; padding: 0.9rem 0.95rem; border-radius: 16px; }
+  .account-hint { margin-block: 0.2rem 0.55rem; line-height: 1.45; }
+
+  .masjid-actions { gap: 0.35rem; margin-top: 0.5rem; }
+  .masjid-actions .btn { padding-inline: 0.6rem; font-size: 0.76rem; }
+}

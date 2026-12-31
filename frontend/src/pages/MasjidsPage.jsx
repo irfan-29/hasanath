@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
+import PlaceEmpty from '../components/PlaceEmpty';
 import { useToast } from '../components/ToastProvider';
 import { t, tx } from '../i18n';
 
@@ -148,22 +149,19 @@ export default function MasjidsPage() {
       </div>
 
       {state.status === 'needs-location' ? (
-        <div className="masjid-status">
-          <p className="post-empty">{t('Choose a place to see the masjids around it.')}</p>
-          <div className="masjid-location">
-            <LocationPicker value="" open={pickerOpen} onOpenChange={setPickerOpen} onSelect={choosePlace} />
-          </div>
+        <PlaceEmpty text={t('Choose a place to see the masjids around it.')} disabled={busy} onSelect={choosePlace}>
           <p className="masjid-hint">
             {tx('The place you choose is saved as your location, and is also used for {link}.', {
   link: <Link to="/salah-timings">{t('prayer times')}</Link>,
 })}
           </p>
-        </div>
+        </PlaceEmpty>
       ) : (
         <div className="masjid-toolbar">
           <div className="masjid-location">
             <span className="masjid-kicker">{t('Location')}</span>
             <LocationPicker
+              leadIcon="location_on"
               value={state.label}
               disabled={busy}
               open={pickerOpen}

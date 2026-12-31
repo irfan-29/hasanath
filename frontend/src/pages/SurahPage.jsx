@@ -714,7 +714,9 @@ export default function SurahPage() {
             <p className="surah-page-kicker">{tx('Surah {surahNo} of 114', {
   surahNo: data.surahNo,
 })}</p>
-            <h1>{data.surahName}</h1>
+            {/* The number rides on the name on a phone (see styles.css), where
+                the "Surah 24 of 114" line above is dropped to save a row. */}
+            <h1 data-no={data.surahNo}>{data.surahName}</h1>
           </div>
           <p className="surah-arabic-line">
             <span

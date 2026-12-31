@@ -675,7 +675,6 @@ window.HASANATH_I18N = {
     "My challenges{part}": "என் சவால்கள்{part}",
     "Friends{part}": "நண்பர்கள்{part}",
     "Consistency": "தொடர்ச்சி",
-    "{bestEver} {value} best": "சிறந்தது {bestEver} {value}",
     "day streak": "நாள் தொடர்",
     "{activeCount} active": "{activeCount} செயலில்",
     "Small and steady beats big and brief.": "சிறியதும் நிலையானதும், பெரியதும் குறுகியதையும் வெல்லும்.",
@@ -1675,6 +1674,12 @@ window.HASANATH_I18N = {
 
     // Posts comments 2
     "Write a comment…": "கருத்து எழுதுங்கள்…",
+
+    // The streak summary on Challenges: two words that used to stay in English
+    "{n} day best": "சிறந்தது {n} நாள்",
+    "{n} days best": "சிறந்தது {n} நாட்கள்",
+    "{n} challenge": "{n} சவால்",
+    "{n} challenges": "{n} சவால்கள்",
 
     // Share to post
     "Post in Hasanath": "ஹசனாத்தில் பதிவிடு"

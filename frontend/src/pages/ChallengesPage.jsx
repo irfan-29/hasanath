@@ -781,7 +781,7 @@ export default function ChallengesPage() {
 
   return (
     <>
-      <div className="page-header page-header-with-action">
+      <div className="page-header page-header-with-action challenges-header">
         <div>
           <h1>{t('Challenges')}</h1>
           <p>{t('Build habits and track your streaks')}</p>
@@ -825,10 +825,7 @@ export default function ChallengesPage() {
           <div className="challenge-consistency-head">
             <span className="challenge-consistency-eyebrow">{t('Consistency')}</span>
             <span className="challenge-consistency-pill">
-              {tx('{bestEver} {value} best', {
-                bestEver: bestEver,
-                value: bestEver === 1 ? 'day' : 'days',
-              })}
+              {tn(bestEver, '{n} day best', '{n} days best')}
             </span>
           </div>
           <div className="challenge-consistency-body">
@@ -839,8 +836,18 @@ export default function ChallengesPage() {
               <strong>{bestCurrent}</strong>
               <span>{t('day streak')}</span>
             </div>
+            {/* On a phone the way to the stats sits at the end of this line
+                (see styles.css), where the Salah page has it too; the wide
+                button in the page header is for larger screens. */}
+            <Link className="btn btn-outline btn-sm challenge-consistency-stats" to="/stats">
+              <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
+              {t('View stats')}
+            </Link>
             <div className="challenge-consistency-meta">
-              <span>{list.length} {list.length === 1 ? 'challenge' : 'challenges'}</span>
+              <span className="challenge-consistency-best">
+                {tn(bestEver, '{n} day best', '{n} days best')}
+              </span>
+              <span>{tn(list.length, '{n} challenge', '{n} challenges')}</span>
               <span>{tx('{activeCount} active', {
   activeCount: activeCount,
 })}</span>

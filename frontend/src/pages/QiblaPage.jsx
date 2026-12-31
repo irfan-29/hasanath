@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import Loader from '../components/Loader';
+import PlaceEmpty from '../components/PlaceEmpty';
+import { useToast } from '../components/ToastProvider';
 import { t, tx } from '../i18n';
 
 // The Kaaba's coordinates - every Qibla bearing is the initial great-circle
@@ -44,6 +45,8 @@ export default function QiblaPage() {
   const [heading, setHeading] = useState(0);
   const [live, setLive] = useState(false);
   const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
   // Tracks when the absolute event last fired so the generic handler can step
   // aside instead of double-applying a different convention to the heading.
   const lastAbsolute = useRef(0);
@@ -89,6 +92,20 @@ export default function QiblaPage() {
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
         return apply(lat, lng, 'saved', data.location || '');
       }
+    } catch { /* the times could not be read; the place may still be saved */ }
+    // That answer comes with the day's prayer times, so it fails whenever the
+    // times service is out of reach, and the page then asked for a place the
+    // reader had already chosen. The settings hold the same coordinates and
+    // need nothing from outside.
+    try {
+      const data = await api.get('/settings');
+      const saved = data && data.settings ? data.settings : {};
+      const number = (value) => (value === null || value === undefined || value === '' ? NaN : Number(value));
+      const lat = number(saved.locationLat);
+      const lng = number(saved.locationLng);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        return apply(lat, lng, 'saved', saved.location || '');
+      }
     } catch { /* no saved place to fall back to */ }
     // No GPS and no saved place: ask for one instead of aiming at a city the
     // reader never chose.
@@ -96,6 +113,26 @@ export default function QiblaPage() {
   }, []);
 
   useEffect(() => { locate(); }, [locate]);
+
+  // A place chosen here is saved as the reader's location, exactly as on
+  // Salah Timings and Masjids Nearby, and the bearing is worked out from it.
+  const choosePlace = async (place) => {
+    setSaving(true);
+    try {
+      await api.post('/settings', {
+        location: place.label,
+        locationLat: place.latitude,
+        locationLng: place.longitude,
+        locationTimezone: place.timezone,
+      });
+      toast(t('Location updated'));
+      await locate();
+    } catch {
+      toast(t('Could not save that location.'), { kind: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // Android exposes absolute orientation; iOS only the webkitCompassHeading
   // flavour. Both land on the same heading number: degrees clockwise from
@@ -157,13 +194,14 @@ export default function QiblaPage() {
         </div>
       )}
       {state.status === 'needs-location' && (
-        <div className="qibla-card">
-          <p className="post-empty">{t('Choose a location to see the Qibla direction from where you are.')}</p>
-          <Link to="/salah-timings" className="btn">
-            <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
-            {t('Choose location')}
-          </Link>
-        </div>
+        /* The same card, and the same place search, as Salah Timings and
+           Masjids Nearby; this used to be a link that sent the reader to
+           Salah Timings to choose a place there and come back. */
+        <PlaceEmpty
+          text={t('Choose a location to see the Qibla direction from where you are.')}
+          disabled={saving}
+          onSelect={choosePlace}
+        />
       )}
       {ready && (
         <div className="qibla-card">
