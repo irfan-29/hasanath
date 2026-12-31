@@ -15,9 +15,9 @@ const MESSAGES = {
   'google-account-conflict': t('This email is already linked to a different Google account. Sign in with your email and password instead.'),
   'account-suspended': 'This account has been suspended. If you think this is a mistake, write to support@hasanath.app.',
   'app-sign-in-invalid': 'That sign-in has expired or was already used. In the app, tap "Continue with Google" again.',
-  'signups-closed': 'Hasanath is in early access and is not open for new signups yet. To ask for early access, write to support@hasanath.app.',
-  'signup-daily-limit': t('Hasanath is in early access and has reached its signup limit for today. Please try again tomorrow.'),
-  'signup-weekly-limit': t('Hasanath is in early access and has reached its signup limit for this week. Please try again later.'),
+  'signups-closed': 'Hasanath is not open for new signups right now. If you need an account, write to support@hasanath.app.',
+  'signup-daily-limit': t('Hasanath has reached its signup limit for today. Please try again tomorrow.'),
+  'signup-weekly-limit': t('Hasanath has reached its signup limit for this week. Please try again later.'),
 };
 
 function messageFor(err, fallback) {

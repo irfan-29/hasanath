@@ -19656,7 +19656,7 @@ button.landing-challenge.is-checked .landing-challenge-streak { animation: landi
   }
 }
 
-/* ---- Admin: the early-access list (temporary, until the public launch) ---- */
+/* ---- Admin: the invitation list (Admin > Limits > Invitations) ---- */
 .early-list {
   display: grid;
   gap: 0.5rem;

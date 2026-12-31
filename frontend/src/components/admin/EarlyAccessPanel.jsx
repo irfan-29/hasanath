@@ -4,12 +4,13 @@ import { useToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
 import Loader from '../Loader';
 
-// Early access (temporary, until the public launch).
+// Invitations. (The file and the code keep their first name, "early access",
+// from before the public launch.)
 //
 // While signups are capped or closed above, the addresses listed here may
 // still sign up. Adding an address emails that person an invitation with the
-// signup link; adding it again sends the invitation again. When the app opens
-// to everyone, switch the signup limits off and this list stops mattering.
+// signup link; adding it again sends the invitation again. While the signup
+// limits are off, the list has no effect.
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,8 +23,8 @@ function when(value) {
 
 const ERRORS = {
   'invalid-email': 'That does not look like an email address.',
-  'already-registered': 'That address already has an account, so it does not need early access.',
-  'list-full': 'The early-access list is full. Remove some addresses first.',
+  'already-registered': 'That address already has an account, so it does not need an invitation.',
+  'list-full': 'The invitation list is full. Remove some addresses first.',
 };
 
 export default function EarlyAccessPanel() {
@@ -40,7 +41,7 @@ export default function EarlyAccessPanel() {
       setEntries(data.entries || []);
     } catch {
       setEntries([]);
-      setError('Could not load the early-access list.');
+      setError('Could not load the invitation list.');
     }
   }, []);
 
@@ -99,14 +100,13 @@ export default function EarlyAccessPanel() {
     <section className="account-card">
       <h3 className="moderation-title">
         <span className="material-symbols-rounded" aria-hidden="true">mail</span>
-        Early access
+        Invitations
         {entries && <span className="moderation-count">{entries.length}</span>}
       </h3>
       <p className="account-hint">
         While signups are limited or closed, the addresses here can still sign up. Adding one
         emails that person an invitation with the signup link. They must register with the same
-        address. This is for the period before launch: once signups are open to everyone, the
-        list has no effect.
+        address. While signups are open to everyone, the list has no effect.
       </p>
 
       <form className="admin-search" onSubmit={submit} noValidate>
@@ -114,7 +114,7 @@ export default function EarlyAccessPanel() {
           type="email"
           className="form-control"
           placeholder="name@example.com"
-          aria-label="Email address to give early access"
+          aria-label="Email address to invite"
           autoComplete="off"
           value={email}
           onChange={(event) => { setEmail(event.target.value); setError(''); }}
@@ -122,7 +122,7 @@ export default function EarlyAccessPanel() {
         />
         <button type="submit" className="btn btn-primary" disabled={busy || !email.trim()}>
           <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-          {busy ? 'Sending…' : 'Give early access'}
+          {busy ? 'Sending…' : 'Invite'}
         </button>
       </form>
       {error && <div className="admin-limit-error" role="alert">{error}</div>}
@@ -130,7 +130,7 @@ export default function EarlyAccessPanel() {
       {entries === null ? (
         <Loader variant="inline" label="Loading the list" />
       ) : entries.length === 0 ? (
-        <p className="account-hint">Nobody has been given early access yet.</p>
+        <p className="account-hint">Nobody has been invited yet.</p>
       ) : (
         <ul className="early-list">
           {entries.map((entry) => (

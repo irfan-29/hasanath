@@ -3045,10 +3045,11 @@ app.get("/api/admin/stats", requireLogin, requireAdmin, async function(req, res)
 // One page for every adjustable limit. The list of limits, their ranges and
 // their defaults live in services/limits.js; these routes only pass them on.
 
-// ---- Early access (temporary, until the public launch) ----
+// ---- Invitations (Admin > Limits) ----
 //
 // The addresses allowed to sign up while signups are capped or closed. Adding
 // one emails that person an invitation; adding it again sends the email again.
+// (The code calls this "early access", its name before the public launch.)
 app.get("/api/admin/early-access", requireLogin, requireAdmin, async function(req, res){
     try {
         res.json({ entries: await earlyAccess.list() });
@@ -3065,7 +3066,7 @@ app.post("/api/admin/early-access", requireLogin, requireAdmin, async function(r
             const status = result.error === "already-registered" ? 409 : 400;
             return res.status(status).json({ error: result.error });
         }
-        console.log("admin: " + (req.user.username || req.user.email) + " gave early access to " + result.entry.email + (result.emailed ? " (emailed)" : " (EMAIL NOT SENT)"));
+        console.log("admin: " + (req.user.username || req.user.email) + " invited " + result.entry.email + (result.emailed ? " (emailed)" : " (EMAIL NOT SENT)"));
         res.status(201).json({ entry: result.entry, emailed: result.emailed, entries: await earlyAccess.list() });
     } catch (err) {
         console.error("api/admin/early-access POST:", err.message);
@@ -4605,11 +4606,11 @@ const AUTH_MESSAGES = {
     'google-account-conflict': 'This email is already linked to a different Google account. Sign in with your email and password instead.',
     'app-sign-in-invalid': 'That sign-in link has expired or was already used. Tap "Continue with Google" again.',
     'account-suspended': 'This account has been suspended. If you think this is a mistake, write to support@hasanath.app.',
-    // Early access wording (temporary, until the public launch): a refused
-    // signup is told why, and how to ask to be let in.
-    'signups-closed': 'Hasanath is in early access and is not open for new signups yet. To ask for early access, write to support@hasanath.app.',
-    'signup-daily-limit': 'Hasanath is in early access and has reached its signup limit for today. To ask for early access, write to support@hasanath.app.',
-    'signup-weekly-limit': 'Hasanath is in early access and has reached its signup limit for this week. To ask for early access, write to support@hasanath.app.'
+    // A signup the caps on Admin > Limits refuse is told why, and where to
+    // write if it needs an account all the same.
+    'signups-closed': 'Hasanath is not open for new signups right now. If you need an account, write to support@hasanath.app.',
+    'signup-daily-limit': 'Hasanath has reached its signup limit for today. Please try again tomorrow, or write to support@hasanath.app.',
+    'signup-weekly-limit': 'Hasanath has reached its signup limit for this week. Please try again later, or write to support@hasanath.app.'
 };
 
 // Every way into an account ends here: establish the session, fold in whatever
@@ -4683,7 +4684,7 @@ async function accountForGoogle(identity) {
     }
 
     if (!user) {
-        // The same early-access gate as the emailed-code signup: closed or
+        // The same signup-limit gate as the emailed-code signup: closed or
         // at a daily/weekly cap means no new account, whichever way it is
         // being created.
         try {
@@ -4732,9 +4733,9 @@ async function accountForGoogle(identity) {
     if (user.suspended) throw refuse(403, "account-suspended");
 
     // Same bookkeeping as the emailed-code signup: if this address was on
-    // the early-access list, note that it has now been used. Idempotent, so
+    // the invitation list, note that it has now been used. Idempotent, so
     // signing in again changes nothing.
-    earlyAccess.markSignedUp(user.email).catch((err) => console.error("early access mark:", err.message));
+    earlyAccess.markSignedUp(user.email).catch((err) => console.error("invitation mark:", err.message));
     return user;
 }
 
@@ -4956,8 +4957,8 @@ app.post("/api/auth/verify", async function(req, res){
         });
 
         delete req.session.pendingSignup;
-        // If this address was on the early-access list, note that it was used.
-        earlyAccess.markSignedUp(user.email).catch((err) => console.error("early access mark:", err.message));
+        // If this address was on the invitation list, note that it was used.
+        earlyAccess.markSignedUp(user.email).catch((err) => console.error("invitation mark:", err.message));
         await mergeGuestIntoUser(req, user, { isNew: true });
         req.logIn(user, (err) => {
             if (err) return res.status(500).json({ error: "failed" });

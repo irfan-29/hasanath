@@ -218,28 +218,26 @@ permanent.
   account, or from a standard called BIMI, which needs a registered
   trademark. Until then Gmail shows a letter or a blank figure.
 
-## Early access (temporary)
+## Invitations (letting one person in while signups are limited)
 
-For the period before the public launch.
-
-- Signups are held back with the caps on **Admin > Limits**. A refused signup
-  is told that Hasanath is in early access and to write to
-  `support@hasanath.app`.
-- **Admin > Limits > Early access**: enter an email address to let it sign up
+- Signups can be held back with the caps on **Admin > Limits**. A refused
+  signup is told that signups are not open, or that the limit for the day or
+  the week has been reached, and that it can write to `support@hasanath.app`.
+- **Admin > Limits > Invitations**: enter an email address to let it sign up
   whatever the caps say (including when signups are closed). The person is
   emailed an invitation and must register with that same address. The card
   lists everyone invited, whether the email went out, and whether they have
   signed up.
-- Code: `api/models/EarlyAccess.js`, `api/services/earlyAccess.js`, the
+- While the signup limits are off, the list has no effect.
+- This began as "early access", before the public launch, and the code keeps
+  that name: `api/models/EarlyAccess.js`, `api/services/earlyAccess.js`, the
   `/api/admin/early-access` routes, one line in `checkSignupAllowed()`
-  (`api/services/limits.js`), and `EarlyAccessPanel.jsx`.
+  (`api/services/limits.js`), and `EarlyAccessPanel.jsx`. Nothing a visitor,
+  a reader or an admin is shown, and no email, says "early access" any more.
 
-**At launch:** switch the signup limits off on the Limits page. From that
-moment the list has no effect and nothing else needs doing. To remove the
-feature from the code afterwards: delete the files above, the routes, the
-`earlyAccess.isInvited` line in `checkSignupAllowed()`, the panel from
-`AdminPage.jsx`, restore the plain wording of the three signup messages in
-`AuthPage.jsx` and `api/app.js`, and drop the `earlyaccesses` collection.
+To remove the feature from the code: delete the files above, the routes, the
+`earlyAccess.isInvited` line in `checkSignupAllowed()` and the panel from
+`AdminPage.jsx`, and drop the `earlyaccesses` collection.
 
 ## Legal pages
 
@@ -609,7 +607,7 @@ Known limits:
 | Stop using the masjid directory | `MASJIDNEAR_API=off`, redeploy |
 | Send email through Gmail again | `EMAIL_PROVIDER=gmail`, redeploy |
 | Close signups | Admin > Limits: set a signup limit to 0 |
-| Let one person in while signups are limited | Admin > Limits > Early access: add their email |
+| Let one person in while signups are limited | Admin > Limits > Invitations: add their email |
 | Stop an abusive account | Admin > Users: Suspend |
 | Stop all posting | Admin > Limits: set a post limit to 0 |
 | Stop Telegram reminders being triggered | `npm run qstash:schedule -- delete` |

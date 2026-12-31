@@ -28,11 +28,11 @@ const MESSAGES = {
   'google-unavailable': t('Google sign-in is not available right now. Please use your email and password.'),
   'google-invalid': t('That Google sign-in could not be verified. Please try again.'),
   'google-account-conflict': t('This email is already linked to a different Google account. Sign in with your email and password instead.'),
-  // Early access wording (temporary, until the public launch): a refused
-  // signup is told why, and how to ask to be let in.
-  'signups-closed': 'Hasanath is in early access and is not open for new signups yet. To ask for early access, write to support@hasanath.app.',
-  'signup-daily-limit': 'Hasanath is in early access and has reached its signup limit for today. To ask for early access, write to support@hasanath.app.',
-  'signup-weekly-limit': 'Hasanath is in early access and has reached its signup limit for this week. To ask for early access, write to support@hasanath.app.',
+  // A signup the caps on Admin > Limits refuse is told why, and where to
+  // write if it needs an account all the same.
+  'signups-closed': 'Hasanath is not open for new signups right now. If you need an account, write to support@hasanath.app.',
+  'signup-daily-limit': 'Hasanath has reached its signup limit for today. Please try again tomorrow, or write to support@hasanath.app.',
+  'signup-weekly-limit': 'Hasanath has reached its signup limit for this week. Please try again later, or write to support@hasanath.app.',
   'terms-required': t('Please tick the box to confirm that you agree to the Terms of Use and the Privacy Policy.'),
   'same-password': t('Choose a password different from the current one.')
 };
@@ -57,7 +57,7 @@ function safeReturnPath(value) {
 }
 
 // A message that names the support address shows it as a link that opens a
-// new email, so asking for early access is one tap.
+// new email, so writing to support is one tap.
 const SUPPORT_ADDRESS = 'support@hasanath.app';
 function withSupportLink(message) {
   const text = String(message || '');
@@ -66,7 +66,7 @@ function withSupportLink(message) {
   return (
     <>
       {text.slice(0, at)}
-      <a href={`mailto:${SUPPORT_ADDRESS}?subject=${encodeURIComponent('Early access to Hasanath')}`}>{SUPPORT_ADDRESS}</a>
+      <a href={`mailto:${SUPPORT_ADDRESS}?subject=${encodeURIComponent('Hasanath account')}`}>{SUPPORT_ADDRESS}</a>
       {text.slice(at + SUPPORT_ADDRESS.length)}
     </>
   );

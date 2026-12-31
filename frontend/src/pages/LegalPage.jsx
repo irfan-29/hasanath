@@ -13,7 +13,7 @@ import { SUPPORT_EMAIL } from '../utils/contact';
 // These were drafted with care but not by a lawyer. Have them read by someone
 // qualified before relying on them.
 
-const UPDATED = '6 December 2026';
+const UPDATED = '31 December 2026';
 const OPERATOR = 'Mohammed Irfan U';
 
 function Mail({ subject }) {
@@ -205,8 +205,8 @@ export function TermsPage() {
         <h2>The service</h2>
         <p>
           Hasanath is a free app, run by {OPERATOR}, for tracking your salah, reading the Qur’an and
-          hadith, keeping your dhikr, and sharing reflections with others. It is in early access:
-          features may change, and signups may be limited.
+          hadith, keeping your dhikr, and sharing reflections with others. Features may change, and
+          new signups may be limited at times.
         </p>
       </section>
 

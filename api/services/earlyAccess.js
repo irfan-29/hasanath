@@ -1,5 +1,6 @@
-// Early access: the short list of email addresses allowed to sign up while
-// signups are capped or closed. Temporary; see models/EarlyAccess.js.
+// Invitations: the short list of email addresses allowed to sign up while
+// signups are capped or closed (Admin > Limits). The code keeps its first
+// name, "early access", from before the public launch; see models/EarlyAccess.js.
 
 const EarlyAccess = require("../models/EarlyAccess.js");
 const User = require("../models/User.js");
@@ -20,14 +21,14 @@ function signupUrl() {
 
 function invitation(email) {
     return compose({
-        subject: "Your early access to Hasanath",
+        subject: "Your invitation to Hasanath",
         lines: [
-            "You have been given early access to Hasanath: a quiet, ad-free place to track your salah, read the Qur’an, keep your dhikr and grow with friends."
+            "You have been invited to Hasanath: a quiet, ad-free place to track your salah, read the Qur’an, keep your dhikr and grow with friends."
         ],
         button: { label: "Create your account", url: signupUrl() },
         after: [{
-            text: "Please sign up with this email address (" + email + "). Early access is tied to it.",
-            html: "Please sign up with this email address (<strong>" + escapeHtml(email) + "</strong>). Early access is tied to it."
+            text: "Please sign up with this email address (" + email + "). The invitation is tied to it.",
+            html: "Please sign up with this email address (<strong>" + escapeHtml(email) + "</strong>). The invitation is tied to it."
         }],
         note: "If you did not ask for this, you can ignore this email."
     });
@@ -59,7 +60,7 @@ async function invite(email, admin) {
         const result = await emailService.sendEmail({ to: address, ...message });
         emailed = Boolean(result && result.ok);
     } catch (err) {
-        console.error("early access: could not email", address, "-", err.message);
+        console.error("invitation: could not email", address, "-", err.message);
     }
     entry.invitedAt = new Date();
     entry.emailSent = emailed;

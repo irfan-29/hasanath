@@ -262,9 +262,9 @@ async function describe() {
 
 // { allowed: true } or { allowed: false, error } where error is one of
 // "signups-closed", "signup-daily-limit", "signup-weekly-limit".
-// `email` is the address trying to sign up. During early access an address an
-// admin has invited is let through whatever the caps say, including when
-// signups are closed (a cap of 0); everyone else meets the caps as usual.
+// `email` is the address trying to sign up. An address an admin has invited
+// (Admin > Limits > Invitations) is let through whatever the caps say, including
+// when signups are closed (a cap of 0); everyone else meets the caps as usual.
 async function checkSignupAllowed(email) {
     const { values, thresholdPercent } = await settings();
     const daily = values.signupsPerDay;

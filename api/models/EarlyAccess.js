@@ -1,12 +1,13 @@
 const mongoose = require("mongoose");
 
-// Early access (temporary, for the period before the public launch).
+// Invitations. The name "early access" is from before the public launch; the
+// app's own pages and emails call these invitations now.
 //
 // While signups are capped or closed on the Limits page, an email address on
 // this list may still sign up. An admin adds the address (Admin > Limits), the
 // person is emailed that they can register, and the signup checks let that one
-// address through. When the app opens to everyone, lift the signup limits and
-// this list simply stops mattering; see docs/developer-notes.md for removing it.
+// address through. While the signup limits are off the list has no effect;
+// see docs/developer-notes.md for removing it.
 const earlyAccessSchema = new mongoose.Schema({
     // Lower-cased; one entry per address.
     email: { type: String, required: true, unique: true, trim: true, lowercase: true, maxlength: 254 },

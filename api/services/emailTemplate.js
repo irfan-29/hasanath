@@ -7,8 +7,8 @@
 // The rules are also written down for people and tools in AGENTS.md.
 //
 //   compose({
-//     subject: "Your early access to Hasanath",
-//     heading: "Your early access to Hasanath",   // optional; defaults to the subject
+//     subject: "Your invitation to Hasanath",
+//     heading: "Your invitation to Hasanath",     // optional; defaults to the subject
 //     lines:   ["First paragraph.", "Second paragraph."],
 //     code:    "345444",                           // optional: a code, shown large
 //     button:  { label: "Create your account", url: "https://..." },   // optional
