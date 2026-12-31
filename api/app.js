@@ -5154,16 +5154,22 @@ const FRONTEND_URL = (
 // Android only opens them in the Hasanath app if this host serves the app's
 // signing certificate here, and it does NOT follow redirects for this file,
 // so it is answered directly rather than by the catch-all below.
-// Two signatures: Google Play's app signing key (the app installed from
-// Play) and the upload key (the APK on the website). Both must be listed or
-// hasanath.app links open in the browser instead of the app.
+// Three signatures: the key Google Play signs the app with now, the key it
+// signed with before that one was upgraded, and the upload key (the APK on
+// the website). The one in use must be listed or links open in the browser
+// instead of the app, and Android leaves "Supported web addresses" switched
+// off. Play Console shows the key in use, and this list ready to copy, under
+// Protected with Play > Play app signing: when the key is upgraded there, add
+// the new one here and in public/.well-known/assetlinks.json.
 const ANDROID_APP_LINKS = [{
     relation: ["delegate_permission/common.handle_all_urls"],
     target: {
         namespace: "android_app",
         package_name: "app.hasanath",
         sha256_cert_fingerprints: [
-            // Google Play app signing key
+            // Google Play app signing key, in use
+            "87:2A:6E:4D:D0:65:95:FC:7A:E7:B1:F1:C1:89:79:11:EB:8B:A6:DD:D1:1F:F5:6B:A2:94:8C:40:34:E4:AC:91",
+            // Google Play app signing key before the upgrade
             "A5:35:BD:22:55:8E:1D:3D:FB:FB:84:D5:6F:F7:80:23:89:86:7D:C6:CD:7A:2A:CC:69:2A:88:E4:D3:C5:2E:78",
             // Upload key (hasanath-release.jks), used for the website APK
             "07:CF:2A:43:BF:D9:F5:B6:FC:B3:46:47:29:9E:D8:17:59:F9:80:35:D3:81:D3:2F:75:1A:47:0F:0E:18:6E:53"
