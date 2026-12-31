@@ -9034,6 +9034,242 @@ body {
   flex: 0 0 auto;
 }
 
+/* --- The first-run setup (components/Welcome.jsx) --------------------------
+   The pages added to the welcome: the Asr choice, the Qur'an script, the text
+   size and the theme, the phone's reminders, and the buttons it ends with.
+   They sit on the welcome's own card and reuse its title, text, choice rows
+   and buttons (the .welcome-* rules further up); these are the pieces those
+   did not have. */
+.welcome-card { max-width: 440px; }
+/* The one large line on each page, in the weight of the app's other headings. */
+.welcome-title { font-weight: 800; letter-spacing: -0.02em; }
+
+.welcome-back {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-start: -0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.welcome-back .material-symbols-rounded { font-size: 1.3rem; }
+.welcome-back:hover:not(:disabled) { color: var(--color-text); }
+.welcome-back:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* The progress line takes the room between Back and Skip, one segment a page. */
+.welcome-dots { flex: 1 1 auto; min-width: 0; }
+.welcome-dot { flex: 1 1 0; width: auto; max-width: 1.6rem; }
+
+/* The name page is a form so Enter saves; it adds no box of its own. */
+.welcome-form { display: contents; }
+
+/* What a choice comes to ("Asr today: 4:18 PM"). */
+.welcome-result {
+  margin: 0.8rem 0 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  background: var(--color-primary-glow);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+.welcome-result strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* A Qur'an script, shown as a line of the Qur'an in it. */
+.welcome-script { padding-block: 0.45rem; }
+.welcome-script-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.welcome-script-sample {
+  align-self: stretch;
+  color: var(--color-text);
+  font-size: 1.5rem;
+  line-height: 1.9;
+  text-align: right;
+}
+.welcome-script .welcome-choice-note { font-size: 0.72rem; }
+
+/* Three sizes side by side, each under a letter of about that size. */
+.welcome-sizes,
+.welcome-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+.welcome-caption + .welcome-themes { margin-top: 0.5rem; }
+.welcome-size,
+.welcome-theme {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.welcome-size {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  /* In px, like the letter: the row keeps its height while the app's text
+     size changes under it. */
+  min-height: 78px;
+  padding: 0.5rem 0.3rem 0.55rem;
+}
+.welcome-size-letter { font-weight: 800; line-height: 1.1; }
+.welcome-size-name { overflow-wrap: anywhere; }
+.welcome-theme { gap: 0.35rem; padding: 0.6rem 0.3rem; }
+.welcome-theme .material-symbols-rounded { font-size: 1.15rem; color: var(--color-text-muted); }
+.welcome-size.is-chosen,
+.welcome-theme.is-chosen {
+  border-color: var(--color-primary);
+  background: var(--color-primary-glow);
+}
+.welcome-size.is-chosen .welcome-size-letter,
+.welcome-theme.is-chosen .material-symbols-rounded { color: var(--color-primary); }
+.welcome-choice:focus-visible,
+.welcome-size:focus-visible,
+.welcome-theme:focus-visible,
+.welcome-tile:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* What the phone may remind about: a name, a line under it, a switch. */
+.welcome-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+}
+.welcome-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.welcome-switch-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.welcome-switch-text strong { font-size: 0.95rem; font-weight: 700; color: var(--color-text); }
+.welcome-switch-text span { font-size: 0.8rem; color: var(--color-text-muted); }
+
+/* Two buttons that are both real answers, one above the other. */
+.welcome-actions.welcome-actions-stack { flex-direction: column; }
+.welcome-actions.welcome-actions-stack .btn { flex: 0 0 auto; }
+
+/* What the app has, as buttons: two to a row. */
+.welcome-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+.welcome-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.6rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.welcome-tile:hover:not(:disabled) { border-color: var(--color-primary); }
+.welcome-tile-icon { flex: 0 0 auto; font-size: 1.4rem; color: var(--color-primary); }
+.welcome-tile-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.welcome-tile-text strong { font-size: 0.86rem; font-weight: 700; }
+.welcome-tile-text span { font-size: 0.7rem; color: var(--color-text-muted); }
+
+[data-theme="dark"] .welcome-tile-icon,
+[data-theme="dark"] .welcome-size.is-chosen .welcome-size-letter,
+[data-theme="dark"] .welcome-theme.is-chosen .material-symbols-rounded { color: var(--color-primary-light); }
+
+@media (max-width: 600px) {
+  /* --- The first-run setup: the whole screen, not a card over the app -------
+     A page of its own on a phone: the progress line at the top, the question
+     under it, and the button at the bottom where the thumb is. The card with
+     the app blurred behind it stays on wider screens. */
+  .welcome-overlay {
+    align-items: stretch;
+    padding: 0;
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
+  .welcome-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: none;
+    min-height: 100%;
+    margin: 0;
+    padding: calc(var(--safe-top, 0px) + 0.7rem) 1.15rem calc(var(--safe-bottom, 0px) + 1rem);
+    border-radius: 0;
+    background:
+      radial-gradient(120% 42% at 50% 0%, rgb(var(--accent-rgb) / 0.11), transparent 70%),
+      var(--color-surface);
+    box-shadow: none;
+  }
+  .welcome-card > *,
+  .welcome-form > * { flex: 0 0 auto; }
+  .welcome-top { align-self: stretch; margin-bottom: 1.1rem; }
+  .welcome-mark,
+  .welcome-icon { width: 3.6rem; height: 3.6rem; margin-bottom: 0.75rem; border-radius: 18px; }
+  .welcome-icon .material-symbols-rounded { font-size: 1.9rem; }
+  .welcome-title { font-size: 1.22rem; }
+  .welcome-text { font-size: 0.9rem; }
+  .welcome-choices,
+  .welcome-sizes,
+  .welcome-themes,
+  .welcome-switches,
+  .welcome-tiles,
+  .welcome-place,
+  .welcome-input,
+  .welcome-result { align-self: stretch; }
+  .welcome-result { width: auto; }
+  /* The button stays at the foot of the screen however short the page is,
+     and the question sits in the middle of the room above it rather than
+     under the progress line with the screen empty below. (Two auto margins
+     share the spare height; on a page taller than the screen there is none
+     and the page simply scrolls.) */
+  .welcome-card > .welcome-mark,
+  .welcome-card > .welcome-icon,
+  .welcome-form > .welcome-icon { margin-top: auto; }
+  .welcome-actions { align-self: stretch; margin-top: auto; padding-top: 1.1rem; }
+  .welcome-actions .btn { min-height: 3rem; }
+}
+
 /* Two answers that are both real choices, one above the other at full width,
    so neither label wraps however long the language makes it. */
 .confirm-actions.confirm-actions-stack {

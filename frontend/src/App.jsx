@@ -394,10 +394,11 @@ function Shell() {
 
   const session = meta && meta.session ? meta.session : null;
   const welcomeDue = Boolean(session && session.isLoggedIn && session.welcome && !meta.offline && !welcomeClosed);
-  // A guest trying the app in a browser: once on this device (not in the
-  // Android app, and not on the landing page, which is outside the shell).
+  // A guest: once on this device, in a browser and in the Android app, where
+  // most people start without an account (not on the landing page, which is
+  // outside the shell).
   const guestWelcomeDue = Boolean(session && session.isLoggedIn === false && meta && !meta.offline
-    && !inAndroidApp() && !welcomeClosed && !guestWelcomed());
+    && !welcomeClosed && !guestWelcomed());
 
   const resolved = useMemo(() => ({
     isLoggedIn: meta && meta.session ? meta.session.isLoggedIn : null,
@@ -522,12 +523,15 @@ function Shell() {
         <Welcome
           session={session || {}}
           tourOnly={!welcomeDue && !guestWelcomeDue}
+          theme={meta ? meta.theme : 'light'}
+          setTheme={setTheme}
           onDone={() => {
             setWelcomeClosed(true);
             setTourOpen(false);
-            // The name may have changed, and the account is now marked as
-            // welcomed: read the session again.
-            if (welcomeDue) refresh();
+            // The name, the text size and the rest of what the setup asked
+            // may have changed, and an account is now marked as welcomed:
+            // read the session again.
+            if (welcomeDue || guestWelcomeDue) refresh();
           }}
         />
       )}
