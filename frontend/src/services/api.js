@@ -595,6 +595,11 @@ export const admin = {
   // `not-admin` instead of establishing a session.
   login: (identifier, password) => api.post('/admin/login', { identifier, password }),
   stats: () => api.get('/admin/stats'),
+  // The signing keys the Android app has reported, and whether the site lists
+  // each one (api/services/signingKeys.js).
+  appSigning: () => api.get('/admin/app-signing'),
+  // Ignore a reported key that is not ours (true), or watch it again (false).
+  setSigningKeyIgnored: (key, ignored) => api.post('/admin/app-signing', { key, ignored }),
   // Every adjustable limit (signups and posting), with what has been used so far.
   // Early access (temporary): the addresses allowed to sign up while signups are limited.
   earlyAccess: () => api.get('/admin/early-access'),

@@ -19743,6 +19743,89 @@ button.landing-challenge.is-checked .landing-challenge-streak { animation: landi
   gap: 0.5rem;
 }
 
+/* ---- Admin > Overview: the Android app's signing key ---------------------
+   One card (components/admin/AppSigningCard.jsx) listing the keys the app has
+   reported. A key the site does not list turns the card into a warning, and
+   the Overview moves it to the top of the page. */
+.app-key-card.is-missing { border-color: rgba(220, 38, 38, 0.45); }
+
+/* The warning's heading is a sentence and can run to two lines: the sign
+   stays beside the first. */
+.app-key-card.is-missing .moderation-title { align-items: flex-start; }
+
+.app-key-card.is-missing .moderation-title .material-symbols-rounded {
+  margin-top: 0.08rem;
+  color: #dc2626;
+}
+
+[data-theme="dark"] .app-key-card.is-missing .moderation-title .material-symbols-rounded { color: #fca5a5; }
+
+.app-key-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-key-item {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 12px;
+}
+
+.app-key-item.is-missing {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+/* A key, and on the right what the site makes of it. */
+.app-key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.app-key-head .admin-status {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+}
+
+.app-key-print {
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.app-key-meta {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.app-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.15rem;
+}
+
+.app-key-steps { margin: 0.75rem 0 0; }
+
+/* A file's name moves to the next line whole, and is only broken where a
+   line is too short to hold it. */
+.app-key-path {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .auth-alert a { color: inherit; font-weight: 700; text-decoration: underline; }
 
 /* ---- Sign-up: the agreement tick box ---- */

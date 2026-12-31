@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "1.2.2",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.2.apk",
-  "sha256": "47dc0a073ca12a18cf200899bc544c5392cbb8f5e154adcfde19bddcf4f6d6bf",
-  "notes": "Share an ayah as a picture",
+  "versionCode": 15,
+  "versionName": "1.2.3",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.3.apk",
+  "sha256": "2b8c43b802f4f130671f9ad59c1cd6488f8d01263739e4aa07daeb76934e8ce9",
+  "notes": "Helps keep Hasanath links opening in the app",
   "minSupportedVersionCode": 1
 }

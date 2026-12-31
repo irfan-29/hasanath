@@ -484,6 +484,16 @@ public class MainActivity extends Activity {
         public String appVersion() { return versionName(MainActivity.this); }
 
         /**
+         * Which key this copy of the app is signed with, and the app's
+         * version, as JSON (see SigningKeys); "" if the phone does not say.
+         * The page passes it to the server, so the admin page can warn when
+         * Google Play signs with a key the site does not list, which is when
+         * Hasanath links stop opening here.
+         */
+        @JavascriptInterface
+        public String signingKeys() { return SigningKeys.describe(MainActivity.this); }
+
+        /**
          * This build can hand the page several files from one visit to the
          * picker (see pickedFiles). Earlier builds could not, so the page
          * asks before offering a field that takes several.

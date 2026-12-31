@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.2.2.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.2.3.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -295,6 +295,12 @@ living spec; update this file when a requirement changes.
   hands the page every file chosen (`pickedFiles`,
   `HasanathAndroid.canPickMany()`); up to 1.2.1 a several-files field in the
   app takes one at a time (see `canPickMany` in `admin/BannersPanel.jsx`).
+- [x] Android 1.2.3 (versionCode 15): the app says which key it is signed
+  with (`HasanathAndroid.signingKeys()`, `SigningKeys.java`) and the page
+  passes that to the server about once a week. Admin > Overview and an email
+  to the admins warn when Google Play signs the app with a key the site's
+  `assetlinks.json` does not list, which is when Hasanath links stop opening
+  in the app. See "App Links" in `docs/android-releases.md`.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

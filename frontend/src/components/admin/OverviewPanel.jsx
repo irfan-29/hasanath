@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { admin } from '../../services/api';
 import Loader from '../Loader';
+import AppSigningCard, { missingKeys } from './AppSigningCard';
 
 // The portal landing tab: the numbers an admin opens the page to see, plus a
 // short trend so a spike in signups or reports is visible without a query.
@@ -29,11 +30,19 @@ function stat(label, value, hint) {
 export default function OverviewPanel({ onNavigate }) {
   const [state, setState] = useState({ loading: true, data: null });
   const [error, setError] = useState('');
+  // What the Android app has reported about its signing key. Asked for beside
+  // the numbers, and on its own: if it cannot be read, the overview still shows.
+  const [signing, setSigning] = useState({ data: null, failed: false });
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true }));
+    const keys = admin.appSigning().then(
+      (data) => ({ data, failed: false }),
+      () => ({ data: null, failed: true })
+    );
     try {
       const data = await admin.stats();
+      setSigning(await keys);
       setState({ loading: false, data });
       setError('');
     } catch (err) {
@@ -63,8 +72,21 @@ export default function OverviewPanel({ onNavigate }) {
     ...data.timeline.map((day) => Math.max(day.signups, day.posts))
   );
 
+  // A key the site does not list is the one thing here that cannot wait, so
+  // its card goes above the numbers. Otherwise it sits at the end.
+  const keyWarning = missingKeys(signing.data).length > 0;
+  const signingCard = (
+    <AppSigningCard
+      data={signing.data}
+      failed={signing.failed}
+      onChange={(data) => setSigning({ data, failed: false })}
+    />
+  );
+
   return (
     <>
+      {keyWarning && signingCard}
+
       <div className="admin-stat-grid">
         {stat('Total accounts', num(data.users.total), `${num(data.users.active7d)} active this week`)}
         {stat('New today', num(data.users.newToday), `${num(data.users.new7d)} this week · ${num(data.users.new30d)} this month`)}
@@ -142,6 +164,8 @@ export default function OverviewPanel({ onNavigate }) {
           </button>
         </div>
       </section>
+
+      {!keyWarning && signingCard}
     </>
   );
 }

@@ -140,6 +140,38 @@ redirects cannot be verified and would appear switched off under "Supported
 web addresses". `checkLinkHandling()` offers the system screen, once per app
 version, if any declared address is still off.
 
+The site must also list the key the app is signed with. Google Play signs the
+app with its own key, not the upload key, and can come to use a new one (an
+"upgrade" in Play Console). The list is kept in two places that must match:
+`public/.well-known/assetlinks.json` and `ANDROID_APP_LINKS` in `api/app.js`.
+The build fails if they differ (`scripts/check-app-links.js`).
+
+### The signing key, watched
+
+When Play starts to sign with a key the site does not list, links open in the
+browser and "Supported web addresses" is left switched off on every phone,
+and nothing says why. So from 1.2.3 (versionCode 15) every copy of the app
+says which key it is signed with: `HasanathAndroid.signingKeys()`
+(`SigningKeys.java`), which the page sends about once a week
+(`frontend/src/services/signingKey.js`) to `POST /api/app/signing-key`. Only
+the key and the app's version are sent, with no cookie, and nothing about the
+phone or the person is kept with them. (The route's rate limit counts by
+network address for an hour, like the app's other limits.)
+
+A key the site lists is only counted. A key it does not list is shown at the
+top of Admin > Overview and emailed to the admins, once
+(`api/services/signingKeys.js`). When that happens:
+
+1. Open Play Console > Protected with Play > Play app signing, and compare
+   the key in use there with the key reported.
+2. The same key: add it to both lists, keep the older ones, and deploy. The
+   warning clears by itself.
+3. A different key: a changed copy of the app reported it. Press Ignore on
+   the card.
+
+A report is a hint, not proof, because anyone can send one. Never add a key
+to the lists because it was reported; add it because Play Console shows it.
+
 ## The Qur'an inside the app
 
 From 1.4 the app carries the Arabic Qur'an and the default translation

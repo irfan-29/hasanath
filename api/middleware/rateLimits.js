@@ -248,6 +248,28 @@ const writeLimiter = rateLimit({
     handler: tooManyAttempts("writes", WRITE_WINDOW_MS)
 });
 
+// --- The Android app's signing key -------------------------------------------
+//
+// Each copy of the app says which key it is signed with, about once a week
+// (services/signingKeys.js). Nobody has to be signed in for it, so a script
+// could post made-up keys; this keeps one source to a handful of reports an
+// hour. An account needs very few. An address is often many phones (a mobile
+// carrier), so it is allowed more. A report turned away is not lost: the app
+// sends it again the next time it is opened.
+const SIGNING_KEY_WINDOW_MS = 60 * 60 * 1000;
+const SIGNING_KEY_MAX = 6;
+const SIGNING_KEY_MAX_PER_ADDRESS = 60;
+
+const signingKeyLimiter = rateLimit({
+    windowMs: SIGNING_KEY_WINDOW_MS,
+    limit: (req) => (signedIn(req) ? SIGNING_KEY_MAX : SIGNING_KEY_MAX_PER_ADDRESS),
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    store: new MongoRateLimitStore("signing-key:"),
+    keyGenerator: visitorKey,
+    handler: tooManyAttempts("signing-key", SIGNING_KEY_WINDOW_MS)
+});
+
 module.exports = {
     apiLimiter,
     writeLimiter,
@@ -262,5 +284,6 @@ module.exports = {
     otpEmailLimiter,
     postAccountLimiter,
     contactAccountLimiter,
+    signingKeyLimiter,
     resolveOtpTarget
 };

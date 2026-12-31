@@ -48,8 +48,9 @@ await emailService.sendEmail({
 
 The emails that exist today: the sign-up code and the password-reset code
 (`api/services/email.js`), the early-access invitation
-(`api/services/earlyAccess.js`) and the admins' signup-limit warning
-(`api/services/limits.js`).
+(`api/services/earlyAccess.js`), the admins' signup-limit warning
+(`api/services/limits.js`) and the admins' warning that the Android app is
+signed with a key the site does not list (`api/services/signingKeys.js`).
 
 ## Words the app uses
 

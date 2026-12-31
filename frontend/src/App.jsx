@@ -11,6 +11,7 @@ import TabBar from './components/TabBar';
 import DownloadTray from './components/DownloadTray';
 import { prefetchDuas } from './services/duaData';
 import { autoDownloadQuran, importBundledQuran, inAndroidApp } from './services/offline/auto';
+import { reportSigningKey } from './services/signingKey';
 
 // The last boot data, for starting the app with no connection.
 const META_COPY_KEY = 'hasanath-meta-copy';
@@ -242,6 +243,16 @@ function Shell() {
     const timer = window.setTimeout(() => { autoDownloadQuran(editionsKey.split('|')); }, 6000);
     return () => window.clearTimeout(timer);
   }, [booted, editionsKey]);
+
+  // In the Android app, once it has settled and has a connection: say which
+  // key this copy is signed with, so the admin page can warn when Google Play
+  // signs with one the site does not list and links would stop opening in the
+  // app (services/signingKey.js). Nothing about the reader is sent.
+  useEffect(() => {
+    if (!booted || !online || !inAndroidApp()) return undefined;
+    const timer = window.setTimeout(reportSigningKey, 12000);
+    return () => window.clearTimeout(timer);
+  }, [booted, online]);
 
   // Acknowledging a one-time banner hides it immediately and records the view
   // on the server. The local removal happens first so the dialog cannot linger

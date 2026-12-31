@@ -133,7 +133,7 @@ What is in place, and what each part is for.
 |---|---|---|
 | General API ceiling | 300 requests per 5 minutes per signed-in account; 900 per network address for visitors who are not signed in | `api/middleware/rateLimits.js` (`apiLimiter`) |
 | Write ceiling | 60 changes per minute per account; 120 per address | same file (`writeLimiter`) |
-| Action limits | Login, OTP, posting, contact and masjid search each have their own | same file |
+| Action limits | Login, OTP, posting, contact, masjid search and the Android app's signing-key report each have their own | same file |
 | Protective headers | No framing by other sites, no content-type guessing, HTTPS only, a referrer policy | `api/app.js` for the API, `frontend/vercel.json` for the website |
 | Sessions | Changing or resetting a password signs the account out everywhere else | `endSessionsFor()` in `api/app.js` |
 | Suspension | Admin > Users. Signs the account out, blocks sign-in, hides its posts. Reversible | `PATCH /api/admin/users/:id` |
@@ -298,7 +298,7 @@ Full steps are in `docs/android-releases.md`. The essentials:
 - The signing key (`hasanath-release.jks`) and its password are **not** in the
   repo and must never be. It is the Play upload key, so without it no update
   can be published. Keep a backup outside the repo.
-- The current app is **1.2.2** (versionCode 14); 1.1 was the first Google Play build. It
+- The current app is **1.2.3** (versionCode 15); 1.1 was the first Google Play build. It
   has no in-app updater (Play does not allow one). 1.0 phones, installed from
   the website, are offered the website APK once through `public/android/version.json`.
 - Every release must raise the versionCode (3, 4, ...). The versionName can be
@@ -324,7 +324,10 @@ Full steps are in `docs/android-releases.md`. The essentials:
   key, so `assetlinks.json` (in `public/.well-known/` and in `api/app.js`)
   must list Play's "App signing key certificate" SHA-256 as well as the upload
   key's. Without it, hasanath.app links open in the browser instead of the app.
-  Play Console > Test and release > App integrity > App signing shows it.
+  Play Console > Protected with Play > Play app signing shows it. From 1.2.3
+  the app reports the key it is signed with, and Admin > Overview and an email
+  to the admins say when that key is missing from the list: see "App Links"
+  in `docs/android-releases.md`.
 
 ### App languages
 

@@ -15,7 +15,7 @@ const { MongoStore } = require("connect-mongo");
 const { islamicFinderFetch } = require("../api/utils/islamic-finder.js");
 const { sendTelegramMessage, claimChatByCode, makeVerifyCode, buildStreakSummary, normalizeChatId, normalizeToken, extractToken, isValidToken, botIsConfigured, ERROR_MESSAGES } = require("../api/utils/telegram.js");
 const { passport, requireLogin, resolveLoginIdentifier } = require("./middleware/auth.js");
-const { loginIpLimiter, loginAccountLimiter, otpIpLimiter, otpEmailLimiter, postAccountLimiter, contactAccountLimiter, masjidsLimiter, apiLimiter, writeLimiter, resolveOtpTarget } = require("./middleware/rateLimits.js");
+const { loginIpLimiter, loginAccountLimiter, otpIpLimiter, otpEmailLimiter, postAccountLimiter, contactAccountLimiter, masjidsLimiter, signingKeyLimiter, apiLimiter, writeLimiter, resolveOtpTarget } = require("./middleware/rateLimits.js");
 // Named `userData` rather than `data`: several routes bind a local `data` to a
 // fetched surah/prayer payload, which would shadow the service module.
 const userData = require("./services/userData.js");
@@ -5180,6 +5180,15 @@ const ANDROID_APP_LINKS = [{
 app.get("/.well-known/assetlinks.json", function(req, res){
     res.set("Access-Control-Allow-Origin", "*");
     res.json(ANDROID_APP_LINKS);
+});
+
+// Is the key the app is signed with still on that list? Every copy of the app
+// says which key it carries; one that is in use and not listed is shown at
+// the top of Admin > Overview and emailed to the admins, so a key Google Play
+// has changed is noticed before readers find their links opening in the
+// browser (routes/signingKeys.js, services/signingKeys.js).
+require("./routes/signingKeys.js").register(app, {
+    requireLogin, requireAdmin, signingKeyLimiter, appLinks: ANDROID_APP_LINKS
 });
 
 app.use(function(req, res){
