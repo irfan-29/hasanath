@@ -6,6 +6,7 @@ import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import LocationPicker from '../components/LocationPicker';
 import SkyArc from '../components/SkyArc';
+import useFillScreen from '../hooks/useFillScreen';
 import { shiftDateKey } from '../utils/date';
 import { t, dirIcon } from '../i18n';
 
@@ -42,6 +43,7 @@ export default function SalahTimingsPage() {
   // The empty state can open the same picker as the heading, so a reader with
   // no place yet is not hunting for the control above.
   const [pickerOpen, setPickerOpen] = useState(false);
+  const fill = useFillScreen();
   // Date changes can overlap with the automatic re-fetch after a settings
   // save; only the newest response may update the page.
   const requestRef = useRef(0);
@@ -209,7 +211,10 @@ export default function SalahTimingsPage() {
       {view.loading && !details ? (
         <Loader variant="inline" label={t('Loading prayer times')} />
       ) : details ? (
-        <>
+        /* One block, so on a phone it can run from here to the foot of the
+           screen (see useFillScreen): the six times share out whatever height
+           a taller phone has, instead of a band of empty page under them. */
+        <div ref={fill} className="timings-day">
         {/* The day drawn as a sky: sun or moon on an arc, the prayers at
             their places along it, and how long until the next one. */}
         <SkyArc
@@ -241,7 +246,7 @@ export default function SalahTimingsPage() {
             {schoolEntry && <span>{t('Asr')}: {schoolEntry.label}</span>}
           </p>
         )}
-        </>
+        </div>
       ) : view.needsLocation ? (
         /* A new reader has no saved place, so the page asks for one instead of
            calculating times for a city they never chose. */

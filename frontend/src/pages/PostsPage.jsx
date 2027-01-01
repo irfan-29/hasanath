@@ -667,9 +667,12 @@ export function PostsPage() {
         {/* One entry point. Text or video is chosen inside the form, so the
             page does not carry two buttons that open the same thing. */}
         <button type="button" className="btn btn-primary" onClick={() => setComposing(true)}
+                aria-label={t('Add Post')}
                 disabled={cannotPost} aria-describedby={cannotPost ? 'post-wait-note' : undefined}>
           <span className="material-symbols-rounded" aria-hidden="true">add</span>
-          {t('Add Post')}
+          {/* Its own element so the narrowest phones can keep the "+" and
+              drop the words (see .post-add-label). */}
+          <span className="post-add-label">{t('Add Post')}</span>
         </button>
 
         {isLoggedIn && (

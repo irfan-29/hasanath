@@ -9,6 +9,7 @@ import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey, shiftDateKey } from '../utils/date';
 import { t, dayLabel, dirIcon } from '../i18n';
+import useFillScreen from '../hooks/useFillScreen';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 
@@ -134,6 +135,8 @@ function SalahRing({ completed, total }) {
 export default function SalahPage() {
   const { isLoggedIn } = useSession();
   const toast = useToast();
+  // On a phone the day's ring and prayers reach the foot of the screen.
+  const fill = useFillScreen();
 
   // Local calendar day, not UTC: a reader east of UTC was opening the tracker
   // on yesterday's date until their offset had passed.
@@ -337,7 +340,7 @@ export default function SalahPage() {
       </div>
 
       {isLoggedIn && (
-        <div className="container1 salah-overview is-flat">
+        <div ref={fill} className="container1 salah-overview is-flat">
           <div className="salah-overview-head">
             {/*
               The date is the selector, centred between the two arrows: the

@@ -4,6 +4,7 @@ import Loader from '../components/Loader';
 import PlaceEmpty from '../components/PlaceEmpty';
 import { useToast } from '../components/ToastProvider';
 import { t, tx } from '../i18n';
+import useFillScreen from '../hooks/useFillScreen';
 
 // The Kaaba's coordinates - every Qibla bearing is the initial great-circle
 // bearing from the reader's spot to this point.
@@ -42,6 +43,7 @@ const CARDINALS = [
 
 export default function QiblaPage() {
   const [state, setState] = useState({ status: 'locating' });
+  const fill = useFillScreen();
   const [heading, setHeading] = useState(0);
   const [live, setLive] = useState(false);
   const [note, setNote] = useState('');
@@ -204,7 +206,9 @@ export default function QiblaPage() {
         />
       )}
       {ready && (
-        <div className="qibla-card">
+        /* On a phone the card runs to the foot of the screen and the compass
+           takes the height that leaves (see useFillScreen). */
+        <div ref={fill} className="qibla-card is-ready">
           <div className="qibla-compass">
             <div className={`qibla-dial${aligned ? ' is-aligned' : ''}`} style={{ transform: `rotate(${-heading}deg)` }}>
               {TICKS.map((deg) => (

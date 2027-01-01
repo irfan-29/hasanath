@@ -7824,6 +7824,14 @@ body {
   border-color: var(--color-primary);
 }
 
+/* "Go" is this row's action: the filled button, as it already was in the
+   dark theme and as "Go" is in the surah reader, not one more white control. */
+.calendar-controls .btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent-fill-2), var(--accent-fill-3));
+  color: #fff;
+}
+
 .calendar-table td {
   border: 1px solid var(--color-border-light);
   border-radius: 14px;
@@ -10512,6 +10520,33 @@ input[type="datetime-local"] { color-scheme: light; }
 
 [data-theme="dark"] .ayah-jump-value { color: var(--color-primary-light); }
 
+/* The same pill as a box to type the ayah number into (see SurahPage.jsx):
+   wide enough for three digits, outlined so it reads as editable, and at
+   16px so a phone browser does not zoom the page when it is tapped. */
+.ayah-jump-input {
+  width: 3.4rem;
+  margin-inline-start: 0.45rem;
+  padding: 0.22rem 0.3rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.4);
+  border-radius: 999px;
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: max(1rem, 16px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-align: center;
+}
+.ayah-jump-input:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid rgb(var(--accent-rgb) / 0.3);
+  outline-offset: 1px;
+  background: var(--color-surface);
+}
+[data-theme="dark"] .ayah-jump-input { color: var(--color-primary-light); }
+
 .ayah-block {
   max-width: 820px;
   margin-left: auto;
@@ -10958,7 +10993,7 @@ input[type="datetime-local"] { color-scheme: light; }
   gap: 0.75rem;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--color-border-light);
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--color-surface);
 }
 
@@ -14022,17 +14057,33 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
 }
 
 /* --- Content surfaces ------------------------------------------------------
-   The page is the white end of the scale and every content panel sits a few
-   percent darker, which is what separates a card from the page now that the
-   white-card-on-cream look is gone. The fill does the work on its own, so
-   these surfaces carry no outline: a border on every card was noise on top
-   of a colour difference that already reads. Overlays that must float -
-   dropdown menus, dialogs, toasts, the sticky reader bar, the docks - keep
-   their own surface and are listed nowhere here. */
+   One look for everything that holds content, in three layers:
+
+     the page     a very light wash (--color-bg)
+     a card       white, with a hairline edge (--card-bg, --card-line): every
+                  panel, every list, every card, on every screen
+     inside one   a light grey fill (--color-surface-tint), for a block that
+                  sits in a card: a row, a tile, a summary, a preview
+
+   Fields (inputs, selects) are white with a stronger edge wherever they are.
+
+   It used to be the other way up: grey panels with white pieces inside them.
+   That held until sections lost their outer panel (.is-flat): their pieces
+   stayed white while lists that never had a panel stayed grey, so the surah
+   list was grey and the hadith list beside it white, the notifications grey
+   and the settings list white. A white card on the washed page reads as one
+   thing everywhere; the grey is kept for what is inside a card.
+
+   Overlays that must float - dropdown menus, dialogs, toasts, the sticky
+   reader bar, the docks - keep their own surface and are listed nowhere
+   here. */
 :root {
   /* A cool slate wash over white reads as light grey (#f2f4f7-ish). */
   --color-surface-tint: rgba(15, 23, 42, 0.045);
   --content-border-width: 1px;
+  --card-bg: var(--color-surface);
+  --card-line: var(--color-border-light);
+  --card-radius: 16px;
 }
 
 [data-theme="dark"] {
@@ -14040,6 +14091,7 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
   --color-surface-tint: rgba(255, 255, 255, 0.05);
 }
 
+/* Cards. */
 .container1,
 .card,
 .post-card,
@@ -14058,14 +14110,7 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
 .salah-status,
 .stats-tile,
 .stats-challenge-card,
-.stats-module-filter-btn,
-.stats-range-chip,
-.surah-meta-pill,
-.surah-back,
-.post-filter-toggle,
-.surah-pill,
 .challenge-empty-state,
-.hadith-chip,
 .notif-item,
 .notif-empty,
 .friend-challenge-card,
@@ -14073,13 +14118,27 @@ body:has(.sidebar.collapsed) .surah-sticky-bar { left: var(--sidebar-collapsed);
 .friend-row,
 .friend-empty,
 .friend-picker,
-.friend-picker-option,
 .leaderboard,
-.calendar-table td,
 .table,
 [data-theme="dark"] .container1,
 [data-theme="dark"] .card,
 [data-theme="dark"] .surah-card {
+  background: var(--card-bg);
+  border: var(--content-border-width) solid var(--card-line);
+  box-shadow: none;
+}
+
+/* Small pieces that are a fill and nothing else: chips, pills, a day in the
+   calendar. Grey on the page and grey on a card alike. */
+.stats-module-filter-btn,
+.stats-range-chip,
+.surah-meta-pill,
+.surah-back,
+.post-filter-toggle,
+.surah-pill,
+.hadith-chip,
+.friend-picker-option,
+.calendar-table td {
   background: var(--color-surface-tint);
   border-width: 0;
   box-shadow: none;
@@ -18310,14 +18369,14 @@ body:has(.sticky-banner-bottom) .global-audio-bar {
   gap: 0.45rem;
   padding: 0.8rem 0.9rem;
   margin-bottom: 0.6rem;
-  background: var(--color-surface-tint);
-  border: 1px solid var(--color-border-light);
+  background: var(--card-bg);
+  border: 1px solid var(--card-line);
   border-radius: 14px;
 }
 
 .quran-challenge-item.is-done {
   border-color: rgb(var(--accent-rgb) / 0.35);
-  background: linear-gradient(135deg, var(--color-primary-glow), transparent 72%), var(--color-surface-tint);
+  background: linear-gradient(135deg, var(--color-primary-glow), transparent 72%), var(--card-bg);
 }
 
 .quran-challenge-item-head {
@@ -20742,8 +20801,9 @@ html[data-glass="on"] .download-tray-item {
   /* The list is a scrolling column; a clipped item may otherwise be squeezed
      to nothing to make the others fit. */
   flex: 0 0 auto;
+  border: var(--content-border-width) solid var(--card-line);
   border-radius: 16px;
-  background: var(--color-surface-tint);
+  background: var(--card-bg);
   overflow: hidden;
 }
 
@@ -21892,8 +21952,9 @@ html[dir="rtl"] .ayah-turn.is-next { animation: turn-from-left 0.26s cubic-bezie
   .surah-grid:has(.surah-card--row) {
     gap: 0;
     overflow: hidden;
-    border-radius: 18px;
-    background: var(--color-surface-tint);
+    border: var(--content-border-width) solid var(--card-line);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
   }
 
   .surah-grid .surah-card,
@@ -21907,9 +21968,34 @@ html[dir="rtl"] .ayah-turn.is-next { animation: turn-from-left 0.26s cubic-bezie
   .surah-grid .surah-card + .surah-card { border-top: 1px solid var(--color-border-light); }
 
   .surah-grid .surah-card:hover { transform: none; }
+
+  /* The Audio tab's list is the same kind of list as the surahs beside it
+     (it was a column of separate little cards): one panel, thin lines. */
+  .surah-list:has(> .audio-surah-row) {
+    gap: 0;
+    padding: 0;
+    border: var(--content-border-width) solid var(--card-line);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .surah-list > .audio-surah-row {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .surah-list > .audio-surah-row:not(.is-current) { background: transparent; }
+
+  .surah-list > .audio-surah-row + .audio-surah-row { border-top: 1px solid var(--color-border-light); }
 }
 
-html[data-glass="on"] .surah-grid { box-shadow: var(--glass-shadow), var(--glass-shine); }
+/* With the glass look the panel carries the soft shadow its rows used to;
+   only where the list is a panel (a phone). */
+@media (max-width: 768px) {
+  html[data-glass="on"] .surah-grid,
+  html[data-glass="on"] .surah-list:has(> .audio-surah-row) { box-shadow: var(--glass-shadow), var(--glass-shine); }
+}
 
 /* The settings list: one panel on every screen. */
 .settings-nav {
@@ -22033,12 +22119,14 @@ html[data-glass="on"][data-theme="dark"] :where(.bottom-sheet, .post-more-menu, 
 .friends-list {
   gap: 0;
   overflow: hidden;
-  border-radius: 18px;
-  background: var(--color-surface-tint);
+  border: var(--content-border-width) solid var(--card-line);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
 }
 
 .notif-list .notif-item,
 .friends-list .friend-row {
+  border: 0;
   border-radius: 0;
   background-color: transparent;
   box-shadow: none;
@@ -22142,15 +22230,20 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
 .footer-order-reset .material-symbols-rounded { font-size: 1.1rem; }
 
 
-/* ---- No grey inside grey ----
-   Every content panel is a light grey (the tint above). A card, row or chip
-   that sits inside one is white instead of a second, darker grey, so it reads
-   as lifted off the panel rather than sunk into it. :where() keeps this at
-   the weight of a single class, so hover, active and chosen states (which
-   name a state as well) still win. The glass look keeps its own surfaces. */
+/* ---- Inside a card: grey ----
+   Every card is white (see "Content surfaces"). A row, tile or chip that
+   sits inside one is the light grey fill, with no edge of its own, so it
+   reads as part of the card rather than a second card stacked on it. A
+   section with no panel of its own (.is-flat) is not a card: what is in it
+   sits on the page and is a card itself. :where() keeps this at the weight
+   of a single class, so hover, active and chosen states (which name a state
+   as well) still win. The glass look keeps its own surfaces. The surah and
+   hadith grid is not in this list: on a wide screen its cards stand alone
+   on the page, and on a phone the grid itself is the panel (see "Lists on
+   a phone"). */
 :where(
-  .container1,
-  .card,
+  .container1:not(.is-flat),
+  .card:not(.is-flat),
   .post-card,
   .challenge-card,
   .prayer-card,
@@ -22161,7 +22254,6 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   .friend-result-list,
   .friend-picker,
   .leaderboard,
-  .surah-grid,
   .notif-list,
   .friends-list,
   .salah-settings-list
@@ -22197,12 +22289,13 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   .card,
   .gate-notice
 ) {
-  background: var(--color-surface);
+  background: var(--color-surface-tint);
+  border-color: transparent;
 }
 
 [data-theme="dark"] :where(
-  .container1,
-  .card,
+  .container1:not(.is-flat),
+  .card:not(.is-flat),
   .post-card,
   .challenge-card,
   .prayer-card,
@@ -22213,7 +22306,6 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   .friend-result-list,
   .friend-picker,
   .leaderboard,
-  .surah-grid,
   .notif-list,
   .friends-list,
   .salah-settings-list
@@ -22249,19 +22341,27 @@ html[data-glass="on"] :is(.notif-list .notif-item + .notif-item, .friends-list .
   .card,
   .gate-notice
 ) {
-  background: var(--color-surface);
+  background: var(--color-surface-tint);
+  border-color: transparent;
 }
 
-/* The phone lists that became one panel (surahs, hadith collections,
-   notifications, friends): inside a grey section the panel itself is white,
-   its rows clear with thin lines between them. */
+/* The lists that are one panel (surahs and hadith collections on a phone,
+   notifications and friends everywhere): the panel is a card like any other,
+   its rows clear with thin lines between them. Inside a card the panel is
+   the grey fill, as anything inside a card is. */
 @media (max-width: 768px) {
-  :where(.container1, .card, .settings-panel) .surah-grid { background: var(--color-surface); }
+  :where(.container1:not(.is-flat), .card:not(.is-flat), .settings-panel) :is(.surah-grid, .surah-list:has(> .audio-surah-row)) {
+    border-color: transparent;
+    background: var(--color-surface-tint);
+  }
   .surah-grid .surah-card,
   [data-theme="dark"] .surah-grid .surah-card { background: transparent; }
 }
 
-:where(.container1, .card, .settings-panel) :is(.notif-list, .friends-list) { background: var(--color-surface); }
+:where(.container1:not(.is-flat), .card:not(.is-flat), .settings-panel) :is(.notif-list, .friends-list) {
+  border-color: transparent;
+  background: var(--color-surface-tint);
+}
 .notif-list .notif-item:not(.is-unread),
 .friends-list .friend-row { background: transparent; }
 
@@ -23999,10 +24099,11 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
 .timings-context,
 .timings-location { grid-template-columns: minmax(0, 1fr); }
 
-/* Every card has an edge, clear unless it is the prayer of the moment. That
-   card's outline used to be the only edge, which made it a hair bigger than
-   its neighbours and set its words a hair lower. */
-.prayer-card { border: 1px solid transparent; }
+/* Every prayer tile has an edge of the same width (the card's hairline, see
+   "Content surfaces"), and the prayer of the moment recolours it. The
+   outline of that one used to be the only edge, which made it a hair bigger
+   than its neighbours and set its words a hair lower. */
+.prayer-card { border-width: var(--content-border-width); border-style: solid; }
 
 @media (max-width: 600px) {
   .timings-context .prayer-meta { margin-bottom: 0; }
@@ -24089,6 +24190,18 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   }
 }
 
+/* On the narrowest phones the Tamil "View stats" (Challenges) drops its icon
+   rather than touch the streak beside it. */
+@media (max-width: 340px) {
+  html[lang="ta"] .challenge-consistency .challenge-consistency-stats .material-symbols-rounded { display: none; }
+
+  /* Calendar: the month, the year, Go and both arrows stay on one line; the
+     next-month arrow used to drop to a line of its own here. */
+  .calendar-wrapper .calendar-controls { gap: 0.25rem; }
+  .calendar-controls input[type="number"] { width: 3.9rem; padding-inline: 0.5rem; }
+  .calendar-controls .btn-icon { min-width: 40px; width: 40px; padding: 0; }
+}
+
 /* ==========================================================================
    Phone layout pass
    One pass over every screen at phone width, to the same three rules:
@@ -24099,6 +24212,35 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
    inside this one media query, and it comes last so it wins without
    !important.
    ========================================================================== */
+/* One corner for every card and every list (see "Content surfaces"): they
+   had drifted to 16, 18, 20, 22 and 24 pixels from one screen to the next. */
+.container1,
+.card,
+.settings-panel,
+.settings-nav,
+.profile-header,
+.account-card,
+.account-danger,
+.post-card,
+.challenge-card,
+.challenge-consistency,
+.masjid-card,
+.auth-card,
+.gate-notice,
+.error-card,
+.notif-list,
+.friends-list,
+.leaderboard,
+.friend-challenge-card,
+.stats-challenge-card,
+.table,
+.surah-card,
+.daily-ayah,
+.timings-empty { border-radius: var(--card-radius); }
+
+/* "Add Post": the words beside the "+". (The narrowest phones hide them.) */
+.post-add-label { display: inline; }
+
 /* Shown by the phone layout only (it follows). */
 .challenge-consistency-stats,
 .challenge-consistency-best { display: none; }
@@ -24121,122 +24263,86 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
 .timings-empty .masjid-hint { margin-top: 0.35rem; }
 
 @media (max-width: 600px) {
-  /* --- Salah ---------------------------------------------------------------
-     The day, then one line that carries the ring, the count and the way to
-     the stats, then the prayers. The ring used to be a 156px block of its own
-     between the day and the list, which pushed the last prayer under the tab
-     bar on a small phone. */
+  /* --- Salah: down to the foot of the screen -------------------------------
+     The day's ring and the prayers under it end just above the tab bar on
+     every phone, tall or short (hooks/useFillScreen.js gives the height).
+     The list sits at the foot, each prayer gets a little taller on a taller
+     screen, and the ring takes the room that is left, within limits. A list
+     too long for the screen scrolls as before. */
   .salah-overview.is-flat {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.6rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--fill-height, 0px);
+    /* Ten pixels clear of the tab bar rather than the page's usual twenty:
+       the last prayer then sits at the foot, not above a strip of page. */
+    margin-bottom: -0.6rem;
   }
-  .salah-overview.is-flat > .salah-overview-head,
-  .salah-overview.is-flat > .salah-overview-body { display: contents; }
-  .salah-overview-kicker { display: none; }
-  .salah-overview.is-flat .salah-overview-day { grid-column: 1 / -1; grid-row: 1; }
-  .salah-overview-day > .page-settings-btn.is-inline { --ps-top: 0; }
+  .salah-overview.is-flat > .salah-overview-head { margin-bottom: 1rem; }
+  .salah-overview.is-flat > .salah-overview-body {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(5.75rem, 1fr) auto;
+    align-items: stretch;
+    gap: 0.9rem;
+  }
   .salah-overview.is-flat .salah-ring {
-    grid-column: 1;
-    grid-row: 2;
-    width: 4.3rem;
-    height: 4.3rem;
+    container-type: size;
+    align-self: center;
+    justify-self: center;
+    width: auto;
+    height: min(100%, 15.5rem);
+    aspect-ratio: 1;
   }
-  .salah-overview.is-flat .salah-ring-track,
-  .salah-overview.is-flat .salah-ring-fill { stroke-width: 11; }
-  .salah-overview.is-flat .salah-ring-label {
-    flex-flow: row wrap;
-    align-items: baseline;
-    align-content: center;
-    gap: 0.1rem;
-  }
-  .salah-overview.is-flat .salah-ring-label strong { font-size: 1.3rem; letter-spacing: -0.03em; }
-  .salah-overview.is-flat .salah-ring-label span { margin: 0; font-size: 0.72rem; }
-  .salah-overview.is-flat .salah-ring-label em { display: none; }
-  .salah-overview.is-flat .salah-overview-meta {
-    grid-column: 2;
-    grid-row: 2;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  /* Beside the ring the count reads as a sentence, not a second badge. */
-  .salah-overview.is-flat .salah-overview-badge {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-text);
-    font-size: 0.92rem;
-  }
-  [data-theme="dark"] .salah-overview.is-flat .salah-overview-badge { color: var(--color-text); }
-  .salah-overview.is-flat > .auth-alert { grid-column: 1 / -1; grid-row: 3; margin: 0; }
-  .salah-overview.is-flat .salah-prayer-statuses { grid-column: 1 / -1; grid-row: 4; gap: 0.5rem; }
-  /* A full finger's height for each prayer now that there is room for it. */
-  .salah-overview.is-flat .salah-status { min-height: 3.45rem; }
+  /* The figures keep their share of the ring as it grows or shrinks. */
+  .salah-overview.is-flat .salah-ring-label strong { font-size: max(25cqmin, 1.45rem); }
+  .salah-overview.is-flat .salah-ring-label span { font-size: max(8cqmin, 0.62rem); }
+  .salah-overview.is-flat .salah-ring-label em { font-size: max(6cqmin, 0.5rem); }
+  /* A prayer is never less than a finger high (44px); on a taller screen it
+     takes a little more. */
+  .salah-overview.is-flat .salah-status { min-height: max(2.9rem, 6vh); }
 
-  /* --- Qur'an reader -------------------------------------------------------
-     Three short lines above the verse instead of a header, a row of pills and
-     a boxed slider: the name with its number, meaning and Arabic title; the
-     facts with the view switch; the ayah slider with its Go button. */
-  .reader-top { margin-bottom: 0.35rem; }
-  .surah-reader-header {
-    display: grid;
-    grid-template-columns: fit-content(62%) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.4rem 0.6rem;
-    margin-bottom: 0.6rem;
-  }
-  .surah-reader-header > .surah-header-top,
-  .surah-reader-header > .surah-header-bar,
-  .surah-reader-header .surah-header-title,
-  .surah-reader-header .surah-arabic-line { display: contents; }
-  .surah-reader-header .surah-page-kicker { display: none; }
-  .surah-reader-header h1 {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-    font-size: 1.28rem;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-    overflow-wrap: anywhere;
-  }
-  .surah-reader-header h1[data-no]::before {
-    content: attr(data-no) ". ";
-    color: var(--color-text-muted);
-    font-weight: 700;
-  }
-  .surah-header-top .surah-arabic-translation {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 0;
-    overflow: hidden;
-    font-size: 0.8rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .surah-header-top .surah-arabic-name {
-    grid-column: 3;
-    grid-row: 1;
-    font-size: 1.3rem;
-    line-height: 1.35;
-  }
-  .surah-header-bar .surah-meta-row { grid-column: 1 / 3; grid-row: 2; }
-  .surah-header-bar .reader-view-toggle { grid-column: 3; grid-row: 2; justify-self: end; margin: 0; }
-
+  /* --- Qur'an reader: the ayah slider and its Go button on one line --------
+     (The header above it is the one every screen size has: the number line,
+     the name with the Arabic title and the meaning, then the facts and the
+     view switch. A one-line version was tried and cut the meaning short.) */
   .ayah-jump {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.6rem;
     padding: 0.3rem 0.35rem 0.3rem 0.85rem;
     border-radius: 999px;
     text-align: start;
   }
   .ayah-jump-head { display: contents; }
-  .ayah-jump-label { order: 1; flex: 0 1 auto; min-width: 0; font-size: 0.62rem; letter-spacing: 0.08em; }
+  .ayah-jump-label {
+    display: inline-flex;
+    order: 1;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+  }
+  .ayah-jump-input { flex: 0 0 auto; width: 3.1rem; padding-block: 0.12rem; }
   .ayah-jump .form-range { order: 2; flex: 1 1 4rem; min-width: 3rem; max-width: none; margin: 0; }
   .ayah-jump .btn { order: 3; flex: 0 0 auto; }
+
+  /* A little less air between the header, the bar and the verse, and the
+     verse's Back / I'm done / Next at the foot of the screen when the ayah is
+     short (hooks/useFillScreen.js); a long ayah scrolls as before. */
+  .reader-top { margin-bottom: 0.3rem; }
+  .surah-reader-header { margin-bottom: 0.65rem; }
+  .ayah-reading-strip { margin-bottom: 0.6rem; }
+  .ayah-swipe {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--fill-height, 0px);
+    margin-bottom: -0.6rem;
+  }
+  .ayah-swipe > .ayah-nav { width: 100%; margin-top: auto; padding-top: 0.75rem; }
+  /* The last translation's own bottom margin is the gap to those buttons
+     otherwise, twice over. */
+  .ayah-block--single > .ayah-translation:last-child { margin-bottom: 0; }
 
   /* --- Challenges ----------------------------------------------------------
      The streak summary is one line with the way to the stats at its end, and
@@ -24277,6 +24383,13 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
     justify-content: flex-start;
   }
   .challenge-consistency .challenge-consistency-best { display: inline-flex; }
+  /* The streak stays on one line in every language: the words next to the
+     number do not break, and in Tamil, where "View stats" is a long word, the
+     button gives way with smaller type and less padding. */
+  .challenge-consistency-copy span { white-space: nowrap; }
+  html[lang="ta"] .challenge-consistency .challenge-consistency-stats { padding-inline: 0.5rem; font-size: 0.7rem; letter-spacing: -0.02em; }
+  html[lang="ta"] .challenge-consistency .challenge-consistency-stats .material-symbols-rounded { font-size: 1rem; }
+  html[lang="ta"] .challenge-consistency-copy span { font-size: 0.78rem; }
   .post-actions.challenge-add-row { margin-bottom: 0.7rem; }
 
   .challenge-list { gap: 0.6rem; }
@@ -24300,10 +24413,15 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .post-card { margin-bottom: 0.7rem; padding: 0.8rem 0.9rem 0.6rem; border-radius: 16px; }
   .post-content { font-size: 0.94rem; line-height: 1.55; }
 
-  /* --- Notifications: the count and "Mark all read" on one line ----------- */
+  /* --- Notifications: the count and "Mark all read" on one line, the button
+     at the right whether or not there is a count beside it ----------------- */
   .notif-toolbar { flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .notif-toolbar > .btn { margin-inline-start: auto; }
   .notif-toolbar .btn { width: auto; min-height: 2.25rem; padding: 0.35rem 0.8rem; font-size: 0.8rem; }
   .notif-item { padding-block: 0.7rem; }
+  /* The list has an edge now, which took two pixels from each row: they come
+     back from the space between the icon and the words. */
+  .notif-list .notif-item { column-gap: 0.75rem; }
 
   /* --- Stats: three figures to a row instead of two ----------------------- */
   .stats-section-head h2 { font-size: 1.05rem; }
@@ -24340,17 +24458,28 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .charity-card-body .charity-progress { grid-column: 1; margin: 0; }
   .charity-card-summary-actions { grid-column: 2; }
 
-  /* --- Hadith collections: a book to a line and a half, not three --------- */
+  /* --- Hadith collections: two lines to a book, every book -----------------
+     The name, then the translator and the languages on one line. Where that
+     line is too long for the row (a long name with three languages) the
+     translator's name is cut short with an ellipsis and the languages stay
+     whole, so no row is taller than the others. */
   .hadith-collections .surah-card { min-height: 0; padding-block: 0.6rem; }
   .hadith-collections .surah-card-content {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: 0.4rem;
+    min-width: 0;
   }
-  .hadith-collections .surah-name { flex: 0 0 100%; margin: 0; }
+  .hadith-collections .surah-name { flex: 0 0 100%; min-width: 0; margin: 0; }
+  .hadith-collections .surah-name,
   .hadith-collections .surah-translation,
-  .hadith-collections .surah-meta { margin: 0; }
+  .hadith-collections .surah-meta { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The translator starts from nothing and grows to its own width at most:
+     measured that way the two always share a line (a flex row breaks on what
+     its items ask for), and the translator is the one that gives way. */
+  .hadith-collections .surah-translation { flex: 1 1 0; min-width: 0; max-width: max-content; }
+  .hadith-collections .surah-meta { flex: 0 1 auto; min-width: 0; }
   .hadith-collections .surah-meta::before { content: "·"; margin-inline-end: 0.4rem; }
 
   /* --- Section headings inside a screen ------------------------------------ */
@@ -24382,6 +24511,27 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .post-actions:not(.challenge-add-row) .btn-primary { flex: 1 1 auto; min-width: 0; padding-inline: 0.6rem; white-space: nowrap; }
   .post-actions .post-filter-toggle { flex: 0 0 auto; padding-inline: 0.6rem; }
   .post-actions .post-filter-toggle.post-refresh { width: 2.4rem; padding-inline: 0; justify-content: center; }
+  /* Tamil and Urdu words are longer: the same four controls with less
+     padding, so "Add Post" keeps all of its words at 360px. */
+  html[lang="ta"] .post-actions:not(.challenge-add-row),
+  html[dir="rtl"] .post-actions:not(.challenge-add-row) { gap: 0.25rem; }
+  html[lang="ta"] .post-actions:not(.challenge-add-row) .btn-primary,
+  html[dir="rtl"] .post-actions:not(.challenge-add-row) .btn-primary,
+  html[lang="ta"] .post-actions .post-filter-toggle:not(.post-refresh),
+  html[dir="rtl"] .post-actions .post-filter-toggle:not(.post-refresh) { gap: 0.2rem; padding-inline: 0.4rem; }
+  html[lang="ta"] .post-actions:not(.challenge-add-row) .btn-primary,
+  html[lang="ta"] .post-actions .post-filter-toggle:not(.post-refresh) { font-size: 0.72rem; letter-spacing: -0.02em; }
+  html[lang="ta"] .post-actions .post-filter-toggle.post-refresh,
+  html[dir="rtl"] .post-actions .post-filter-toggle.post-refresh { width: 2.1rem; }
+  /* A line too narrow for the words (a 320px phone, or the largest text
+     size): "Add Post" is the "+" alone, a round button, and the two filters
+     share the room. Nothing is cut in half. */
+  .post-actions:not(.challenge-add-row) { container-type: inline-size; }
+  @container (max-width: 19.4rem) {
+    .post-actions .post-add-label { display: none; }
+    .post-actions:not(.challenge-add-row) .btn-primary { flex: 0 0 auto; width: 2.4rem; padding-inline: 0; }
+    .post-actions .post-filter-toggle:not(.post-refresh) { flex: 1 1 auto; justify-content: center; }
+  }
   .post-card .post-content { font-size: 0.94rem; line-height: 1.55; }
 
   /* A challenge's last line: the streak, the best, the check-in. */
@@ -24391,7 +24541,17 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
 
   .charity-card-body .charity-progress-track { flex: 1 1 auto; width: auto; }
   .challenge-checkin-meta > * { margin: 0; }
-  .challenge-checkin-meta .btn { margin-inline-start: auto; padding-inline: 0.6rem; }
+  .challenge-checkin-meta .btn { margin-inline-start: auto; padding-inline: 0.55rem; font-size: 0.74rem; }
+  .challenge-checkin-meta .btn .material-symbols-rounded { font-size: 1rem; }
+
+  /* --- A button that stands alone on its row sits at the right, where the
+     thumb is, not at the left edge of the card ------------------------------ */
+  .account-field > .btn,
+  .account-danger > .btn {
+    display: flex;
+    width: fit-content;
+    margin-inline-start: auto;
+  }
   .post-wait-note { margin-top: 0; }
   .post-actions:not(.challenge-add-row) .btn-primary,
   .post-actions .post-filter-toggle { height: 2.4rem; min-height: 0; }
@@ -24443,6 +24603,60 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   /* Salah Timings: the six times and the line under them fit a small phone. */
   .sky-arc { margin-bottom: 0.25rem; }
   .timings-basis { margin-top: 0.5rem; font-size: 0.7rem; line-height: 1.45; }
+
+  /* ...and on a taller one the day runs to the foot of the screen: the six
+     times share out the height that is left, up to a limit, and the note
+     sits at the bottom. No band of empty page under the times. */
+  .timings-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: var(--fill-height, 0px);
+    margin-bottom: -0.6rem;
+  }
+  .timings-day > .sky-card { flex: 0 0 auto; width: 100%; }
+  .timings-day > .prayer-grid {
+    flex: 1 1 auto;
+    width: 100%;
+    grid-auto-rows: minmax(4.2rem, 1fr);
+    max-height: 14.5rem;
+    margin-bottom: 0;
+  }
+  .timings-day > .timings-basis { flex: 0 0 auto; margin-top: 0.85rem; }
+  .timings-day .prayer-card {
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 0;
+  }
+  /* The words grow with the tile, by its height and never past what its
+     width can hold (a narrow phone, a long prayer name in Tamil). */
+  .timings-day .prayer-card .prayer-name { font-size: clamp(0.66rem, min(11cqh, 9.5cqw), 0.8rem); }
+  .timings-day .prayer-card .prayer-time { font-size: clamp(1.05rem, min(21cqh, 17.5cqw), 1.5rem); }
+
+  /* --- Qibla: the compass takes the height the screen has -------------------
+     The card runs to the foot of the screen, the bearing and the two actions
+     sit at the bottom near the thumb, and the compass is as large as the room
+     above them (or the screen's width) allows. */
+  .qibla-card.is-ready {
+    display: grid;
+    grid-template-rows: minmax(11rem, 1fr);
+    grid-auto-rows: auto;
+    justify-items: center;
+    gap: 0.7rem;
+    max-width: none;
+    min-height: var(--fill-height, 0px);
+    margin: 0 0 -0.6rem;
+    padding: 0.25rem 0 0;
+  }
+  .qibla-card.is-ready > .qibla-compass {
+    align-self: center;
+    width: auto;
+    height: min(100%, 86vw);
+    aspect-ratio: 1;
+  }
+  .qibla-card.is-ready .qibla-cardinal { font-size: 0.8rem; }
   /* Before a place is chosen the first line is the place itself; the
      preferences icon sits on that line. */
   .timings-context:not(:has(.prayer-meta)) > .page-settings-btn.is-inline { --ps-top: 0.1rem; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import useFillScreen from '../hooks/useFillScreen';
 import { setPageTitle } from '../hooks/usePageMeta';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { challenges as challengesApi, friendChallenges as sharedApi, quran } from '../services/api';
@@ -63,6 +64,15 @@ function viewFromParams(params) {
   return storedView();
 }
 
+// The digits in what was typed, as 0-9: an Arabic, Persian or Urdu keyboard
+// types its own numerals.
+function asciiDigits(text) {
+  return String(text)
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, '');
+}
+
 function ayahFromParams(params) {
   const n = Number(params.get('ayah'));
   return Number.isInteger(n) && n >= 1 ? n : 1;
@@ -99,6 +109,9 @@ export default function SurahPage() {
   // displayed ayah, but dragging it does not move the page or count as
   // reading until the reader presses Go.
   const [jumpAyah, setJumpAyah] = useState(() => ayahFromParams(params));
+  // What is in the ayah number box while it is being typed in (it can be
+  // empty for a moment); null when the box just shows the chosen ayah.
+  const [typedAyah, setTypedAyah] = useState(null);
   const [shareNotice, setShareNotice] = useState({ ayah: 0, status: '' });
   const shareTimer = useRef(null);
   // Debounced writer for the exact verse. Shared by the single-ayah view and
@@ -257,6 +270,11 @@ export default function SurahPage() {
   // One ayah at a time turns by swiping too, in the app's direction: to the
   // left for the next (to the right in Urdu).
   const swipeArea = useRef(null);
+  // The same element reaches the foot of the screen on a phone, so a short
+  // ayah leaves Back, I'm done and Next just above the tab bar instead of
+  // wherever the translation happens to end.
+  const fill = useFillScreen();
+  const swipeRef = useCallback((el) => { swipeArea.current = el; fill(el); }, [fill]);
   useSwipe(swipeArea, {
     onNext: () => stepAyah(1),
     onPrevious: () => stepAyah(-1),
@@ -537,6 +555,13 @@ export default function SurahPage() {
   if (error) return <><div className="page-header"><h1>{t('Surah')}</h1></div><div className="container1"><p className="post-empty">{error}</p></div></>;
   if (!data) return <Loader variant="page" label={t('Loading {surahNo}', { surahNo })} />;
 
+  // The ayah bar: which ayah it points at (the single view moves only when Go
+  // is pressed, the list marks the ayah as the bar moves), and how many there
+  // are.
+  const ayahCount = data.arabic.length;
+  const jumpValue = view === 'single' ? jumpAyah : selectedAyah;
+  const setJumpValue = (n) => { if (view === 'single') setJumpAyah(n); else setSelectedAyah(n); };
+
   // One renderer for both views so the Arabic text, translations, share and
   // bookmark controls cannot drift apart between the list and the single ayah.
   function renderAyah(ayahNo) {
@@ -714,9 +739,7 @@ export default function SurahPage() {
             <p className="surah-page-kicker">{tx('Surah {surahNo} of 114', {
   surahNo: data.surahNo,
 })}</p>
-            {/* The number rides on the name on a phone (see styles.css), where
-                the "Surah 24 of 114" line above is dropped to save a row. */}
-            <h1 data-no={data.surahNo}>{data.surahName}</h1>
+            <h1>{data.surahName}</h1>
           </div>
           <p className="surah-arabic-line">
             <span
@@ -780,29 +803,59 @@ export default function SurahPage() {
           in a long surah. Same markup and same inline styling as the original. */}
       <div className="ayah-jump">
         <div className="ayah-jump-head">
-          <label htmlFor="ayahRange" className="ayah-jump-label">
+          <label htmlFor="ayahNumber" id="ayahJumpLabel" className="ayah-jump-label">
             {tx('Go to ayah{part}', {
-  part: <span className="ayah-jump-value">{view === 'single' ? jumpAyah : selectedAyah}</span>,
+  part: (
+    /* The number is a box to type in as well as what the slider shows:
+       across a phone the slider moves several ayahs a pixel in a long
+       surah, so landing on ayah 255 of Al-Baqara by dragging is luck. */
+    <input
+      id="ayahNumber"
+      className="ayah-jump-input"
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      enterKeyHint="go"
+      autoComplete="off"
+      value={typedAyah !== null ? typedAyah : String(jumpValue)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        const digits = asciiDigits(e.target.value).slice(0, 3);
+        const n = Number(digits);
+        if (digits && n > ayahCount) {
+          // Past the last ayah: the last ayah.
+          setTypedAyah(String(ayahCount));
+          setJumpValue(ayahCount);
+          return;
+        }
+        setTypedAyah(digits);
+        if (n >= 1) setJumpValue(n);
+      }}
+      onBlur={() => setTypedAyah(null)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        e.currentTarget.blur();
+        goToAyah(jumpValue, { scroll: view === 'list' });
+      }}
+    />
+  ),
 })}
           </label>
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={() => goToAyah(view === 'single' ? jumpAyah : selectedAyah, { scroll: view === 'list' })}
+            onClick={() => goToAyah(jumpValue, { scroll: view === 'list' })}
           >
             <span className="material-symbols-rounded" aria-hidden="true">{dirIcon('arrow_forward')}</span>
             {t('Go')}
           </button>
         </div>
         <input
-          type="range" id="ayahRange" className="form-range"
-          min="1" max={data.arabic.length}
-          value={view === 'single' ? jumpAyah : selectedAyah}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            if (view === 'single') setJumpAyah(n);
-            else setSelectedAyah(n);
-          }}
+          type="range" id="ayahRange" className="form-range" aria-labelledby="ayahJumpLabel"
+          min="1" max={ayahCount}
+          value={jumpValue}
+          onChange={(e) => { setTypedAyah(null); setJumpValue(Number(e.target.value)); }}
         />
       </div>
 
@@ -843,7 +896,7 @@ export default function SurahPage() {
             </div>
           )}
 
-          <div ref={swipeArea} className="ayah-swipe">
+          <div ref={swipeRef} className="ayah-swipe">
           <div key={selectedAyah} className={`ayah-turn${turn ? ` is-${turn}` : ''}`}>
             {renderAyah(selectedAyah)}
           </div>
