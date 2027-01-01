@@ -7,6 +7,7 @@ import { useDownloads, useStoredVersion, percentOf } from '../../hooks/useDownlo
 import { useConfirm } from '../ConfirmProvider';
 import { useAudio } from '../AudioProvider';
 import { t, tx } from '../../i18n';
+import { useErrorToast } from '../ToastProvider';
 
 // Class names mirror views/quran-audio.ejs.
 //
@@ -16,7 +17,9 @@ import { t, tx } from '../../i18n';
 export default function AudioTab({ surahs, onPlaySurah }) {
   const [term, setTerm] = useState('');
   const [loading, setLoading] = useState(null);
-  const [status, setStatus] = useState('');
+  // A recitation that would not play or download is a popup. It used to be
+  // a line under the list of 114 surahs, below the screen.
+  const setStatus = useErrorToast();
   // What the player is doing, so the surah that is playing shows a pause
   // button here too (and a spinner while it loads) instead of "play" again.
   const player = useAudio();
@@ -174,7 +177,6 @@ export default function AudioTab({ surahs, onPlaySurah }) {
         {filtered.length === 0 && <p className="post-empty">{tx('No surah matches “{term}”.', {
   term: term,
 })}</p>}
-        {status && <p className="tg-hint">{status}</p>}
       </div>
     </div>
   );

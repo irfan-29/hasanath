@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { stats as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
+import { useErrorToast } from '../components/ToastProvider';
 import { localDateKey } from '../utils/date';
 import { t, tx } from '../i18n';
 
@@ -184,6 +185,7 @@ export default function StatsPage() {
   // report rebuilds without the whole page losing its content.
   const [busySection, setBusySection] = useState(null);
   const [error, setError] = useState('');
+  const fail = useErrorToast();
   const [givingSort, setGivingSort] = useState('newest');
 
   const load = useCallback(async (nextFilters, section) => {
@@ -201,12 +203,17 @@ export default function StatsPage() {
       setData(payload);
       setError('');
     } catch (err) {
-      setError(t('Could not build the stats report.'));
+      // A report that never arrived is said in the page. A range changed in
+      // one section, further down, is a popup: the report on screen stays as
+      // it was, and the strip at the top of the page would not be seen.
+      const message = t('Could not build the stats report.');
+      if (section) fail(message);
+      else setError(message);
     } finally {
       setLoading(false);
       setBusySection(null);
     }
-  }, []);
+  }, [fail]);
 
   const changeFilter = useCallback((module, value) => {
     setFilters((prev) => {
@@ -287,7 +294,7 @@ export default function StatsPage() {
         </div>
       </div>
 
-      {error && <div className="auth-alert"><span className="material-symbols-rounded">error</span>{error}</div>}
+      {error && <div className="auth-alert" role="alert"><span className="material-symbols-rounded">error</span>{error}</div>}
 
       {loading && !data ? (
         <Loader variant="page" label={t('Building report')} />

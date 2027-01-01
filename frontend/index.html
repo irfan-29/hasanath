@@ -80,10 +80,13 @@
       (function () {
         try {
           var stored = localStorage.getItem('salah-theme');
+          // Nothing stored is a first visit, and a new reader starts on
+          // "system" (the default in api/services/userData.js), so a phone set
+          // to dark opens dark the very first time.
           // "system" follows the device (services/theme.js does the same
           // once the bundle is running): the Android app is asked directly
           // when it can answer, otherwise the browser's own setting is used.
-          if (stored === 'system') {
+          if (stored !== 'dark' && stored !== 'light') {
             var night = false;
             try {
               var app = window.HasanathAndroid;
@@ -103,9 +106,11 @@
           if (['blue', 'violet', 'gold', 'rose', 'ocean'].indexOf(accent) !== -1) {
             document.documentElement.setAttribute('data-accent', accent);
           }
-          // The glass look, replayed the same way. The key is duplicated with
-          // GLASS_STORAGE_KEY in services/glass.js.
-          if (localStorage.getItem('hasanath-glass') === 'on') {
+          // The glass look, replayed the same way. It is on unless it was
+          // switched off, so a first visit (nothing stored) is painted with
+          // it. The key is duplicated with GLASS_STORAGE_KEY in
+          // services/glass.js.
+          if (localStorage.getItem('hasanath-glass') !== 'off') {
             document.documentElement.setAttribute('data-glass', 'on');
           }
           // Typography preferences replay the same trick: the app font id and

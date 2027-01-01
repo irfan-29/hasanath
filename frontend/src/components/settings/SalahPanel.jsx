@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
-import { useToast } from '../ToastProvider';
+import { useToast, useErrorToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
 import { t, tx } from '../../i18n';
 
@@ -120,7 +120,9 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
   const toast = useToast();
   const ask = useConfirm();
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  // A prayer or a value that could not be added, renamed or moved is a
+  // popup. It used to be a strip at the top of the panel, above both lists.
+  const setError = useErrorToast();
   const [prayerDraft, setPrayerDraft] = useState('');
   const [optionDraft, setOptionDraft] = useState({ label: '', counts: true });
   // The row whose options are open ("prayer:1", "value:0"), and the row being
@@ -429,12 +431,6 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
 
   return (
     <div className="salah-settings">
-      {error && (
-        <div className="auth-alert" role="alert">
-          <span className="material-symbols-rounded">error</span>
-          {error}
-        </div>
-      )}
 
       <p className="sr-only" role="status">{announcement}</p>
 

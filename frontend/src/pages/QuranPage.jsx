@@ -71,7 +71,9 @@ export default function QuranPage() {
         startAt: 0,
       });
     } catch (err) {
-      // Nothing to show the user here beyond the bar simply not appearing.
+      // The audio list says so in a popup (components/quran/AudioTab.jsx).
+      // This used to be swallowed here: the tap did nothing at all.
+      throw err;
     }
   }
 

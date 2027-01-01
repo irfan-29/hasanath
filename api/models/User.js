@@ -163,14 +163,21 @@ const settingsSchema = new mongoose.Schema({
     favoriteFont: String,
     favoriteEdition: [String],
     primaryTranslation: String,
-    theme: { type: String, default: "light" },
+    // light, dark or system (follow the device). A new account starts on
+    // system; accounts made before that keep the "light" they were given.
+    theme: { type: String, default: "system" },
     // Accent palette id (green/blue/violet/gold/rose/ocean). Stored as an id,
     // never as a colour, so the palette lives in the stylesheet and a future
     // tweak reaches every account that picked it.
     accent: { type: String, default: "green" },
     // The frosted "glass" look for cards and bars (Settings > Appearance).
-    // Off unless the person turns it on: it can be slower on older phones.
-    glass: { type: Boolean, default: false },
+    // On unless its owner switches it off; it can be slower on older phones,
+    // which is what the switch is for.
+    glass: { type: Boolean, default: true },
+    // True once the account's owner has used the glass switch. Until then
+    // the look is on, whatever was saved when the account was made (see
+    // getSettings in services/userData.js).
+    glassChosen: { type: Boolean, default: false },
     // Interface typography (App Font / App Text Size / Quran Text Size).
     // Explicit so Mongoose strict mode does not silently discard the fields
     // on user.settings writes the way it does unknown keys.

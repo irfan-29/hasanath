@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { charity as api, ApiError } from '../services/api';
 import { useConfirm } from '../components/ConfirmProvider';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
 import DateField from '../components/DateField';
@@ -745,7 +745,11 @@ export default function CharityPage() {
   const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // Targets that could not be loaded are said in the page. Anything a form
+  // or a button could not do is a popup: the strip it used to be sat at the
+  // top of the page, out of sight from a card further down.
+  const [loadError, setLoadError] = useState('');
+  const setError = useErrorToast();
   const [editing, setEditing] = useState(null); // "__new__" or a charity id.
   const [draft, setDraft] = useState({ name: '', targetAmount: '', period: 'monthly' });
   const [donationOpen, setDonationOpen] = useState(null);
@@ -776,9 +780,9 @@ export default function CharityPage() {
     try {
       const payload = await api.list();
       setData(payload);
-      setError('');
+      setLoadError('');
     } catch (err) {
-      setError(t('Could not load your charity targets.'));
+      setLoadError(t('Could not load your charity targets.'));
     } finally {
       setLoading(false);
     }
@@ -1218,7 +1222,7 @@ export default function CharityPage() {
         </p>
       )}
 
-      {error && <div className="auth-alert"><span className="material-symbols-rounded">error</span>{error}</div>}
+      {loadError && <div className="auth-alert" role="alert"><span className="material-symbols-rounded">error</span>{loadError}</div>}
 
       {zakatOpen && (
         <ZakatCalculator

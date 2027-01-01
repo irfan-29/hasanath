@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { moderation } from '../../services/api';
-import { useToast } from '../ToastProvider';
+import { useToast, useErrorToast } from '../ToastProvider';
 import Loader from '../Loader';
 
 // The review queue, moved out of the old single-purpose admin page.
@@ -21,7 +21,11 @@ export default function ModerationPanel() {
   const toast = useToast();
   const [state, setState] = useState({ loading: true, posts: [], reports: [], comments: [] });
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  // The strip stays where it is, and a popup says it too: the strip is at the
+  // top of the panel, out of sight from a row further down the list.
+  const [error, showError] = useState('');
+  const fail = useErrorToast();
+  const setError = useCallback((message) => { showError(message); fail(message); }, [fail]);
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true }));

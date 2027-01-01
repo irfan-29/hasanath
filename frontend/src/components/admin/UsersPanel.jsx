@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { admin } from '../../services/api';
 import { useSession } from '../../hooks/useSession.jsx';
-import { useToast } from '../ToastProvider';
+import { useToast, useErrorToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
 import Loader from '../Loader';
 
@@ -45,7 +45,11 @@ export default function UsersPanel() {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ loading: true, users: [], total: 0, pages: 1 });
   const [busyId, setBusyId] = useState('');
-  const [error, setError] = useState('');
+  // The strip stays where it is, and a popup says it too: the strip is at the
+  // top of the panel, out of sight from a row further down the list.
+  const [error, showError] = useState('');
+  const fail = useErrorToast();
+  const setError = useCallback((message) => { showError(message); fail(message); }, [fail]);
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true }));

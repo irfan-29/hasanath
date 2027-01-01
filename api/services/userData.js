@@ -105,9 +105,12 @@ function defaults() {
     hijriAdjustment: 0,
     favoriteReciter: 1,
     favoriteFont: "QPC-Hafs",
-    theme: "light",
+    // A new reader's app follows the phone's own light or dark setting, and
+    // wears the glass look. Both are choices in Settings > Appearance. A theme
+    // already saved with an account is not touched; for glass see getSettings.
+    theme: "system",
     accent: "green",
-    glass: false,
+    glass: true,
     favoriteEdition: [DEFAULT_EDITION, DEFAULT_TAMIL_EDITION],
     primaryTranslation: DEFAULT_EDITION,
     appFont: "default",
@@ -120,7 +123,15 @@ function defaults() {
 async function getSettings(req) {
   if (req.isAuthenticated && req.isAuthenticated()) {
     const stored = req.user.settings ? req.user.toObject().settings : null;
-    return { ...defaults(), ...(stored || {}) };
+    const settings = { ...defaults(), ...(stored || {}) };
+    // The glass look became the default on 1 January 2027. An account made
+    // before then has "off" saved with it, because off was the default and a
+    // default is written into the account when it is made: that "off" says
+    // nothing about what its owner wants. So an account's "off" counts only
+    // once its owner has used the switch (glassChosen, set in updateSettings).
+    // A guest needs none of this: the cookie holds only what was chosen.
+    if (!settings.glassChosen) settings.glass = true;
+    return settings;
   }
   return { ...defaults(), ...(readGuest(req).settings || {}) };
 }
@@ -158,8 +169,11 @@ async function updateSettings(req, patch) {
     clean.footerOrder = [...new Set(list.map(String).filter((id) => FOOTER_IDS.includes(id)))];
   }
   // The glass look is a plain on/off. Anything that is not clearly "on" is off.
+  // Saving it either way is the owner's own choice from here on (see
+  // getSettings).
   if (clean.glass !== undefined) {
     clean.glass = clean.glass === true || clean.glass === "true" || clean.glass === "on";
+    clean.glassChosen = true;
   }
 
   // Prayer-time settings. Coordinates are what the times are computed from, so

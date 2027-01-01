@@ -3,7 +3,7 @@ import PageSettings from '../components/PageSettings';
 import { Link } from 'react-router-dom';
 import { api as http, salah as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
@@ -169,7 +169,11 @@ export default function SalahPage() {
     values: [],
   });
   const [savingName, setSavingName] = useState('');
-  const [error, setError] = useState('');
+  // A day that could not be loaded is said in the page, where the day would
+  // be. What a tap could not do is a popup, in view wherever the page is
+  // scrolled to (it used to be a strip above the ring).
+  const [loadError, setLoadError] = useState('');
+  const setError = useErrorToast();
   // Today's prayer times, from the source the timings page uses: which window
   // is open now (the highlight), which fard prayers have begun at the saved
   // place, and when the next one opens. Null until they arrive, and for any day
@@ -187,9 +191,10 @@ export default function SalahPage() {
         options: data.options || FALLBACK_OPTIONS,
         values: data.values || [],
       });
+      setLoadError('');
     } catch (err) {
       setHistory((h) => ({ ...h, loading: false, label: '' }));
-      setError(t('Could not load your salah history.'));
+      setLoadError(t('Could not load your salah history.'));
     }
   }, []);
 
@@ -390,10 +395,10 @@ export default function SalahPage() {
             </div>
           </div>
 
-          {error && (
+          {loadError && (
             <div className="auth-alert" role="alert">
               <span className="material-symbols-rounded">error</span>
-              {error}
+              {loadError}
             </div>
           )}
 

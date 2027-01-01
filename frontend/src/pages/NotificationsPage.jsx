@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { friendChallenges, friends as friendsApi, notifications as notificationsApi } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import { t, locale, tx, tn } from '../i18n';
 
@@ -57,10 +57,13 @@ export default function NotificationsPage() {
   // (no connection): it can be read, but nothing on it can be answered.
   const [feed, setFeed] = useState({ loading: true, items: [], unread: 0, saved: false });
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  // A list that could not be loaded is said in the page. An answer that
+  // could not be sent is a popup: the request may be far down the list.
+  const [loadError, setLoadError] = useState('');
+  const setError = useErrorToast();
 
   const load = useCallback(async () => {
-    setError('');
+    setLoadError('');
     try {
       const data = await notificationsApi.list();
       setFeed({
@@ -71,7 +74,7 @@ export default function NotificationsPage() {
       });
     } catch (err) {
       setFeed((current) => ({ ...current, loading: false }));
-      setError(t('Could not load your notifications.'));
+      setLoadError(t('Could not load your notifications.'));
     }
   }, []);
 
@@ -227,10 +230,10 @@ export default function NotificationsPage() {
         </div>
       </div>
 
-      {error && (
+      {loadError && (
         <div className="auth-alert" role="alert">
           <span className="material-symbols-rounded">error</span>
-          {error}
+          {loadError}
         </div>
       )}
 

@@ -9,8 +9,9 @@
 
 export const THEME_CHOICES = ['system', 'light', 'dark'];
 
+// Anything else is the default, "system": what a new reader starts on.
 export function themeChoice(value) {
-  return THEME_CHOICES.includes(value) ? value : 'light';
+  return THEME_CHOICES.includes(value) ? value : 'system';
 }
 
 const QUERY = '(prefers-color-scheme: dark)';

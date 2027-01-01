@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { admin } from '../../services/api';
-import { useToast } from '../ToastProvider';
+import { useToast, useErrorToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
 import Loader from '../Loader';
 
@@ -33,7 +33,11 @@ export default function EarlyAccessPanel() {
   const [entries, setEntries] = useState(null);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // The strip stays where it is, and a popup says it too: the strip is at the
+  // top of the panel, out of sight from a row further down the list.
+  const [error, showError] = useState('');
+  const fail = useErrorToast();
+  const setError = useCallback((message) => { showError(message); fail(message); }, [fail]);
 
   const load = useCallback(async () => {
     try {

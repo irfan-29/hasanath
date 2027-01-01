@@ -432,6 +432,8 @@ function Shell() {
   // above writes straight to <html>.
   if (AUTH_PATHS.includes(pathname)) {
     return (
+      // The popups work here too: a sign-in that failed is said in one.
+      <ToastProvider>
       <Routes>
         <Route path="/login" element={<div className="auth-body"><LoginPage /></div>} />
         <Route path="/register" element={<div className="auth-body"><RegisterPage /></div>} />
@@ -441,6 +443,7 @@ function Shell() {
         <Route path="/app-login" element={<div className="auth-body"><AppLoginPage /></div>} />
         <Route path="/app-login/done" element={<div className="auth-body"><AppLoginDonePage /></div>} />
       </Routes>
+      </ToastProvider>
     );
   }
 
@@ -523,7 +526,7 @@ function Shell() {
         <Welcome
           session={session || {}}
           tourOnly={!welcomeDue && !guestWelcomeDue}
-          theme={meta ? meta.theme : 'light'}
+          theme={meta ? meta.theme : 'system'}
           setTheme={setTheme}
           onDone={() => {
             setWelcomeClosed(true);

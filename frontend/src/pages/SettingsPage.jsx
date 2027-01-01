@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { api, settings as settingsApi } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import LocationPicker from '../components/LocationPicker';
 import PhoneNotifications from '../components/PhoneNotifications';
@@ -277,16 +277,18 @@ function SizeControl({ label, value, hint, saving, onCommit, preview, kind = 'ap
   );
 }
 
-// Each section persists independently, so a failure names the section that
-// failed instead of "settings could not be saved".
+// One funnel for every setting row. A save that worked and a save that did
+// not are both said in a popup, over whichever row was tapped: the failure
+// used to be a strip at the top of the section, out of sight from a row
+// further down (and behind the shade, in a page's own settings sheet).
 function useSection() {
-  const [state, setState] = useState({ saving: false, error: '' });
+  const [state, setState] = useState({ saving: false });
   const toast = useToast();
   const save = useCallback(async (patch) => {
-    setState({ saving: true, error: '' });
+    setState({ saving: true });
     try {
       await api.post('/settings', patch);
-      setState({ saving: false, error: '' });
+      setState({ saving: false });
       // A page's own settings sheet (components/PageSettings) listens, so the
       // page reloads only when something was actually changed.
       window.dispatchEvent(new Event('hasanath:settings-saved'));
@@ -295,7 +297,11 @@ function useSection() {
       toast(t('Settings updated'));
       return true;
     } catch (err) {
-      setState({ saving: false, error: err.message || t('Could not save.') });
+      setState({ saving: false });
+      // The server's own words when it sent a sentence; a bare code
+      // ("unknown-reciter") says nothing to a reader.
+      const words = err && typeof err.message === 'string' && /\s/.test(err.message.trim()) ? err.message : '';
+      toast(words || t('Could not save.'), { kind: 'error' });
       return false;
     }
   }, [toast]);
@@ -486,7 +492,9 @@ export default function SettingsPage({ embedded = false, section: embeddedSectio
   const [editionSearch, setEditionSearch] = useState('');
   const [primary, setPrimary] = useState('');
   const [tg, setTg] = useState(null);
-  const [tgError, setTgError] = useState('');
+  // Telegram: a code that could not be sent or a chat that would not connect
+  // is a popup too.
+  const setTgError = useErrorToast();
   const [setupCode, setSetupCode] = useState('');
   const [busy, setBusy] = useState('');
   const [editionPreviews, setEditionPreviews] = useState({});
@@ -693,9 +701,6 @@ export default function SettingsPage({ embedded = false, section: embeddedSectio
 
   const s = data.settings;
   const currentAccent = s.accent || 'green';
-  const savingError = (section) => (
-    section.error ? <div className="auth-alert" role="alert"><span className="material-symbols-rounded">error</span>{section.error}</div> : null
-  );
 
   // One saver for the three text sizes. The applier runs straight away, so the
   // page reflows at the new size without a reload; refresh() then keeps the
@@ -857,7 +862,6 @@ export default function SettingsPage({ embedded = false, section: embeddedSectio
       )}
 
       <div className="settings-panel">
-      {savingError(theme)}
       {section === 'appearance' && (
       <div className="settings-tabpanel">
       {/* Appearance - .theme-picker markup copied from views/settings.ejs, so the
@@ -1324,12 +1328,6 @@ export default function SettingsPage({ embedded = false, section: embeddedSectio
             <div className="wa-status wa-status-bad">
               <span className="material-symbols-rounded">error</span>
               {t('Notifications are off: the app\'s Telegram bot isn\'t configured on the server yet.')}
-            </div>
-          )}
-
-          {tgError && (
-            <div className="auth-alert" role="alert">
-              <span className="material-symbols-rounded">error</span>{tgError}
             </div>
           )}
 

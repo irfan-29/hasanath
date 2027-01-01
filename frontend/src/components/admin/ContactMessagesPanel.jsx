@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { admin } from '../../services/api';
-import { useToast } from '../ToastProvider';
+import { useToast, useErrorToast } from '../ToastProvider';
 import Loader from '../Loader';
 import Avatar from '../Avatar';
 import FormSelect from '../FormSelect';
@@ -19,7 +19,11 @@ export default function ContactMessagesPanel() {
   const [state, setState] = useState({ loading: true, messages: [], total: 0, pages: 1 });
   const [busyId, setBusyId] = useState('');
   const [replyDraft, setReplyDraft] = useState({});
-  const [error, setError] = useState('');
+  // The strip stays where it is, and a popup says it too: the strip is at the
+  // top of the panel, out of sight from a row further down the list.
+  const [error, showError] = useState('');
+  const fail = useErrorToast();
+  const setError = useCallback((message) => { showError(message); fail(message); }, [fail]);
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true }));

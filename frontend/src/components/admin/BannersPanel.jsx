@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { admin } from '../../services/api';
 import { resizeImage } from '../../services/imageResize';
-import { useToast } from '../ToastProvider';
+import { useToast, useErrorToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
 import { previewUserPlaceholder } from '../../utils/personalization';
 import FormSelect from '../FormSelect';
@@ -57,7 +57,11 @@ export default function BannersPanel() {
   const ask = useConfirm();
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  // The strip stays where it is, and a popup says it too: the strip is at the
+  // top of the panel, out of sight from a row further down the list.
+  const [error, showError] = useState('');
+  const fail = useErrorToast();
+  const setError = useCallback((message) => { showError(message); fail(message); }, [fail]);
   const [state, setState] = useState({ loading: true, items: [], totalUsers: 0 });
 
   const load = useCallback(async () => {

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import GoogleSignIn, { GoogleMark } from '../components/GoogleSignIn';
 import { appCanSignInWithGoogle, startAppGoogleSignIn } from '../services/appSignIn';
 import Loader from '../components/Loader';
+import { useErrorToast } from '../components/ToastProvider';
 import { t, tx, tn } from '../i18n';
 
 // One component for login / register / verify, because they are three steps of
@@ -112,7 +113,12 @@ export default function AuthPage({ mode: initialMode = 'login' }) {
   const [agree, setAgree] = useState(false);
   const [code, setCode] = useState('');
   const [verifyEmail, setVerifyEmail] = useState('');
-  const [error, setError] = useState('');
+  // What went wrong stays in the card (it can carry a link to support), and
+  // is also said in a popup: with the keyboard up, the strip above the
+  // fields is off the screen, and the button was simply tapped again.
+  const [error, showError] = useState('');
+  const fail = useErrorToast();
+  const setError = useCallback((message) => { showError(message); fail(message); }, [fail]);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [params] = useSearchParams();

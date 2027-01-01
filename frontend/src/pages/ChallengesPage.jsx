@@ -6,7 +6,7 @@ import {
   friends as friendsApi,
 } from '../services/api';
 import { useConfirm } from '../components/ConfirmProvider';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import { useSession } from '../hooks/useSession.jsx';
 import { personName, personHandle } from '../utils/personalization';
 import Loader from '../components/Loader';
@@ -154,14 +154,19 @@ export default function ChallengesPage() {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  // Challenges that could not be loaded are said in the page, under the
+  // tabs. What a tap or a form could not do is a popup: the strip it used to
+  // be sat above the list, out of sight from a challenge further down.
+  const [loadError, setLoadError] = useState('');
+  const setError = useErrorToast();
 
   // Shared-with-friends state. Kept apart from the personal list because it is
   // served by a different document and can fail without taking the page down.
   const [friendList, setFriendList] = useState([]);
   const [sharedChallenges, setSharedChallenges] = useState([]);
   const [sharedBusy, setSharedBusy] = useState('');
-  const [sharedError, setSharedError] = useState('');
+  const [sharedLoadError, setSharedLoadError] = useState('');
+  const setSharedError = useErrorToast();
   // The page is split the same way the profile is: your own streaks, and the
   // ones you share. The active tab also decides what a new challenge becomes.
   // Opens on the tab last used (mine or with friends), unless the link names
@@ -213,8 +218,9 @@ export default function ChallengesPage() {
       const data = await api.list();
       setList(data.challenges || []);
       setCanManage(Boolean(data.canManage));
+      setLoadError('');
     } catch (err) {
-      setError(t('Could not load your challenges.'));
+      setLoadError(t('Could not load your challenges.'));
     } finally {
       setLoading(false);
     }
@@ -228,10 +234,11 @@ export default function ChallengesPage() {
       ]);
       setFriendList(friends.friends || []);
       setSharedChallenges(shared.challenges || []);
+      setSharedLoadError('');
     } catch (err) {
       // The friends module is additive: a failure must not hide personal
       // challenges that loaded fine.
-      setSharedError(t('Could not load your friends’ challenges.'));
+      setSharedLoadError(t('Could not load your friends’ challenges.'));
     }
   }, []);
 
@@ -1130,10 +1137,10 @@ export default function ChallengesPage() {
         </div>
       )}
 
-      {tab === 'self' && error && (
+      {tab === 'self' && loadError && (
         <div className="auth-alert" role="alert">
           <span className="material-symbols-rounded">error</span>
-          {error}
+          {loadError}
         </div>
       )}
 
@@ -1419,10 +1426,10 @@ export default function ChallengesPage() {
 
       {tab === 'friends' && (
         <>
-          {sharedError && (
+          {sharedLoadError && (
             <div className="auth-alert" role="alert">
               <span className="material-symbols-rounded">error</span>
-              {sharedError}
+              {sharedLoadError}
             </div>
           )}
 

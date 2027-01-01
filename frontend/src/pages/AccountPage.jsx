@@ -3,7 +3,7 @@ import { SUPPORT_EMAIL } from '../utils/contact';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { api, account, posts as postsApi, contact, ApiError } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import Loader from '../components/Loader';
 import Avatar from '../components/Avatar';
 import AvatarUploader from '../components/AvatarUploader';
@@ -39,7 +39,9 @@ export default function AccountPage() {
   // is not something a stray tap should change.
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  // A username that could not be saved is a popup. It used to be a strip at
+  // the very top of the page, above the photo, while the field is below it.
+  const setError = useErrorToast();
   // The friendly display name is optional, not unique, and safe to edit without
   // re-proving the password. Kept separate from the unique @username.
   const [displayName, setDisplayName] = useState('');
@@ -78,7 +80,9 @@ export default function AccountPage() {
   const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [contactBusy, setContactBusy] = useState(false);
-  const [contactError, setContactError] = useState('');
+  // The same for a message to the admin that could not be sent: its strip
+  // sat above the form, out of sight once the keyboard was up.
+  const setContactError = useErrorToast();
   const [contactMessages, setContactMessages] = useState([]);
   const [contactMessagesOpen, setContactMessagesOpen] = useState(false);
   const [contactMessagesLoading, setContactMessagesLoading] = useState(false);
@@ -413,13 +417,6 @@ export default function AccountPage() {
         <p>{t('Your identity in Hasanath')}</p>
       </div>
 
-      {error && (
-        <div className="auth-alert" role="alert">
-          <span className="material-symbols-rounded">error</span>
-          {error}
-        </div>
-      )}
-
       <section className="account-card">
         <Avatar className="account-avatar" src={d.avatarUrl} name={d.displayName} />
         <div className="account-body">
@@ -621,12 +618,6 @@ export default function AccountPage() {
           <p className="account-hint">
             {t('Send a question or suggestion. Choose an in-app message for a reply in your notifications, or email the team directly.')}
           </p>
-          {contactError && (
-            <div className="auth-alert" role="alert">
-              <span className="material-symbols-rounded">error</span>
-              {contactError}
-            </div>
-          )}
           <form onSubmit={sendContact} className="admin-form">
             <FormSelect
               id="contact-method"

@@ -9148,6 +9148,11 @@ body {
 .welcome-size-name { overflow-wrap: anywhere; }
 .welcome-theme { gap: 0.35rem; padding: 0.6rem 0.3rem; }
 .welcome-theme .material-symbols-rounded { font-size: 1.15rem; color: var(--color-text-muted); }
+/* "System" has no icon in the font: its half-light, half-dark mark is drawn
+   (as in Settings > Appearance) and sized like the sun and the moon beside it. */
+.welcome-theme-glyph { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; color: var(--color-text-muted); }
+.welcome-theme.is-chosen .welcome-theme-glyph { color: var(--color-primary); }
+[data-theme="dark"] .welcome-theme.is-chosen .welcome-theme-glyph { color: var(--color-primary-light); }
 .welcome-size.is-chosen,
 .welcome-theme.is-chosen {
   border-color: var(--color-primary);
@@ -9446,14 +9451,21 @@ body {
   left: 0;
   right: 0;
   top: calc(var(--header-height) + 0.65rem);
-  z-index: 1001;
+  /* Over everything, sheets and dialogs included: what a button inside a
+     sheet just did, or could not do, used to be said behind the sheet's
+     shade. The stack itself takes no taps, so nothing under it is blocked. */
+  z-index: 4000;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0 1rem;
+  gap: 0.45rem;
+  padding: 0 0.75rem;
   pointer-events: none;
 }
+
+/* The sign-in pages have no header: the popup sits at the top of the screen,
+   and no sidebar pushes it over. */
+.auth-body ~ .app-toast-stack { top: calc(var(--safe-top) + 0.9rem); left: 0; }
 
 /* On a wide screen the sidebar owns the left edge, so centre the pill over
    the content column rather than over the window (which would sit it half a
@@ -9473,33 +9485,110 @@ body {
 }
 
 .app-toast {
+  /* One pill in both themes. Over the light page it is the app's own dark
+     chrome, the material of the header and the tab bar, so it follows the
+     accent colour. Over the dark page that chrome is the page's own colour
+     and a pill made of it would sink into it (the old one went the other
+     way there and turned white), so it is a step lighter than a card, with
+     an edge. */
+  --toast-bg: rgb(var(--accent-chrome-rgb, 9 43 39) / 0.96);
+  --toast-line: rgba(255, 255, 255, 0.1);
+  --toast-mark: var(--accent-fill-bright, #5eead4);
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  max-width: min(26rem, calc(100vw - 2rem));
-  padding: 0.6rem 1.1rem;
-  border-radius: 999px;
-  background: var(--color-text);
-  color: var(--color-surface, #ffffff);
+  gap: 0.6rem;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  max-width: min(27rem, calc(100vw - 1.5rem));
+  /* The disc hugs the start of the pill; the words have room at the end.
+     (Start and end, so Urdu mirrors.) */
+  padding-block: 0.4rem;
+  padding-inline: 0.45rem 1.05rem;
+  border: 1px solid var(--toast-line);
+  /* Half the height of one line: a pill then, a rounded card when the
+     message runs to two or three lines. */
+  border-radius: 1.375rem;
+  background: var(--toast-bg);
+  color: #f8fafc;
   font-size: 0.86rem;
   font-weight: 600;
-  box-shadow: 0 12px 30px -12px rgba(10, 25, 24, 0.45);
-  animation: toast-drop 0.22s ease-out;
+  line-height: 1.35;
+  text-align: start;
+  box-shadow:
+    0 18px 36px -18px rgba(2, 8, 23, 0.6),
+    0 6px 14px -8px rgba(2, 8, 23, 0.35);
+  -webkit-backdrop-filter: var(--chrome-blur, blur(18px) saturate(1.25));
+  backdrop-filter: var(--chrome-blur, blur(18px) saturate(1.25));
+  /* The stack lets taps through to the page; a popup itself takes one, and
+     goes. */
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: toast-drop 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
-.app-toast .material-symbols-rounded { font-size: 1.1rem; }
+[data-theme="dark"] .app-toast {
+  --toast-bg: rgba(30, 41, 59, 0.97);
+  --toast-line: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 40px -16px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(0, 0, 0, 0.28);
+}
 
-.app-toast-ok .material-symbols-rounded { color: #4ade80; }
+/* The mark: a tinted disc with the sign in it. */
+.app-toast-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--toast-mark) 22%, transparent);
+  color: var(--toast-mark);
+}
 
-/* Deletes keep the same pill as successes - only the icon turns: the red
-   circle-cross where the green tick would sit. */
-.app-toast-delete .material-symbols-rounded { color: #f87171; }
+.app-toast-icon .material-symbols-rounded { font-size: 1.2rem; line-height: 1; }
+/* An error's sign: "!" set in the app's own type. */
+.app-toast-bang { font-size: 1.1rem; font-weight: 800; line-height: 1; }
 
-.app-toast-error .material-symbols-rounded { color: #f87171; }
+.app-toast-text { min-width: 0; padding-block: 0.12rem; overflow-wrap: anywhere; }
+
+/* A removal keeps the pill and turns only its mark, so it never reads as a
+   celebration. Something that went wrong is marked on the pill itself. */
+.app-toast-delete { --toast-mark: #fca5a5; }
+
+.app-toast.app-toast-error {
+  --toast-mark: #fecaca;
+  --toast-line: rgba(248, 113, 113, 0.6);
+}
+
+.app-toast-error .app-toast-icon { background: rgba(239, 68, 68, 0.85); color: #ffffff; }
 
 @keyframes toast-drop {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Asked for again while it is still showing: a nudge, not a second copy. */
+.app-toast.is-nudged { animation: toast-nudge 0.32s ease-out; }
+
+@keyframes toast-nudge {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.045); }
+  100% { transform: scale(1); }
+}
+
+.app-toast.is-leaving { animation: toast-leave 0.17s ease-in forwards; }
+
+@keyframes toast-leave {
+  to { opacity: 0; transform: translateY(-8px) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast,
+  .app-toast.is-nudged,
+  .app-toast.is-leaving { animation: none; }
 }
 
 .charity-empty {
@@ -21390,12 +21479,6 @@ html[data-glass="on"] .download-tray-item {
    Android testing round 4, December 2026
    ========================================================================== */
 
-/* The toast is the page's text colour with the page's surface colour as its
-   words. With glass on, "surface" is see-through, so the words went grey; the
-   last fix made them white, which is right in light mode and wrong in dark
-   mode, where the pill itself is light. Each mode now names its own colour. */
-html[data-glass="on"] .app-toast { color: #ffffff; }
-html[data-glass="on"][data-theme="dark"] .app-toast { color: #0f172a; }
 
 /* A flat section's heading belongs to what follows it. It sat twice as far
    from a search box, a list or a card as it did from a row of shortcuts, so

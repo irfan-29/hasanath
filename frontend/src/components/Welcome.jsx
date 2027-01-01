@@ -77,10 +77,14 @@ const ASR_SCHOOLS = [
   { value: 1, label: 'Hanafi' },
 ];
 
+// In the order Settings > Appearance lists them. "System" (follow the phone)
+// comes first and is what a new reader starts on. It has no icon in the
+// app's icon font, so its half-light, half-dark mark is drawn, as it is in
+// Settings.
 const THEMES = [
+  { value: 'system', label: () => t('System') },
   { value: 'light', icon: 'light_mode', label: () => t('Light') },
   { value: 'dark', icon: 'dark_mode', label: () => t('Dark') },
-  { value: 'system', icon: 'settings', label: () => t('System') },
 ];
 
 // Whether this device's guest has been through the setup.
@@ -214,7 +218,7 @@ function tourCards(guest) {
   return cards;
 }
 
-export default function Welcome({ session, tourOnly = false, theme = 'light', setTheme, onDone }) {
+export default function Welcome({ session, tourOnly = false, theme = 'system', setTheme, onDone }) {
   const navigate = useNavigate();
   const guest = !session.isLoggedIn;
   const accountId = guest ? 'guest' : session.id || '';
@@ -693,7 +697,14 @@ export default function Welcome({ session, tourOnly = false, theme = 'light', se
                     className={`welcome-theme${on ? ' is-chosen' : ''}`}
                     onClick={() => chooseTheme(entry.value)}
                   >
-                    <span className="material-symbols-rounded" aria-hidden="true">{entry.icon}</span>
+                    {entry.icon ? (
+                      <span className="material-symbols-rounded" aria-hidden="true">{entry.icon}</span>
+                    ) : (
+                      <svg className="welcome-theme-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.9" />
+                        <path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" />
+                      </svg>
+                    )}
                     {entry.label()}
                   </button>
                 );

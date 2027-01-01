@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { friends as friendsApi, posts as api } from '../services/api';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { useConfirm } from '../components/ConfirmProvider';
-import { useToast } from '../components/ToastProvider';
+import { useToast, useErrorToast } from '../components/ToastProvider';
 import { useSession } from '../hooks/useSession';
 import { personName, personHandle } from '../utils/personalization';
 import FormSelect from '../components/FormSelect';
@@ -38,7 +38,10 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [removed, setRemoved] = useState(false);
-  const [error, setError] = useState('');
+  // A like, a delete or a block that did not go through is a popup. It used
+  // to be a line at the top of the post, out of sight from the buttons at
+  // the foot of a long one.
+  const setError = useErrorToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const [likesOpen, setLikesOpen] = useState(false);
   // Comments open from the button, or straight away from a notification's
@@ -423,8 +426,6 @@ export function PostCard({ post, permalinkBase = '', canManage, onChanged, onDel
           {t('Hidden while a moderator reviews it. Only you can see it.')}
         </p>
       )}
-
-      {error && <p className="post-error" role="alert">{error}</p>}
 
       {post.isVideo ? (
         <>

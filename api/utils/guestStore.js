@@ -169,7 +169,10 @@ function sanitize(raw) {
         ? s.favoriteEdition.slice(0, 12).map((e) => String(e).slice(0, 120))
         : undefined,
       primaryTranslation: s.primaryTranslation ? String(s.primaryTranslation).slice(0, 120) : undefined,
-      theme: s.theme === "dark" ? "dark" : s.theme === "light" ? "light" : undefined,
+      // "system" follows the device. It was not in this list, so a guest who
+      // chose it was quietly given the default instead: the save answered
+      // "Settings updated" and the app stayed light on a phone set to dark.
+      theme: ["light", "dark", "system"].includes(s.theme) ? s.theme : undefined,
       // Accent is one of the stylesheet's palette ids; anything else is
       // discarded so the cookie cannot point the app at a missing palette.
       accent: ["green", "blue", "violet", "gold", "rose", "ocean"].includes(s.accent)
@@ -179,8 +182,10 @@ function sanitize(raw) {
       // bounded only (it is translated to a known stack on the client), while
       // the two text scales are clamped so a hand-edited cookie cannot shrink
       // or blow up the app's type.
-      // The glass look: stored only when on, so the cookie stays small.
-      glass: s.glass === true ? true : undefined,
+      // The glass look. It is on unless switched off (see defaults() in
+      // services/userData.js), so "off" is the choice that has to be kept;
+      // "on" is kept too, for cookies written before it became the default.
+      glass: s.glass === true ? true : s.glass === false ? false : undefined,
       appFont: s.appFont ? String(s.appFont).slice(0, 24) : undefined,
       appFontSize: Number.isFinite(Number(s.appFontSize))
         ? Math.min(150, Math.max(80, Math.round(Number(s.appFontSize))))
@@ -324,6 +329,9 @@ async function mergeGuestIntoUser(req, user, { isNew = false } = {}) {
   let mergedSettings;
   if (isNew) {
     mergedSettings = { ...own, ...guestSettings };
+    // The glass look, on or off, chosen before signing up is the new
+    // account's own choice (see getSettings in services/userData.js).
+    if (guestSettings.glass !== undefined) mergedSettings.glassChosen = true;
     if (Object.keys(guestSettings).length) changed = true;
   } else {
     mergedSettings = { ...own };

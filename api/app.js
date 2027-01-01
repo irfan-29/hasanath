@@ -3911,7 +3911,7 @@ app.get("/api/settings", async function(req, res){
                 favoriteFont: settings.favoriteFont || "QPC-Hafs",
                 favoriteEdition: getFavoriteEditions(settings),
                 primaryTranslation: getPrimaryEdition(settings) || "",
-                theme: settings.theme || "light",
+                theme: settings.theme || "system",
                 accent: settings.accent || "green",
                 // Interface typography: absent values resolve to the same
                 // defaults the meta endpoint reports, so the Settings page and
