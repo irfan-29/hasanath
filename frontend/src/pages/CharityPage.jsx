@@ -5,6 +5,7 @@ import { useConfirm } from '../components/ConfirmProvider';
 import { useToast, useErrorToast } from '../components/ToastProvider';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
+import GuestNote from '../components/GuestNote';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey } from '../utils/date';
@@ -788,7 +789,8 @@ export default function CharityPage() {
     }
   }, []);
 
-  useEffect(() => { if (isLoggedIn) load(); }, [isLoggedIn, load]);
+  // Signed in or not: a guest's charity is kept on this device (services/device).
+  useEffect(() => { if (isLoggedIn !== null) load(); }, [isLoggedIn, load]);
 
   const openEditor = (charity) => {
     setDraft({
@@ -1141,33 +1143,6 @@ export default function CharityPage() {
     );
   }
 
-  if (!isLoggedIn) {
-    return (
-      <>
-        <div className="page-header"><h1>{t('Charity')}</h1><p>{t('Set goals and track your giving')}</p></div>
-        <div className="gate-notice">
-          <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
-          <div className="gate-body">
-            <h2 className="gate-title">{t('Sign in to track charity')}</h2>
-            <p className="gate-text">
-              {t('Charity targets and giving history are private, so they need an account. Everything else stays open.')}
-            </p>
-            <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">
-                <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                {t('Sign in to continue')}
-              </a>
-              <a href="/register" className="btn btn-outline">
-                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                {t('Create account')}
-              </a>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  }
-
   const charities = data?.charities || [];
   const maxCharities = data?.maxCharities ?? null;
   const atLimit = maxCharities !== null && charities.length >= maxCharities;
@@ -1355,6 +1330,8 @@ export default function CharityPage() {
           saving={deleteSaving}
         />
       )}
+
+      <GuestNote />
     </>
   );
 }

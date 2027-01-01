@@ -49,8 +49,9 @@ function failure(status, payload) {
 
 async function request(path, { method = 'GET', body, formData, signal, direct = false } = {}) {
   // In the Android app the private modules are answered from the phone and
-  // never reach the network (services/device). `direct` is how the phone's own
-  // sync asks for the server.
+  // never reach the network (services/device). So are a guest's, anywhere:
+  // without an account they are kept on the device alone. `direct` is how the
+  // phone's own sync asks for the server.
   // In the moment the phone is taking its first copy of the account's private
   // data, a private request waits for it, so that whoever answers this one
   // goes on holding the data.
@@ -61,7 +62,7 @@ async function request(path, { method = 'GET', body, formData, signal, direct = 
     try {
       local = await device.request(method, path, body);
     } catch (err) {
-      throw new ApiError('Could not open your data on this phone. Connect to the internet once and try again.', 0, null);
+      throw new ApiError(t('Could not open your data on this device. Connect to the internet once and try again.'), 0, null);
     }
     if (local) {
       if (local.status >= 400) throw failure(local.status, local.body);

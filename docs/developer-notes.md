@@ -504,7 +504,7 @@ line offers a refresh.
   | The change | Offline |
   |---|---|
   | Where the reader stopped in a surah (and opening one), favourite ayahs, hadith and dua bookmarks, the recitation's position and reciter | Kept on the device, shown at once, and sent in order when the connection returns (`offline/outbox.js`) |
-  | Salah, challenges, charity, stats | Work in the Android app, where the phone holds this data and runs the server's own rules (see "Data kept on the phone"). In a browser they fail with a message |
+  | Salah, challenges, charity, stats | Work in the Android app, where the phone holds this data and runs the server's own rules (see "Data kept on the phone"), and for a guest anywhere, whose data is on the device (see "Without an account"). For an account in a browser they fail with a message |
   | Posts, friends, settings, account, sign-in, Telegram | Need the server |
 
   A change may join the first row only if the page does not need anything
@@ -553,7 +553,55 @@ notifications) and every other setting stays on the server.
 - **With Cloud sync off, nothing private is sent to the server and the phone
   holds the only copy.** Uninstalling the app, clearing its data or losing the
   phone loses it; the Storage page says so for as long as it is off.
-- A browser, and an app older than 1.10, are unchanged: the server answers.
+- A browser, and an app older than 1.10, are unchanged for an account: the
+  server answers.
+
+### Without an account
+
+The private modules do not need an account. A guest can log Salah (and add
+prayers and values of their own), keep personal challenges including the
+daily ayah challenge, track charity and Zakat, save duas and see their stats.
+What needs an account is what is between people: friends, challenges with
+friends, posts, and anything that must reach another device.
+
+- **A guest's data is a copy like an account's, kept on the device only.** The
+  same engine answers the same routes (`services/device/index.js`, the
+  "Nobody signed in" part); the copy belongs to no account, is never sent
+  anywhere, and has nothing to sync. In the Android app it is the file
+  `guest` in the app's own storage (`PrivateStore.java`, so it needs no new
+  app). In a browser it is `localStorage['hasanath-guest-data']`, which is
+  the one case in which a browser runs the engine. The server still refuses
+  private writes from a guest: it is never asked.
+- **The guest is told once**, the first time anything is saved, that it is
+  kept on this device and that signing in backs it up
+  (`components/GuestDataPrompt.jsx`). Challenges, Charity and Stats end with
+  a line saying the same (`components/GuestNote.jsx`). Uninstalling the app,
+  clearing the browser's data or losing the device loses a guest's data, as
+  it does for an account with Cloud sync off.
+- **Signing in adds it to the account** and removes it from the device. An
+  account that holds nothing takes it without a question (someone who used
+  the app first and made an account after). An account that already holds
+  something is asked first, because the device may have been somebody
+  else's; "Not now" leaves the copy on the device, where it is shown again
+  to whoever uses the app signed out, and offered again at the next sign-in.
+- **Adding never changes what the account holds** (`merge` in
+  `api/services/privateSnapshot.js`, which runs on both sides). Salah is
+  merged day by day and prayer by prayer, by the prayer's name: the account's
+  status stays, the guest's fills what the account left empty. Challenges and
+  charities are added beside the account's own, by id, so a second attempt
+  adds nothing; a second Zakat gives its donations to the first. An account
+  with prayers or values of its own takes from the guest only the ones the
+  guest's log was written with.
+- **Where it is added.** Where the phone keeps the account's data, it is
+  added to the phone's copy and syncs like any other change (it is listed in
+  the journal as `{ merge }`, so it is added again if the cloud copy turns
+  out to have moved on). Anywhere else the server adds it:
+  `POST /api/device/guest` (`api/routes/privateSync.js`), which answers
+  `needsAnswer` instead when the account holds something and the reader has
+  not said yes.
+- The older cookie store (`api/utils/guestStore.js`) still carries a guest's
+  settings and reading position, and still merges at sign-in as it did. Its
+  challenge and salah lists are no longer written by anything.
 
 How it works:
 

@@ -229,7 +229,7 @@ export default function SalahPage() {
   // trusted only for the day its times were calculated for: close to midnight
   // the saved place and the browser can be on different days.
   useEffect(() => {
-    if (!isLoggedIn || findDate !== todayKey) {
+    if (isLoggedIn === null || findDate !== todayKey) {
       setClock(null);
       return undefined;
     }
@@ -327,40 +327,8 @@ export default function SalahPage() {
     return <Loader variant="page" label={t('Loading Salah Tracker')} />;
   }
 
-  // Guests get the same page header + single gate as Challenges, Charity and
-  // Notifications. The logging card belongs to the form only; wrapping the
-  // gate in it produced a card inside a card under a "Log Salah" heading that
-  // had nothing to do with the message.
-  if (isLoggedIn === false) {
-    return (
-      <>
-        <div className="page-header">
-          <h1>{t('Salah Tracker')}</h1>
-          <p>{t('Log and review your daily prayers')}</p>
-        </div>
-        <div className="gate-notice">
-          <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
-          <div className="gate-body">
-            <h2 className="gate-title">{t('Sign in to log your prayers')}</h2>
-            <p className="gate-text">
-              {t('Recording which prayers you kept is personal, so it needs an account to keep your history safe. Everything else stays open.')}
-            </p>
-            <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">
-                <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                {t('Sign in to continue')}
-              </a>
-              <a href="/register" className="btn btn-outline">
-                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                {t('Create account')}
-              </a>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  }
-
+  // Signed in or not: without an account the log is kept on this device
+  // (services/device), and comes along when its owner signs in.
   return (
     <>
       <div className="page-header">
@@ -368,7 +336,7 @@ export default function SalahPage() {
         <p>{t('Log and review your daily prayers')}</p>
       </div>
 
-      {isLoggedIn && (
+      {isLoggedIn !== null && (
         <div ref={fill} className="container1 salah-overview is-flat">
           <div className="salah-overview-head">
             {/*

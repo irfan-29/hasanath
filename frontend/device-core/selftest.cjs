@@ -69,6 +69,28 @@ const { pathToFileURL } = require("url");
     check("snapshot: a copy applied to another account is the same data",
         JSON.stringify(engine.snapshot.read(other)) === JSON.stringify(copy), { a: engine.snapshot.read(other), b: copy });
 
+    // Nobody signed in: the same routes on a copy that belongs to no account,
+    // which is then added to an account when its owner signs in.
+    let guestStored = engine.toStored(engine.open({}));
+    let guest = engine.open(guestStored, (next) => { guestStored = next; });
+    check("guest: a copy that belongs to no account starts empty", engine.snapshot.isEmpty(guest) === true && Boolean(guestStored._id), guestStored);
+    r = await engine.handle({ method: "POST", path: "/api/salah", body: { date: TODAY, name: "Isha", value: "On Time" } }, guest, TODAY);
+    check("guest: a prayer is logged with no account", r.status === 200 && r.body.values[4] === "On Time" && engine.snapshot.isEmpty(guest) === false, r);
+    r = await engine.handle({ method: "POST", path: "/api/challenges", body: { challenge: "Morning adhkar" } }, guest, TODAY);
+    check("guest: a challenge is made with no account", r.status === 201 && r.body.canManage !== false, r);
+    r = await engine.handle({ method: "GET", path: "/api/stats?days=7&today=" + TODAY }, guest, TODAY);
+    check("guest: stats are built from it", r.status === 200 && Boolean(r.body.salah), Object.keys(r.body || {}));
+    guest = engine.open(guestStored, (next) => { guestStored = next; });
+    const before = JSON.stringify(engine.snapshot.read(user));
+    const added = engine.snapshot.merge(user, engine.snapshot.read(guest));
+    await user.save();
+    r = await call("GET", "/api/salah?date=" + TODAY);
+    check("guest: added to an account, the account's own status stays and the rest is filled in",
+        added.salah === 1 && added.challenges === 1 && r.body.values[0] === "In Jamath" && r.body.values[4] === "On Time"
+        && user.challenges.length === 2 && JSON.stringify(engine.snapshot.read(user)) !== before, { added, values: r.body.values });
+    const again = engine.snapshot.merge(user, engine.snapshot.read(guest));
+    check("guest: adding it twice changes nothing", Object.values(again).every((n) => n === 0), again);
+
     check("routes: knows which requests are its own",
         engine.handles("GET", "/api/salah?date=" + TODAY) && engine.handles("DELETE", "/api/charity/abc")
         && !engine.handles("GET", "/api/settings") && !engine.handles("GET", "/api/friend-challenges"), null);

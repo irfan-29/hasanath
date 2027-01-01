@@ -165,17 +165,6 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
     };
   }, [dragging !== null]);
 
-  if (!isLoggedIn) {
-    return (
-      <div className="tg-locked-note">
-        <span className="material-symbols-rounded">lock</span>
-        {tx('{link} to choose the prayers you track and the values you log.', {
-          link: <a href="/login">{t('Sign in')}</a>,
-        })}
-      </div>
-    );
-  }
-
   const data = salah || {};
   const prayers = data.prayers || [];
   const options = data.options || [];

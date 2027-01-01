@@ -121,9 +121,9 @@ export default function SurahPage() {
   const { favourites, isFavourite, toggleFavourite } = useFavourites();
   const toast = useToast();
 
-  // Reading challenges this account is working through today. Guests cannot
-  // own one (creating needs an account), so this stays empty for them and the
-  // reader never posts progress.
+  // Reading challenges being worked through today. A guest can own one too
+  // (it is kept on this device: services/device), so these load signed in or
+  // not; the ones shared with friends need an account.
   const [readingChallenges, setReadingChallenges] = useState([]);
   // Shared Qur'an challenges the reader has accepted. Kept apart from the
   // personal list because their update payloads use a different id field.
@@ -442,9 +442,12 @@ export default function SurahPage() {
   // and friends' challenges load independently so one failing list does not
   // hide the other.
   useEffect(() => {
-    if (!data || !data.isLoggedIn) return undefined;
+    if (!data) return undefined;
     let cancelled = false;
-    Promise.allSettled([challengesApi.list(), sharedApi.list()])
+    Promise.allSettled([
+      challengesApi.list(),
+      data.isLoggedIn ? sharedApi.list() : Promise.resolve({ challenges: [] }),
+    ])
       .then(([personal, shared]) => {
         if (cancelled) return;
         if (personal.status === 'fulfilled') {

@@ -9349,6 +9349,25 @@ body {
   .welcome-actions .btn { min-height: 3rem; }
 }
 
+/* For someone using the app without an account (components/GuestNote.jsx):
+   one quiet line at the end of a page that holds their own data, saying it is
+   on this device only. */
+.guest-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: 34rem;
+  margin: 1.1rem auto 0.4rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: start;
+}
+.guest-note .material-symbols-rounded { flex: 0 0 auto; margin-top: 0.1rem; font-size: 1rem; }
+.guest-note a { color: var(--color-primary); font-weight: 700; text-decoration: none; }
+[data-theme="dark"] .guest-note a { color: var(--color-primary-light); }
+
 /* Two answers that are both real choices, one above the other at full width,
    so neither label wraps however long the language makes it. */
 .confirm-actions.confirm-actions-stack {
@@ -24887,10 +24906,11 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .timings-day .prayer-card .prayer-name { font-size: clamp(0.66rem, min(11cqh, 9.5cqw), 0.8rem); }
   .timings-day .prayer-card .prayer-time { font-size: clamp(1.05rem, min(21cqh, 17.5cqw), 1.5rem); }
 
-  /* --- Qibla: the compass takes the height the screen has -------------------
-     The card runs to the foot of the screen, the bearing and the two actions
-     sit at the bottom near the thumb, and the compass is as large as the room
-     above them (or the screen's width) allows. */
+  /* --- Qibla: the page runs to the foot of the screen -----------------------
+     The bearing and the two actions sit at the bottom near the thumb, and the
+     compass is in the middle of the room above them, at its usual size: it
+     is not blown up to fill that room (at 86% of the screen's width it was
+     far too large). */
   .qibla-card.is-ready {
     display: grid;
     grid-template-rows: minmax(11rem, 1fr);
@@ -24905,10 +24925,9 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .qibla-card.is-ready > .qibla-compass {
     align-self: center;
     width: auto;
-    height: min(100%, 86vw);
+    height: min(100%, 270px, 72vw);
     aspect-ratio: 1;
   }
-  .qibla-card.is-ready .qibla-cardinal { font-size: 0.8rem; }
   /* Before a place is chosen the first line is the place itself; the
      preferences icon sits on that line. */
   .timings-context:not(:has(.prayer-meta)) > .page-settings-btn.is-inline { --ps-top: 0.1rem; }

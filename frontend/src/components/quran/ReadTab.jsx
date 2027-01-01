@@ -417,16 +417,9 @@ export default function ReadTab({ surahs, ayahOfTheDay, lastReadHistory, favorit
 
         {activeReading.length === 0 && challengeOpen && (
           <div id="ayah-challenge-setup">{
-          !isLoggedIn ? (
-            <p className="quran-challenge-gate">
-              <span className="material-symbols-rounded" aria-hidden="true">lock</span>
-              <span>
-                {tx('{link} to start a daily ayah challenge and keep your streak.', {
-                  link: <Link to="/login">{t('Sign in')}</Link>,
-                })}
-              </span>
-            </p>
-          ) : challengeLoading ? (
+          /* Signed in or not: without an account the challenge is kept on
+             this device, like every personal challenge (services/device). */
+          challengeLoading ? (
             <p className="quran-challenge-hint">{t('Checking your challenges…')}</p>
           ) : (
             <div className="quran-challenge-form">

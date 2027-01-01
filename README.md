@@ -126,8 +126,13 @@ living spec; update this file when a requirement changes.
   per-participant streaks, leaderboard without exposing private history.
 - [x] Charity targets with daily/weekly/monthly/yearly periods, progress, and
   donations that can be added, edited or removed.
-- [x] All personal data lives on the signed-in account; guests get a limited
-  local store that merges on sign-up.
+- [x] Personal data lives on the signed-in account. Without an account the
+  private modules (Salah log and its customisation, personal challenges,
+  charity, stats, saved duas) work from a copy kept on the device alone,
+  which is added to the account when its owner signs in: straight away if
+  the account holds nothing, after asking if it does. Friends, challenges
+  with friends and posts need an account. See "Without an account" in
+  `docs/developer-notes.md`.
 
 ### 2.7 Social
 
@@ -454,7 +459,8 @@ Full detail is in the skill reference. The numbers users can hit:
 | Masjids nearby | 40 searches per 10 min per visitor; 2, 5 or 10 km; up to 120 results |
 | Avatar | 4 MB max; JPEG/PNG/WebP |
 | Favourites / bookmarks | 300 each; last-read list 5 |
-| Guest store | ~3.8 KB cookie; 25 challenges; 60 salah entries; merges with caps 100/400 |
+| Guest cookie | ~3.8 KB: a guest's settings and reading position; merges into the account at sign-in. Its challenge and salah lists (25 and 60) are no longer written |
+| Guest's private data | Kept on the device, not in the cookie; the same caps as an account's copy (6000 salah days, 400 challenges, 80 charities) |
 | Friends | Search ≥ 2 chars; 8 results; 12 suggestions |
 | Friend challenge | Name ≤ 80 chars; up to 20 participants; max span 3660 days |
 | Banner | Title ≤ 120, body ≤ 600, CTA ≤ 40, URL ≤ 500; one live per kind |
@@ -588,7 +594,10 @@ always the final source of truth.
   `id:revision`.
 - Android Phone Notification preferences live on the device through the native
   bridge, not in Mongo; `api.js` re-plans reminders after settings/auth writes.
-- Guest data wins on merge into an account; keep it sanitized and size-capped.
+- The guest cookie's data wins on merge into a new account; keep it sanitized
+  and size-capped. A guest's private modules are not in the cookie: they are
+  on the device, and on merge the account's own entries win
+  (`api/services/privateSnapshot.js`).
 - `username` is the unique identity and `/u/<handle>` route key. `name` is the
   optional, non-unique display name. Resolve labels with
   `api/utils/displayName.js` (`displayNameFor`, `interpolateUser`) and the

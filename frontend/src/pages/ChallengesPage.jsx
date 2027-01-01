@@ -10,6 +10,7 @@ import { useToast, useErrorToast } from '../components/ToastProvider';
 import { useSession } from '../hooks/useSession.jsx';
 import { personName, personHandle } from '../utils/personalization';
 import Loader from '../components/Loader';
+import GuestNote from '../components/GuestNote';
 import Avatar from '../components/Avatar';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
@@ -259,38 +260,6 @@ export default function ChallengesPage() {
           <p>{t('Build habits and track your streaks')}</p>
         </div>
         <Loader variant="inline" label={t('Loading challenges')} />
-      </>
-    );
-  }
-
-  // Guests see the gate; the checkbox controls are not rendered at all rather
-  // than rendered disabled, so there is nothing to accidentally submit.
-  if (isLoggedIn === false) {
-    return (
-      <>
-        <div className="page-header">
-          <h1>{t('Challenges')}</h1>
-          <p>{t('Build habits and track your streaks')}</p>
-        </div>
-        <div className="gate-notice">
-          <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
-          <div className="gate-body">
-            <h2 className="gate-title">{t('Sign in to manage challenges')}</h2>
-            <p className="gate-text">
-              {t('Adding, editing and deleting challenges needs an account so your streaks are saved to you and not lost. You can still browse everything else.')}
-            </p>
-            <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">
-                <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                {t('Sign in to continue')}
-              </a>
-              <a href="/register" className="btn btn-outline">
-                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                {t('Create account')}
-              </a>
-            </div>
-          </div>
-        </div>
       </>
     );
   }
@@ -1424,7 +1393,31 @@ export default function ChallengesPage() {
         </div>
       )}
 
-      {tab === 'friends' && (
+      {/* Challenges with friends are between accounts, so they need one. A
+          guest's own challenges are on the other tab, kept on this device. */}
+      {tab === 'friends' && isLoggedIn === false && (
+        <div className="gate-notice">
+          <span className="gate-icon material-symbols-rounded" aria-hidden="true">group</span>
+          <div className="gate-body">
+            <h2 className="gate-title">{t('Sign in to take on challenges with friends')}</h2>
+            <p className="gate-text">
+              {t('Inviting friends and seeing where each of you stands needs an account. Your own challenges work without one.')}
+            </p>
+            <div className="gate-actions">
+              <a href="/login" className="btn btn-primary">
+                <span className="material-symbols-rounded" aria-hidden="true">login</span>
+                {t('Sign in to continue')}
+              </a>
+              <a href="/register" className="btn btn-outline">
+                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
+                {t('Create account')}
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'friends' && isLoggedIn !== false && (
         <>
           {sharedLoadError && (
             <div className="auth-alert" role="alert">
@@ -1502,6 +1495,8 @@ export default function ChallengesPage() {
           </section>
         </>
       )}
+
+      {tab === 'self' && <GuestNote />}
     </>
   );
 }

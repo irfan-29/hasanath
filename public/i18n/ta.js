@@ -1643,6 +1643,20 @@ window.HASANATH_I18N = {
 
     // Guest welcome
     "Sign in to keep your progress": "உங்கள் முன்னேற்றத்தைச் சேமிக்க உள்நுழையுங்கள்",
+    "Kept on this device only. {link} to back it up and use it on your other devices.": "இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்பட்டுள்ளது. காப்புப் பிரதி எடுக்கவும் உங்கள் மற்ற சாதனங்களில் பயன்படுத்தவும் {link}.",
+    "Saved on this device. Sign in any time to back it up and use it on your other devices.": "இந்தச் சாதனத்தில் சேமிக்கப்பட்டது. காப்புப் பிரதி எடுக்கவும் மற்ற சாதனங்களில் பயன்படுத்தவும் எப்போது வேண்டுமானாலும் உள்நுழையலாம்.",
+    "What you saved on this device is now in your account.": "இந்தச் சாதனத்தில் நீங்கள் சேமித்தவை இப்போது உங்கள் கணக்கில் உள்ளன.",
+    "Could not add it to your account. It is still on this device.": "உங்கள் கணக்கில் சேர்க்க முடியவில்லை. அது இன்னும் இந்தச் சாதனத்தில் உள்ளது.",
+    "Add what is on this device to your account?": "இந்தச் சாதனத்தில் உள்ளவற்றை உங்கள் கணக்கில் சேர்க்கவா?",
+    "Before you signed in, a Salah log, challenges, charity or saved duas were kept on this device. They can be added to your account.": "நீங்கள் உள்நுழைவதற்கு முன், தொழுகைப் பதிவு, சவால்கள், தர்மம் அல்லது சேமித்த துஆக்கள் இந்தச் சாதனத்தில் சேமிக்கப்பட்டன. அவற்றை உங்கள் கணக்கில் சேர்க்கலாம்.",
+    "Nothing in your account is changed: where it already has an entry, that one is kept.": "உங்கள் கணக்கில் உள்ள எதுவும் மாறாது: கணக்கில் ஏற்கனவே ஒரு பதிவு இருந்தால், அதுவே வைத்துக்கொள்ளப்படும்.",
+    "Add to my account": "என் கணக்கில் சேர்",
+    "Sign in to take on challenges with friends": "நண்பர்களுடன் சவால்களை ஏற்க உள்நுழைக",
+    "Inviting friends and seeing where each of you stands needs an account. Your own challenges work without one.": "நண்பர்களை அழைக்கவும், ஒவ்வொருவரும் எந்த நிலையில் உள்ளீர்கள் என்பதைப் பார்க்கவும் கணக்கு தேவை. உங்கள் சொந்த சவால்களுக்குக் கணக்கு தேவையில்லை.",
+    "Could not save on this device. Free some storage and try again.": "இந்தச் சாதனத்தில் சேமிக்க முடியவில்லை. சிறிது இடத்தைக் காலி செய்து மீண்டும் முயற்சிக்கவும்.",
+    "Could not open your data on this device. Connect to the internet once and try again.": "இந்தச் சாதனத்தில் உங்கள் தரவைத் திறக்க முடியவில்லை. ஒருமுறை இணையத்துடன் இணைத்து மீண்டும் முயற்சிக்கவும்.",
+    "Sign in to back up your progress": "உங்கள் முன்னேற்றத்தைக் காப்புப் பிரதி எடுக்க உள்நுழையுங்கள்",
+    "You can use Hasanath without an account. Your Salah log, challenges and charity are then saved on this device only. Sign in or create an account to back them up and to have them on every device. What you have saved comes with you.": "கணக்கு இல்லாமலேயே ஹசனாத்தைப் பயன்படுத்தலாம். அப்போது உங்கள் தொழுகைப் பதிவு, சவால்கள், தர்மம் ஆகியவை இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படும். அவற்றைக் காப்புப் பிரதி எடுக்கவும், எல்லாச் சாதனங்களிலும் பெறவும் உள்நுழையுங்கள் அல்லது கணக்கை உருவாக்குங்கள். நீங்கள் சேமித்தவை உங்களுடன் வரும்.",
     "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "நீங்கள் விருந்தினராக ஹசனாத்தைப் பயன்படுத்துகிறீர்கள். உங்கள் தொழுகைப் பதிவு, சவால்கள், புக்மார்க்குகள் மற்றும் அமைப்புகளைச் சேமித்து, ஒவ்வொரு சாதனத்திலும் பெற உள்நுழையுங்கள் அல்லது கணக்கு உருவாக்குங்கள். இப்போது அமைப்பவை உங்களுடன் வரும்.",
 
     // Posts media

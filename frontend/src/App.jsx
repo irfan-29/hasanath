@@ -28,6 +28,7 @@ import * as outbox from './services/offline/outbox';
 import OfflineNotice from './components/OfflineNotice';
 import StoragePrompt from './components/StoragePrompt';
 import PhonePrompts from './components/PhonePrompts';
+import GuestDataPrompt from './components/GuestDataPrompt';
 import * as phonePrompts from './services/phonePrompts';
 import Welcome, { guestWelcomed } from './components/Welcome';
 import { retryPendingTranslation } from './services/readingLanguage';
@@ -397,6 +398,13 @@ function Shell() {
   // (components/PhonePrompts.jsx), which the announcement popup waits for too.
   const [phoneAsked, setPhoneAsked] = useState(() => phonePrompts.pending().length > 0);
   useEffect(() => phonePrompts.subscribe(() => setPhoneAsked(phonePrompts.pending().length > 0)), []);
+  // What a guest kept on this device is being added to the account just
+  // signed in to (components/GuestDataPrompt.jsx): the other questions wait,
+  // and once it is added the pages are drawn afresh, since what they show
+  // has changed under them.
+  const [carrying, setCarrying] = useState(() => Boolean(deviceData.status().carry));
+  useEffect(() => deviceData.subscribe(() => setCarrying(Boolean(deviceData.status().carry))), []);
+  const [dataEpoch, setDataEpoch] = useState(0);
 
   const session = meta && meta.session ? meta.session : null;
   const welcomeDue = Boolean(session && session.isLoggedIn && session.welcome && !meta.offline && !welcomeClosed);
@@ -484,8 +492,8 @@ function Shell() {
       <ToastProvider>
       <ConfirmProvider>
         <Navbar session={resolved} />
-        <AnnouncementBanner holdPopup={welcomeDue || guestWelcomeDue || tourOpen || backupAsked || phoneAsked} />
-        <div className="main-content">
+        <AnnouncementBanner holdPopup={welcomeDue || guestWelcomeDue || tourOpen || backupAsked || phoneAsked || carrying} />
+        <div className="main-content" key={dataEpoch}>
         <OfflineNotice />
         <Routes>
           <Route path="/quran" element={<QuranPage />} />
@@ -531,7 +539,12 @@ function Shell() {
       {/* What the Android app asks about the phone (notifications, exact
           timing, links), in the app's own dialog. One question at a time:
           after the welcome, and after the backup question. */}
-      <PhonePrompts hold={welcomeDue || guestWelcomeDue || tourOpen || backupAsked} />
+      <PhonePrompts hold={welcomeDue || guestWelcomeDue || tourOpen || backupAsked || carrying} />
+      {/* A guest's Salah log, challenges and charity, kept on this device:
+          told where they are the first time, and added to the account when
+          their owner signs in. */}
+      <GuestDataPrompt hold={welcomeDue || guestWelcomeDue || tourOpen || backupAsked}
+                       onAdded={() => setDataEpoch((n) => n + 1)} />
       {(welcomeDue || guestWelcomeDue || tourOpen) && (
         <Welcome
           session={session || {}}

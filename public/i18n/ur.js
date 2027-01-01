@@ -1641,6 +1641,20 @@ window.HASANATH_I18N = {
 
     // Guest welcome
     "Sign in to keep your progress": "اپنی پیش رفت محفوظ رکھنے کے لیے سائن اِن کریں",
+    "Kept on this device only. {link} to back it up and use it on your other devices.": "صرف اسی ڈیوائس پر محفوظ ہے۔ بیک اپ رکھنے اور اپنی دوسری ڈیوائسز پر استعمال کرنے کے لیے {link} کریں۔",
+    "Saved on this device. Sign in any time to back it up and use it on your other devices.": "اس ڈیوائس پر محفوظ ہو گیا۔ بیک اپ رکھنے اور دوسری ڈیوائسز پر استعمال کرنے کے لیے کسی بھی وقت سائن ان کریں۔",
+    "What you saved on this device is now in your account.": "جو کچھ آپ نے اس ڈیوائس پر محفوظ کیا تھا وہ اب آپ کے اکاؤنٹ میں ہے۔",
+    "Could not add it to your account. It is still on this device.": "اسے آپ کے اکاؤنٹ میں شامل نہیں کیا جا سکا۔ یہ ابھی اسی ڈیوائس پر موجود ہے۔",
+    "Add what is on this device to your account?": "اس ڈیوائس پر موجود ڈیٹا اپنے اکاؤنٹ میں شامل کریں؟",
+    "Before you signed in, a Salah log, challenges, charity or saved duas were kept on this device. They can be added to your account.": "سائن ان کرنے سے پہلے اس ڈیوائس پر نماز کا ریکارڈ، چیلنجز، صدقہ یا محفوظ کردہ دعائیں رکھی گئی تھیں۔ انہیں آپ کے اکاؤنٹ میں شامل کیا جا سکتا ہے۔",
+    "Nothing in your account is changed: where it already has an entry, that one is kept.": "آپ کے اکاؤنٹ میں کچھ نہیں بدلے گا: جہاں اکاؤنٹ میں پہلے سے اندراج موجود ہے، وہی برقرار رہے گا۔",
+    "Add to my account": "میرے اکاؤنٹ میں شامل کریں",
+    "Sign in to take on challenges with friends": "دوستوں کے ساتھ چیلنجز کے لیے سائن ان کریں",
+    "Inviting friends and seeing where each of you stands needs an account. Your own challenges work without one.": "دوستوں کو دعوت دینے اور یہ دیکھنے کے لیے کہ ہر ایک کہاں کھڑا ہے، اکاؤنٹ درکار ہے۔ آپ کے اپنے چیلنجز اکاؤنٹ کے بغیر بھی چلتے ہیں۔",
+    "Could not save on this device. Free some storage and try again.": "اس ڈیوائس پر محفوظ نہیں ہو سکا۔ کچھ جگہ خالی کریں اور دوبارہ کوشش کریں۔",
+    "Could not open your data on this device. Connect to the internet once and try again.": "اس ڈیوائس پر آپ کا ڈیٹا نہیں کھل سکا۔ ایک بار انٹرنیٹ سے جڑیں اور دوبارہ کوشش کریں۔",
+    "Sign in to back up your progress": "اپنی پیش رفت کا بیک اپ رکھنے کے لیے سائن اِن کریں",
+    "You can use Hasanath without an account. Your Salah log, challenges and charity are then saved on this device only. Sign in or create an account to back them up and to have them on every device. What you have saved comes with you.": "آپ حسنات کو اکاؤنٹ کے بغیر استعمال کر سکتے ہیں۔ اس صورت میں آپ کا نماز ریکارڈ، چیلنجز اور صدقہ صرف اسی ڈیوائس پر محفوظ ہوتے ہیں۔ ان کا بیک اپ رکھنے اور انہیں ہر ڈیوائس پر پانے کے لیے سائن اِن کریں یا اکاؤنٹ بنائیں۔ جو کچھ آپ نے محفوظ کیا ہے وہ آپ کے ساتھ آئے گا۔",
     "You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.": "آپ حسنات کو بطور مہمان آزما رہے ہیں۔ اپنا نماز ریکارڈ، چیلنجز، بُک مارکس اور ترتیبات محفوظ رکھنے اور ہر ڈیوائس پر پانے کے لیے سائن اِن کریں یا اکاؤنٹ بنائیں۔ جو کچھ آپ ابھی ترتیب دیں گے وہ آپ کے ساتھ رہے گا۔",
 
     // Posts media

@@ -108,6 +108,6 @@ module.exports = {
     handles,
     customisation,
     restoreId,
-    snapshot: { read: snapshot.read, apply: snapshot.apply },
+    snapshot: { read: snapshot.read, apply: snapshot.apply, merge: snapshot.merge, isEmpty: snapshot.isEmpty },
     limits: { set: limits.set, current: limits.current }
 };

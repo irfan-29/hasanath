@@ -93,6 +93,9 @@ for (const method of ["get", "post", "put", "patch", "delete", "all"]) {
 // years of it is larger than the default body limit. Parsed here, the general
 // parser below leaves it alone.
 app.use("/api/device/snapshot", express.json({ limit: "3mb" }));
+// What a guest kept on a device, sent once when they sign in: the same kind
+// of copy, so the same room.
+app.use("/api/device/guest", express.json({ limit: "3mb" }));
 app.use(express.json({
     verify(req, res, buf) {
         req.rawBody = buf && buf.length ? buf.toString("utf8") : "";

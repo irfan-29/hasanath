@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { stats as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
+import GuestNote from '../components/GuestNote';
 import { useErrorToast } from '../components/ToastProvider';
 import { localDateKey } from '../utils/date';
 import { t, tx } from '../i18n';
@@ -223,11 +224,11 @@ export default function StatsPage() {
     });
   }, [load]);
 
-  // isLoggedIn is not known until the shell's boot call resolves. Querying
-  // before that can show the sign-in gate to a signed-in person for a moment,
-  // or fire a 401 request for a guest.
+  // isLoggedIn is not known until the shell's boot call resolves, and until
+  // then it is not known who answers: the server, for an account in a
+  // browser, or this device, for a guest and for the app (services/device).
   useEffect(() => {
-    if (isLoggedIn) load(filters);
+    if (isLoggedIn !== null) load(filters);
     // filters deliberately excluded: changes flow through changeFilter, which
     // already reloads with the new value and marks only that section busy.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -238,33 +239,6 @@ export default function StatsPage() {
       <>
         <div className="page-header"><h1>{t('Stats')}</h1><p>{t('See where your practice is heading')}</p></div>
         <Loader variant="page" label={t('Building report')} />
-      </>
-    );
-  }
-
-  if (!isLoggedIn) {
-    return (
-      <>
-        <div className="page-header"><h1>{t('Stats')}</h1><p>{t('See where your practice is heading')}</p></div>
-        <div className="gate-notice">
-          <span className="gate-icon material-symbols-rounded" aria-hidden="true">lock</span>
-          <div className="gate-body">
-            <h2 className="gate-title">{t('Sign in to see your stats')}</h2>
-            <p className="gate-text">
-              {t('Salah, challenge and charity reports are built from your own history. Sign in to view them.')}
-            </p>
-            <div className="gate-actions">
-              <a href="/login" className="btn btn-primary">
-                <span className="material-symbols-rounded" aria-hidden="true">login</span>
-                {t('Sign in to continue')}
-              </a>
-              <a href="/register" className="btn btn-outline">
-                <span className="material-symbols-rounded" aria-hidden="true">person_add</span>
-                {t('Create account')}
-              </a>
-            </div>
-          </div>
-        </div>
       </>
     );
   }
@@ -419,6 +393,8 @@ export default function StatsPage() {
           )}
         </>
       )}
+
+      <GuestNote />
     </>
   );
 }

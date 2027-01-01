@@ -31,6 +31,17 @@
 // takes the newer copy and re-applies its own changes on top of it. It can do
 // that because, while sync is on, it keeps a list of the changes it has not
 // uploaded yet (the journal).
+//
+// Nobody signed in
+//
+// The same modules work without an account. A guest's data is a copy like an
+// account's and is answered by the same engine, but it belongs to no account
+// and never travels: it is kept on this device only (in the app's own storage
+// on a phone; in the browser's storage for this site anywhere else) and there
+// is nothing to sync. This is the one case in which a browser comes here.
+// When its owner signs in, it is added to their account and removed from the
+// device (carryGuest, below): straight away if the account holds nothing,
+// after asking if it does, because the device may have been someone else's.
 
 import { localDateKey } from '../../utils/date';
 import { t } from '../../i18n';
@@ -54,7 +65,12 @@ const START_RETRY_MS = 60 * 1000;
 // The requests this module answers, without the /api prefix.
 const PRIVATE = /^\/(challenges|charity|salah|stats|duas\/bookmarks)(\/|\?|$)/;
 
-let account = null;     // { id, username }
+// The copy that belongs to nobody: its name in the phone's storage, and the
+// key it is kept under in a browser.
+const GUEST = 'guest';
+const GUEST_KEY = 'hasanath-guest-data';
+
+let account = null;     // { id, username }, or { id: GUEST, guest: true } when nobody is signed in
 let state = null;       // the file's contents, parsed
 let engine = null;
 let engineLoading = null;
@@ -67,6 +83,9 @@ let lastError = '';
 let starting = null;    // the first copy being made, while it is
 let startError = '';    // why the last attempt failed: offline | signin | storage | engine
 let startTimer = null;
+// A guest's copy on this device while an account is signed in: '' (none, or
+// left for later), 'waiting' to be added, 'asking' the reader, 'busy' adding.
+let carry = '';
 const listeners = new Set();
 
 // ---- The phone's storage ---------------------------------------------------
@@ -94,8 +113,83 @@ function readFile(id) {
 }
 
 function writeFile() {
+  if (account.guest) {
+    guestWrite(JSON.stringify(state));
+    return;
+  }
   const ok = bridge().privateWrite(fileName(account.id), JSON.stringify(state));
   if (ok === false) throw new Error('storage');
+}
+
+// ---- The copy that belongs to nobody ---------------------------------------
+
+function guestRead() {
+  let text = '';
+  try {
+    const native = bridge();
+    text = native ? native.privateRead(GUEST) : (localStorage.getItem(GUEST_KEY) || '');
+  } catch (err) {
+    text = '';
+  }
+  if (!text) return null;
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && parsed.v === FILE_VERSION && parsed.id === GUEST && parsed.doc ? parsed : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function guestWrite(text) {
+  const native = bridge();
+  if (native) {
+    if (native.privateWrite(GUEST, text) === false) throw new Error('storage');
+    return;
+  }
+  try {
+    localStorage.setItem(GUEST_KEY, text);
+  } catch (err) {
+    throw new Error('storage');
+  }
+}
+
+function guestRemove() {
+  try {
+    const native = bridge();
+    // An empty text removes the file.
+    if (native) native.privateWrite(GUEST, '');
+    else localStorage.removeItem(GUEST_KEY);
+  } catch (err) { /* still there: offered again at the next sign-in */ }
+}
+
+function guestState() {
+  return {
+    v: FILE_VERSION,
+    id: GUEST,
+    on: true,
+    // Nothing to sync with, and so nothing to ask about.
+    sync: false,
+    asked: true,
+    // Made by the engine the first time it is needed.
+    doc: null,
+    baseRev: 0,
+    changed: false,
+    changedAt: 0,
+    firstChangeAt: 0,
+    journal: [],
+    journalComplete: false,
+    needsChoice: false,
+    syncedAt: 0,
+    startedAt: Date.now(),
+    limits: null,
+  };
+}
+
+// Whether a stored copy holds anything a person would miss (the same test as
+// isEmpty in api/services/privateSnapshot.js, on the plain object).
+function holdsData(doc) {
+  return Boolean(doc) && ['salahLog', 'challenges', 'charities', 'bookmarkDuas']
+    .some((key) => Array.isArray(doc[key]) && doc[key].length > 0);
 }
 
 function emit() {
@@ -129,6 +223,9 @@ let pendingDoc = null;
 
 function openUser() {
   if (state.limits) engine.limits.set(state.limits);
+  // A guest who has kept nothing yet has no copy: an empty one, in memory
+  // until there is something to write.
+  if (!state.doc) state.doc = engine.toStored(engine.open({}));
   user = engine.open(state.doc, (next) => { pendingDoc = next; });
 }
 
@@ -185,8 +282,11 @@ function pathForDonation(doc, path, was) {
 
 // ---- Answering requests ----------------------------------------------------
 
+// Whether this phone can keep an account's data (Settings > Storage and
+// sync). Not for a guest: their copy is on the device and nowhere else, with
+// nothing to switch.
 export function available() {
-  return Boolean(bridge() && account && account.id);
+  return Boolean(bridge() && account && account.id && !account.guest);
 }
 
 export function isOn() {
@@ -256,6 +356,10 @@ export async function request(method, path, body) {
       state.journalComplete = false;
     }
     if (!state.firstChangeAt) state.firstChangeAt = state.changedAt;
+    // The first thing a guest keeps: they are told, once, where it is kept
+    // (components/GuestDataPrompt.jsx).
+    const firstForGuest = Boolean(account.guest && write && result.status < 400 && !state.told);
+    if (firstForGuest) state.told = true;
 
     try {
       writeFile();
@@ -263,12 +367,18 @@ export async function request(method, path, body) {
       // Not written, so not done: put everything back and say so.
       state.doc = previous;
       state.journal.length = Math.min(state.journal.length, journaled);
+      if (firstForGuest) state.told = false;
       openUser();
-      return { status: 507, body: { message: t('Could not save on this phone. Free some storage and try again.') } };
+      return { status: 507, body: { message: account.guest
+        ? t('Could not save on this device. Free some storage and try again.')
+        : t('Could not save on this phone. Free some storage and try again.') } };
     }
 
     if (state.sync) schedule();
     emit();
+    if (firstForGuest && typeof window !== 'undefined') {
+      try { window.dispatchEvent(new Event('hasanath:guest-first-save')); } catch (err) { /* told next time */ }
+    }
     return result;
   });
 }
@@ -302,6 +412,8 @@ function noteLimits(limits) {
   if (!changed) return;
   state.limits = next;
   if (engine) engine.limits.set(next);
+  // A guest with nothing kept has no file, and is not given one for this.
+  if (account.guest && !holdsData(state.doc)) return;
   try { writeFile(); } catch (err) { /* kept in memory; written with the next change */ }
 }
 
@@ -349,6 +461,18 @@ async function replayOnto(remote) {
   let doc = docFrom(remote.data);
   let copy = engine.open(doc, (next) => { doc = next; });
   for (const entry of state.journal) {
+    if (entry.merge) {
+      // What a guest kept on this device, added again to the newer copy.
+      const held = doc;
+      try {
+        engine.snapshot.merge(copy, entry.merge);
+        await copy.save();
+      } catch (err) {
+        doc = held;
+        copy = engine.open(doc, (next) => { doc = next; });
+      }
+      continue;
+    }
     let path = entry.p;
     if (entry.don) {
       path = pathForDonation(doc, entry.p, entry.don);
@@ -656,6 +780,11 @@ export async function setSync(on, keep) {
 export function status() {
   return {
     available: available(),
+    // Nobody is signed in: the copy on this device is all there is.
+    guest: Boolean(account && account.guest),
+    // A guest's copy on this device, and an account now signed in:
+    // 'waiting', 'asking', 'busy', or ''.
+    carry,
     on: isOn(),
     // The first copy: being made now, or why it could not be made.
     starting: Boolean(starting),
@@ -690,22 +819,33 @@ export function connect(send) {
 // so by the time a page asks for anything the answer to "is this phone keeping
 // the data?" is already known.
 export function setAccount(session) {
-  const id = session && session.isLoggedIn && session.id ? String(session.id) : null;
+  const signedIn = Boolean(session && session.isLoggedIn && session.id);
+  // Known to be signed out (not merely not yet known): the guest's copy.
+  const id = signedIn ? String(session.id) : (session && session.isLoggedIn === false ? GUEST : null);
   if (account && account.id === id) {
-    if (account && session) account.username = session.username || account.username;
+    if (account && session && !account.guest) account.username = session.username || account.username;
     // The same account, still without its copy on this phone (the last try
     // failed, or the session had run out): try again now.
-    if (id && bridge() && !isOn()) begin();
+    if (signedIn && bridge() && !isOn()) begin();
     return;
   }
   if (timer) { clearTimeout(timer); timer = null; }
   if (startTimer) { clearTimeout(startTimer); startTimer = null; }
-  account = id ? { id, username: (session && session.username) || '' } : null;
+  account = id ? { id, username: (session && session.username) || '', guest: id === GUEST } : null;
   state = null;
   user = null;
   lastError = '';
   startError = '';
-  if (id && bridge()) {
+  // Somebody has signed in on a device that holds a guest's copy: it waits
+  // to be added to their account (components/GuestDataPrompt.jsx).
+  carry = signedIn && holdsData((guestRead() || {}).doc) ? 'waiting' : '';
+  if (id === GUEST) {
+    const stored = guestRead();
+    state = stored || guestState();
+    if (!Array.isArray(state.journal)) state.journal = [];
+    // With something kept, fetch the engine now rather than on the first tap.
+    if (stored) loadEngine().catch(() => {});
+  } else if (id && bridge()) {
     const stored = readFile(id);
     if (stored && stored.on && stored.doc) {
       state = stored;
@@ -725,6 +865,102 @@ export function setAccount(session) {
       begin();
     }
   }
+  emit();
+}
+
+// ---- A guest's copy, and the account they sign in to ------------------------
+
+// Add what was kept on this device before signing in to the account now
+// signed in, and remove it from the device. `agreed` is the reader's own yes,
+// needed when the account already holds something. Resolves to
+// { outcome: 'done', added } | { outcome: 'ask' } | { outcome: 'none' }, and
+// throws if it could not be done (the copy stays where it is).
+//
+// Where this phone keeps the account's data, it is added to the phone's copy
+// and syncs like any other change (with Cloud sync off it stays on the
+// phone, as everything does). Anywhere else the server adds it.
+export async function carryGuest(agreed) {
+  if (!account || account.guest) return { outcome: 'none' };
+  const forId = account.id;
+  const stored = guestRead();
+  if (!stored || !holdsData(stored.doc)) {
+    carry = '';
+    emit();
+    return { outcome: 'none' };
+  }
+  carry = 'busy';
+  emit();
+  try {
+    await loadEngine();
+    // The account's first copy may be on its way to this phone.
+    if (starting) await starting.catch(() => {});
+    if (!account || account.id !== forId) throw new Error('changed');
+    const data = engine.snapshot.read(engine.open(stored.doc));
+
+    let result;
+    if (isOn()) {
+      result = await inTurn(async () => {
+        if (!user) openUser();
+        if (!engine.snapshot.isEmpty(user) && agreed !== true) return { outcome: 'ask' };
+        const previous = state.doc;
+        const journaled = state.journal.length;
+        pendingDoc = null;
+        let added;
+        try {
+          added = engine.snapshot.merge(user, data);
+          await user.save();
+        } catch (err) {
+          openUser();
+          throw err;
+        }
+        state.doc = pendingDoc || engine.toStored(user);
+        pendingDoc = null;
+        state.changed = true;
+        state.changedAt = Date.now();
+        if (!state.firstChangeAt) state.firstChangeAt = state.changedAt;
+        // Listed with the other changes not yet uploaded, so that it is
+        // added again if the cloud copy turns out to have moved on.
+        if (state.sync && state.journalComplete && state.journal.length < JOURNAL_MAX) {
+          state.journal.push({ merge: data, d: localDateKey() });
+        } else {
+          state.journalComplete = false;
+        }
+        try {
+          writeFile();
+        } catch (err) {
+          state.doc = previous;
+          state.journal.length = Math.min(state.journal.length, journaled);
+          openUser();
+          throw new Error('storage');
+        }
+        return { outcome: 'done', added };
+      });
+      if (result.outcome === 'done' && state.sync) schedule();
+    } else {
+      if (!network) throw new Error('offline');
+      const answer = await ask('POST', '/device/guest', agreed === true ? { data, merge: true } : { data });
+      result = answer && answer.ok ? { outcome: 'done', added: answer.added } : { outcome: 'ask' };
+    }
+
+    if (result.outcome === 'done') {
+      guestRemove();
+      carry = '';
+    } else {
+      carry = 'asking';
+    }
+    return result;
+  } catch (err) {
+    carry = 'waiting';
+    throw err;
+  } finally {
+    emit();
+  }
+}
+
+// "Not now": the copy stays on the device, is shown again to whoever uses the
+// app signed out, and is offered again at the next sign-in.
+export function carryLater() {
+  carry = '';
   emit();
 }
 

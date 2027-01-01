@@ -237,8 +237,8 @@ function tourCards(guest) {
   if (guest) {
     cards.push({
       icon: 'account_circle',
-      title: t('Sign in to keep your progress'),
-      text: t('You are trying Hasanath as a guest. Sign in or create an account to keep your Salah log, challenges, bookmarks and settings, and to have them on every device. What you set up now comes with you.'),
+      title: t('Sign in to back up your progress'),
+      text: t('You can use Hasanath without an account. Your Salah log, challenges and charity are then saved on this device only. Sign in or create an account to back them up and to have them on every device. What you have saved comes with you.'),
     });
   }
   return cards;
