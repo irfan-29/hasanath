@@ -7,6 +7,7 @@ import {
 } from '../services/api';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useToast, useErrorToast } from '../components/ToastProvider';
+import { celebrate } from '../services/celebrate';
 import { useSession } from '../hooks/useSession.jsx';
 import { personName, personHandle } from '../utils/personalization';
 import Loader from '../components/Loader';
@@ -288,6 +289,10 @@ export default function ChallengesPage() {
       setList(result.challenges || []);
       if (result.checkedIn) {
         toast(forToday ? t('Checked in for today') : t('Logged for {dayFull}', { dayFull: dayFull(day) }));
+        if (forToday) {
+          const mine = (result.challenges || []).find((entry) => String(entry._id) === id);
+          celebrate(`checkin:${id}`, { size: 'small', streak: mine?.currentStreak });
+        }
       } else {
         toast(forToday ? t('Today’s check-in removed') : t('Removed {dayFull}', { dayFull: dayFull(day) }), { kind: 'delete' });
       }
@@ -312,6 +317,7 @@ export default function ChallengesPage() {
       if (result.checkedIn) {
         setCompletedOpen(true);
         toast(t('Task completed'));
+        celebrate(`task:${id}`, { size: 'small' });
       } else {
         toast(t('Task reopened'), { kind: 'delete' });
       }
@@ -578,6 +584,7 @@ export default function ChallengesPage() {
       )));
       if (result.checkedIn) {
         toast(forToday ? t('Checked in for today') : t('Logged for {dayFull}', { dayFull: dayFull(date) }));
+        if (forToday) celebrate(`checkin:shared-${challenge.id}`, { size: 'small', streak: result.challenge?.me?.currentStreak });
       } else {
         toast(forToday ? t('Today’s check-in removed') : t('Removed {dayFull}', { dayFull: dayFull(date) }), { kind: 'delete' });
       }

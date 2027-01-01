@@ -29,6 +29,7 @@ import OfflineNotice from './components/OfflineNotice';
 import StoragePrompt from './components/StoragePrompt';
 import PhonePrompts from './components/PhonePrompts';
 import GuestDataPrompt from './components/GuestDataPrompt';
+import Celebration from './components/Celebration';
 import * as phonePrompts from './services/phonePrompts';
 import Welcome, { guestWelcomed } from './components/Welcome';
 import { retryPendingTranslation } from './services/readingLanguage';
@@ -561,6 +562,7 @@ function Shell() {
           }}
         />
       )}
+      <Celebration />
       </ConfirmProvider>
       </ToastProvider>
       </NotificationProvider>

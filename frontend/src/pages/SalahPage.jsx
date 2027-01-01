@@ -10,12 +10,24 @@ import FormSelect from '../components/FormSelect';
 import { localDateKey, shiftDateKey } from '../utils/date';
 import { t, dayLabel, dirIcon } from '../i18n';
 import useFillScreen from '../hooks/useFillScreen';
+import { celebrate } from '../services/celebrate';
 
 const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 
 // Drawn before the first response arrives, so the card does not jump from an
 // empty box to five rows. The server's list replaces it, custom salah included.
 const FALLBACK_PRAYERS = CORE_PRAYERS.map((name) => ({ name, core: true }));
+
+// The five daily prayers, every one of them logged on time. In jamath counts,
+// and so does a value of the person's own that they count as on time; a late
+// or missed one does not, and extra prayers they added are not looked at.
+function allOnTime(prayers, options, values) {
+  const good = new Set(options.filter((option) => option.bucket === 'good').map((option) => option.value));
+  const fard = prayers
+    .map((prayer, index) => ({ prayer, value: values[index] || '' }))
+    .filter(({ prayer }) => prayer.core);
+  return fard.length === CORE_PRAYERS.length && fard.every(({ value }) => good.has(value));
+}
 
 // Same idea for the status menu. These are the four standard values the server
 // always offers plus the seeded "Others"; the real list arrives with the day.
@@ -309,6 +321,11 @@ export default function SalahPage() {
       toast(nextValue
         ? t('{prayer} logged', { prayer: prayerLabel(prayer, findDate) })
         : t('{prayer} cleared', { prayer: prayerLabel(prayer, findDate) }));
+      // The status that completes a day of five prayers on time.
+      if (nextValue && !allOnTime(prayers, options, values)
+        && allOnTime(data.prayers || prayers, data.options || options, data.values || [])) {
+        celebrate(`salah:${findDate}`, { streak: data.streak });
+      }
     } catch (err) {
       const code = err?.body?.error;
       setError(code === 'future-date'

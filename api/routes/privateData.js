@@ -418,12 +418,16 @@ function register(app, deps) {
         const settings = userData.salahSettings(req);
         const prayers = salahModel.prayerList(settings);
         const day = userData.resolveSalahDay(iso);
+        const log = userData.salahLog(req);
         return {
             date: day.label || iso,
             isoDate: iso,
             prayers,
             options: salahModel.optionList(settings),
-            values: salahModel.valuesForDay(userData.salahLog(req), iso, prayers.length),
+            values: salahModel.valuesForDay(log, iso, prayers.length),
+            // Days in a row, this one among them, with all five on time. The
+            // page shows it when it celebrates such a day.
+            streak: salahModel.onTimeStreak(settings, log, iso),
             canManage: Boolean(req.isAuthenticated && req.isAuthenticated())
         };
     }

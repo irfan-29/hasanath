@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import FormSelect from '../components/FormSelect';
 import ShareSheet from '../components/ShareSheet';
 import { useToast } from '../components/ToastProvider';
+import { celebrate } from '../services/celebrate';
 import { settings as settingsApi } from '../services/api';
 import { useDuaBookmarks } from '../hooks/useDuaBookmarks';
 import { canVibrate, click, keepAwake, vibrate } from '../services/haptics';
@@ -238,9 +239,12 @@ export default function DhikrDuaPage() {
 
     // The tasbih after salah (33, 33, 34) can flow on by itself.
     const order = TASBIH_ORDER.indexOf(presetId);
-    if (kind === 'done' && prefs.autoNext && order >= 0 && order < TASBIH_ORDER.length - 1) {
+    const flowsOn = prefs.autoNext && order >= 0 && order < TASBIH_ORDER.length - 1;
+    if (kind === 'done' && flowsOn) {
       window.setTimeout(() => setPresetId(TASBIH_ORDER[order + 1]), 900);
     }
+    // A target reached. When the tasbih flows on, the moment is the end of its last part.
+    if (kind === 'done' && !flowsOn) celebrate(`dhikr:${presetId}`);
   }, [count, preset.target, presetId, prefs.vibrate, prefs.sound, prefs.autoNext]);
 
   // Eyes-closed mode: the whole screen counts, the screen stays awake, and in

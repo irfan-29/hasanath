@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { charity as api, ApiError } from '../services/api';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useToast, useErrorToast } from '../components/ToastProvider';
+import { celebrate } from '../services/celebrate';
 import { useSession } from '../hooks/useSession.jsx';
 import Loader from '../components/Loader';
 import GuestNote from '../components/GuestNote';
@@ -782,8 +783,10 @@ export default function CharityPage() {
       const payload = await api.list();
       setData(payload);
       setLoadError('');
+      return payload;
     } catch (err) {
       setLoadError(t('Could not load your charity targets.'));
+      return null;
     } finally {
       setLoading(false);
     }
@@ -847,11 +850,19 @@ export default function CharityPage() {
         date: donation.date,
         note: donation.note || ''
       };
+      // Whether this charity's target is met, in a list as the server gives it.
+      const met = (list) => {
+        const entry = (list || []).find((one) => String(one.id) === String(charityId));
+        return Boolean(entry && entry.progress && entry.progress.percent >= 100);
+      };
+      const metBefore = met(data?.charities);
       if (donationIndex != null) await api.updateDonation(charityId, donationIndex, payload);
       else await api.donate(charityId, payload);
       closeDonation();
-      await load();
+      const fresh = await load();
       toast(donationIndex != null ? t('Donation updated') : t('Donation added'));
+      // The donation that takes a target to its full amount.
+      if (!metBefore && met(fresh?.charities)) celebrate(`charity:${charityId}`);
     } catch (err) {
       setError(t('Could not save that donation.'));
     } finally {

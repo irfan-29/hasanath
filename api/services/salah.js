@@ -21,6 +21,8 @@
 // their order is purely presentation: `salahValueOrder` only changes what the
 // page and the picker show first.
 
+const { shiftDay } = require("../utils/challengeDays.js");
+
 const CORE_PRAYERS = ["Fajr", "Zuhur", "Asar", "Magrib", "Isha"];
 
 // The prayer-times service names the same five prayers Fajr, Dhuhr, Asr,
@@ -218,6 +220,43 @@ function valuesForDay(log, iso, length) {
     return parseValues(row ? row.values : "", length);
 }
 
+// The streak a day belongs to: how many days in a row, this one among them,
+// have all five fard prayers logged on time (in jamath, on time, or a value of
+// the account's own that counts as on time). 0 when the day itself is not such
+// a day. A late or missed prayer ends a run, and so does a day with one not
+// logged; prayers the account added itself are not looked at.
+//
+// The run is followed both ways from the day, so filling in a day that was
+// left out joins the days on either side of it.
+function onTimeStreak(settings, log, iso) {
+    const prayers = prayerList(settings);
+    const good = new Set(optionList(settings)
+        .filter((option) => option.bucket === "good")
+        .map((option) => option.value));
+    const days = new Map();
+    for (const row of log || []) {
+        // The first row of a day is the one every other reader uses (dayRow).
+        if (row && row.date && !days.has(row.date)) days.set(row.date, row.values);
+    }
+    const allOnTime = (day) => {
+        if (!days.has(day)) return false;
+        const values = parseValues(days.get(day), prayers.length);
+        let fard = 0;
+        for (let index = 0; index < prayers.length; index += 1) {
+            if (!prayers[index].core) continue;
+            if (!good.has(values[index])) return false;
+            fard += 1;
+        }
+        return fard === CORE_PRAYERS.length;
+    };
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || "")) || !allOnTime(iso)) return 0;
+    let count = 1;
+    for (let day = shiftDay(iso, -1); allOnTime(day); day = shiftDay(day, -1)) count += 1;
+    for (let day = shiftDay(iso, 1); allOnTime(day); day = shiftDay(day, 1)) count += 1;
+    return count;
+}
+
 // Rebuilds a day string after the prayer list changed. Matches by name, so
 // reordering, adding or removing keeps each prayer's own status with it.
 function remapPrayers(values, oldNames, newNames) {
@@ -332,6 +371,7 @@ module.exports = {
     joinValues,
     dayRow,
     valuesForDay,
+    onTimeStreak,
     remapPrayers,
     replaceValue,
     normalisePrayers,

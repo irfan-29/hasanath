@@ -5,6 +5,7 @@ import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import { challenges as challengesApi, friendChallenges as sharedApi, quran } from '../services/api';
 import { useFavourites } from '../hooks/useFavourites';
 import { useToast } from '../components/ToastProvider';
+import { celebrate } from '../services/celebrate';
 import Loader from '../components/Loader';
 import FormSelect from '../components/FormSelect';
 import TafsirSheet from '../components/quran/TafsirSheet';
@@ -533,6 +534,9 @@ export default function SurahPage() {
       done.forEach((entry) => {
         if (entry.result.justCompleted) {
           toast(t('{challenge} complete for today', { challenge: entry.result.challenge.challenge || entry.result.challenge.name }));
+          celebrate(`ayah:${entry.shared ? 'shared-' : ''}${entry.id}`, {
+            streak: entry.shared ? entry.result.challenge.me?.currentStreak : entry.result.challenge.currentStreak
+          });
         }
       });
     }, 500);
