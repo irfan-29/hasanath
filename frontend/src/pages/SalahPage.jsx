@@ -132,11 +132,35 @@ function SalahRing({ completed, total }) {
 
 // Salah is account-only. Its overview shows the selected day's report, and
 // choosing a status writes that prayer immediately - there is no second form.
+// The ring on a phone (see "Salah: down to the foot of the screen" in
+// styles.css). It has its regular size, and grows when the screen has room
+// to spare. When the day is a little too tall for the screen, the ring gives
+// up to a third of its size so that nothing scrolls. When it is much too
+// tall (prayers of one's own added to the five), shrinking the ring would
+// not save the scrolling, so it keeps its regular size: it used to drop to
+// its smallest there, a coin above a long list.
+const RING_REGULAR = 156;
+const RING_LEAST = 100;
+function fitRing(el, room) {
+  const body = el.querySelector('.salah-overview-body');
+  const list = body ? body.querySelector('.salah-prayer-statuses') : null;
+  if (!body || !list) return;
+  const gap = parseFloat(getComputedStyle(body).rowGap) || 0;
+  // Everything in the day except the ring's own row.
+  const ringRow = body.clientHeight - list.offsetHeight - gap;
+  const other = el.offsetHeight - ringRow;
+  const next = room >= other + RING_LEAST && room < other + RING_REGULAR ? 'tight' : '';
+  if ((el.getAttribute('data-ring') || '') !== next) {
+    if (next) el.setAttribute('data-ring', next);
+    else el.removeAttribute('data-ring');
+  }
+}
+
 export default function SalahPage() {
   const { isLoggedIn } = useSession();
   const toast = useToast();
   // On a phone the day's ring and prayers reach the foot of the screen.
-  const fill = useFillScreen();
+  const fill = useFillScreen(fitRing);
 
   // Local calendar day, not UTC: a reader east of UTC was opening the tracker
   // on yesterday's date until their offset had passed.

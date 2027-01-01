@@ -9111,6 +9111,68 @@ body {
 }
 .welcome-script .welcome-choice-note { font-size: 0.72rem; }
 
+/* A translation, shown as its first ayah with the language and the
+   translator under it. More than one can be ticked. */
+.welcome-edition { padding-block: 0.55rem; }
+.welcome-edition-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.welcome-edition-sample {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: start;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.welcome-edition .welcome-choice-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.35rem;
+  font-size: 0.76rem;
+}
+.welcome-edition-first {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.14);
+  color: var(--color-primary-dark);
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+[data-theme="dark"] .welcome-edition-first { color: var(--color-primary-light); }
+
+/* A row that opens a list rather than being a choice itself, so it ends in
+   an arrow: every other language, and the calculation method. The method's
+   name is long, so what is said about it goes under it; "More languages"
+   and the count share a line while there is room. */
+.welcome-method .welcome-choice-label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+}
+.welcome-method .welcome-choice-name { font-size: 0.92rem; line-height: 1.35; }
+.welcome-more .welcome-choice-label { flex-wrap: wrap; row-gap: 0; }
+.welcome-more .welcome-choice-note,
+.welcome-method .welcome-choice-note { font-size: 0.76rem; }
+.welcome-more-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+[data-theme="dark"] .welcome-more-icon { color: var(--color-primary-light); }
+/* The drawn globe, at the size of the icon it stands in for. */
+.welcome-glyph { width: 1.35rem; height: 1.35rem; }
+.welcome-icon .welcome-glyph { width: 2.2rem; height: 2.2rem; }
+
 /* Three sizes side by side, each under a letter of about that size. */
 .welcome-sizes,
 .welcome-themes {
@@ -21930,6 +21992,48 @@ html[dir="rtl"] .ayah-turn.is-next { animation: turn-from-left 0.26s cubic-bezie
   gap: 0.15rem;
 }
 
+/* ---- Every translation, by language (components/TranslationSheet.jsx) ----
+   The same sheet and rows. Its height is fixed so it does not jump between
+   the list of languages and one language's few translations. */
+.translation-sheet { height: min(82dvh, 760px); }
+.translation-sheet .sheet-head { align-items: center; }
+.translation-sheet .sheet-heading { flex: 1 1 auto; }
+.translation-sheet .sheet-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.55rem;
+  margin: 0;
+}
+.sheet-back { margin-inline-end: -0.2rem; }
+/* A language's name in its own script, beside the English one. */
+.translation-own {
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.translation-language .sheet-option-text { flex: 1 1 auto; }
+.translation-language .translation-own { flex: 0 1 auto; min-width: 0; text-align: end; }
+.translation-sheet .sheet-option > .material-symbols-rounded { color: var(--color-text-muted); }
+.translation-sheet .sheet-option.is-selected > .material-symbols-rounded,
+.translation-sheet .sheet-option > .translation-has { color: var(--color-primary); }
+[data-theme="dark"] .translation-sheet .sheet-option.is-selected > .material-symbols-rounded,
+[data-theme="dark"] .translation-sheet .sheet-option > .translation-has { color: var(--color-primary-light); }
+.translation-sheet .sheet-option > .translation-go { margin-inline-start: -0.45rem; }
+.translation-sheet .sheet-option-text .translation-sample {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: start;
+}
+/* On a touch screen the tint of a "hovered" row stays where the finger last
+   was, and in this list a tint means chosen. */
+@media (hover: none) {
+  .translation-sheet .sheet-option:not(.is-selected):hover { background: transparent; }
+}
+.translation-sheet-foot { flex: 0 0 auto; padding-top: 0.7rem; }
+.translation-sheet-foot .btn { width: 100%; min-height: 3rem; justify-content: center; }
+
 /* ---- A setting chosen from a list (SettingsPage SelectRow) ---- */
 .settings-pick {
   position: relative;
@@ -22871,6 +22975,58 @@ html[dir="rtl"] .post-photo-nav .material-symbols-rounded { transform: scaleX(-1
 
 .post-comment-btn { display: inline-flex; align-items: center; gap: 0.3rem; margin-inline-start: 0.6rem; }
 .post-comment-btn .post-like-count { color: var(--color-text-secondary); font-size: 0.9rem; font-weight: 700; }
+
+/* ---- A post's likes and comments: two of the same thing ----
+   An icon and its number, then the next icon and its number: the same icon
+   size, the same height, one way of setting the number.
+   - The number is the app's ordinary figures. It was the tabular set, whose
+     "1" has a foot and a flag: next to everything else on the screen it read
+     as another typeface.
+   - It stays on one line. The comment button was a fixed circle, as wide as
+     its icon alone, so a count of 11 was squeezed into two lines, one digit
+     above the other. The button is as wide as the icon and the count now. */
+.post-like-wrap { gap: 0; }
+
+.post-like-count,
+.post-like-count-btn,
+.post-comment-btn .post-like-count {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* The like count: tight against its heart, a full finger high to tap. */
+.post-like-count-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  margin-inline-start: -0.1rem;
+  padding: 0 0.3rem;
+}
+
+.post-like-wrap > span.post-like-count { padding-inline: 0.2rem 0.3rem; }
+
+.post-card-actions .post-like .material-symbols-rounded,
+.post-card-actions .post-comment-btn .material-symbols-rounded { font-size: 1.2rem; }
+
+.post-card-actions .post-comment-btn {
+  width: auto;
+  min-width: 34px;
+  height: 34px;
+  margin-inline-start: 0.4rem;
+  padding: 0 0.42rem;
+  gap: 0.28rem;
+  border-radius: 999px;
+  font-family: inherit;
+}
 
 .post-ayah-card {
   display: grid;
@@ -24367,9 +24523,18 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .salah-overview.is-flat > .salah-overview-head { margin-bottom: 1rem; }
   .salah-overview.is-flat > .salah-overview-body {
     flex: 1 1 auto;
-    grid-template-rows: minmax(5.75rem, 1fr) auto;
+    /* The ring's regular size, as it always was on a phone; it grows when
+       the screen has room. */
+    grid-template-rows: minmax(156px, 1fr) auto;
     align-items: stretch;
     gap: 0.9rem;
+  }
+  /* A day that is a little too tall for the screen: the ring gives some of
+     its size, so nothing scrolls (pages/SalahPage.jsx decides, fitRing). A
+     day that is much too tall, with prayers of one's own added, scrolls and
+     keeps the regular ring. */
+  .salah-overview.is-flat[data-ring="tight"] > .salah-overview-body {
+    grid-template-rows: minmax(100px, 1fr) auto;
   }
   .salah-overview.is-flat .salah-ring {
     container-type: size;
@@ -24380,8 +24545,8 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
     aspect-ratio: 1;
   }
   /* The figures keep their share of the ring as it grows or shrinks. */
-  .salah-overview.is-flat .salah-ring-label strong { font-size: max(25cqmin, 1.45rem); }
-  .salah-overview.is-flat .salah-ring-label span { font-size: max(8cqmin, 0.62rem); }
+  .salah-overview.is-flat .salah-ring-label strong { font-size: 25cqmin; }
+  .salah-overview.is-flat .salah-ring-label span { font-size: 8cqmin; }
   .salah-overview.is-flat .salah-ring-label em { font-size: max(6cqmin, 0.5rem); }
   /* A prayer is never less than a finger high (44px); on a taller screen it
      takes a little more. */

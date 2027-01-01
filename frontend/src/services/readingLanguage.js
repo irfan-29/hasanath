@@ -9,6 +9,16 @@ import { api } from './api';
 import * as answers from './offline/answers';
 import { setLanguage } from '../i18n';
 
+// The edition that goes with each app language, as the server has it
+// (api/services/languageEditions.js). The first-time setup offers all three
+// whichever language the app is in. Each is the "id:language:author" value
+// the settings keep.
+export const LANGUAGE_EDITIONS = {
+  en: 'eng-abdullahyusufal:English:Abdullah Yusuf Ali',
+  ta: 'tam-abdulhameedbaqa:Tamil:Abdulhameed Baqavi',
+  ur: 'urd-fatehmuhammadja:Urdu:Fateh Muhammad Jalandhry',
+};
+
 const PENDING = 'hasanath-translation-language';
 const PATIENCE_MS = 6000;
 
@@ -19,6 +29,12 @@ function within(promise, ms) {
   });
 }
 
+// What this device kept of the reader and the settings shows the translations
+// as they were; drop it so it is read afresh.
+export function forgetTranslations() {
+  return answers.forget(['/quran/surah/', '/quran/index', '/quran/favourites', '/settings', '/editions']);
+}
+
 // Ask the server to make the language's edition the main translation.
 // `fresh` is the first-time setup: a reader who has never changed their
 // editions is left with just that one. Returns whether it was saved; when it
@@ -27,9 +43,7 @@ export async function matchTranslation(code, fresh = false) {
   try {
     await within(api.post('/quran/translation-language', { language: code, fresh }), PATIENCE_MS);
     try { localStorage.removeItem(PENDING); } catch { /* nothing to clear */ }
-    // What this device kept of the reader and the settings now shows the old
-    // translation; drop it so it is read afresh.
-    await answers.forget(['/quran/surah/', '/quran/index', '/quran/favourites', '/settings', '/editions']);
+    await forgetTranslations();
     return true;
   } catch {
     try { localStorage.setItem(PENDING, JSON.stringify({ code, fresh })); } catch { /* no storage */ }

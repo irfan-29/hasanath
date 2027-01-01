@@ -296,7 +296,7 @@ Full steps are in `docs/android-releases.md`. The essentials:
 - The signing key (`hasanath-release.jks`) and its password are **not** in the
   repo and must never be. It is the Play upload key, so without it no update
   can be published. Keep a backup outside the repo.
-- The current app is **1.2.3** (versionCode 15); 1.1 was the first Google Play build. It
+- The current app is **1.2.4** (versionCode 16); 1.1 was the first Google Play build. It
   has no in-app updater (Play does not allow one). 1.0 phones, installed from
   the website, are offered the website APK once through `public/android/version.json`.
 - Every release must raise the versionCode (3, 4, ...). The versionName can be
@@ -398,24 +398,53 @@ without a native reader's review, so treat wording fixes as expected.
 
 ### The first sign-in: welcome, tour, and the translation that follows the language
 
-- **Welcome** (`frontend/src/components/Welcome.jsx`). The first time an
-  account opens the app it is asked its language, its name and where it prays,
-  then shown six cards on what the app has and where to change things. The
-  language is the first page, with each language in its own words, and a tap
-  switches the app at once, so the rest is in a language the reader can read.
-  Once
-  per account, on whichever device: the server keeps `User.welcomedAt`
-  (`POST /api/account/welcomed`) and sends `session.welcome` with the start-up
-  answer. Accounts made before this exists have no `welcomedAt`, so they see
-  it once too. Never for a guest. "Skip" ends it for good. Choosing a language
-  reloads the app, so the step reached is kept on the device
-  (`localStorage['hasanath-welcome']`) and the welcome carries on from there.
-  Settings > App tour opens the six cards alone.
+- **Welcome** (`frontend/src/components/Welcome.jsx`). The first time
+  someone opens the app they are taken through a short setup, one question a
+  page, each saved as it is answered: the language, their name (accounts
+  only), where they pray, how Asr is worked out and the calculation method,
+  the Arabic script, the translations, the text size and theme, what the
+  phone may remind them about (Android app only), and a last page of places
+  to begin. The language is the first page, with each language in its own
+  words, and a tap switches the app at once, so the rest is in a language the
+  reader can read. Once per account, on whichever device: the server keeps
+  `User.welcomedAt` (`POST /api/account/welcomed`) and sends
+  `session.welcome` with the start-up answer. Accounts made before this
+  exists have no `welcomedAt`, so they see it once too. A guest gets it once
+  per device (`localStorage['hasanath-guest-welcomed']`), without the name;
+  signing up on that device afterwards asks only for the name. "Skip" ends it
+  for good. Choosing a language reloads the app, so the step reached is kept
+  on the device (`localStorage['hasanath-welcome']`) and the setup carries on
+  from there. Settings > App tour opens the six cards on what the app has.
+- **The calculation method is chosen with the first place.** Most readers
+  have never heard of one, and expect the times to agree with their masjid.
+  When the setup saves a reader's first place it asks for the method usually
+  followed there (`regionalMethod: true` on `POST /api/settings`;
+  `regionalMethod()` in `api/services/prayerTimes.js`, by the place's time
+  zone: Karachi for India, Pakistan, Bangladesh and Afghanistan, ISNA for the
+  United States and Canada, Umm Al-Qura for Saudi Arabia, and the countries
+  that have a method of their own). It is never put over a method the reader
+  chose, nor over a place they already had; a country that is not listed
+  keeps the default. The Asr page names the method, says when it is the
+  usual one there (`suggestedMethod` on `GET /api/salah-timings`) and opens
+  the list. Only the setup asks for this; the other places a location is
+  chosen leave the method alone.
+- **The translations page** shows the reader's translations and the other app
+  languages' as cards, each with its first ayah as a sample, and a row that
+  opens every language (`TranslationSheet.jsx`: the languages, then one
+  language's translations; the languages' own names are in
+  `services/editionLanguages.js`, shared with Settings > Quran). At least one
+  stays ticked, and the one shown first stays first unless it is unticked.
+  Once a reader has chosen there, going back to the language page no longer
+  puts that language's default over the choice
+  (`localStorage['hasanath-welcome-translations']`, cleared when the setup
+  ends).
 - **When the tour's facts change, change the cards.** They name tabs, icons
   and Settings sections ("the clock at the top", "under More", "Settings >
   Downloads"). Move one of those and the card is wrong.
 - **In the Android app** the "keep a backup?" question (`StoragePrompt.jsx`)
-  waits until the welcome is over.
+  waits until the welcome is over, and so do the app's questions about the
+  phone (`PhonePrompts.jsx`; see "Questions about the phone" in
+  `docs/android-releases.md`).
 - **The translation follows the app language**
   (`api/services/languageEditions.js`, `POST /api/quran/translation-language`,
   `frontend/src/services/readingLanguage.js`): English is Abdullah Yusuf Ali,

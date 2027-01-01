@@ -4008,6 +4008,20 @@ app.post("/api/settings", async function(req, res){
     if (body.locationLng !== undefined) patch.locationLng = body.locationLng;
     if (body.locationTimezone !== undefined) patch.locationTimezone = String(body.locationTimezone);
     if (body.calculationMethod !== undefined) patch.calculationMethod = Number(body.calculationMethod);
+    // The first-time setup asks for the place, and with it chooses the method
+    // usually followed there (services/prayerTimes.js), so a new reader's
+    // times agree with their masjid's without a setting they would not know
+    // to look for. Only asked for by the setup (`regionalMethod`), only for
+    // a reader's first place, and never over a method they chose themselves.
+    if (body.regionalMethod === true && patch.location && patch.calculationMethod === undefined) {
+        const regional = prayerTimes.regionalMethod(patch.locationTimezone);
+        if (regional !== null) {
+            const current = await userData.getSettings(req).catch(() => null);
+            const untouched = current && !current.location
+                && prayerTimes.methodId(current.calculationMethod) === prayerTimes.DEFAULT_METHOD;
+            if (untouched) patch.calculationMethod = regional;
+        }
+    }
     if (body.asrSchool !== undefined) patch.asrSchool = Number(body.asrSchool);
     if (body.timeFormat !== undefined) patch.timeFormat = String(body.timeFormat);
     // Whole days -2...+2; userData checks the range and drops anything else.
@@ -4225,6 +4239,7 @@ app.get("/api/salah-timings", async function(req, res){
                 longitude: null,
                 timezone: "",
                 method,
+                suggestedMethod: null,
                 school,
                 timeFormat,
                 dateKey: null,
@@ -4262,6 +4277,9 @@ app.get("/api/salah-timings", async function(req, res){
             longitude: location.longitude,
             timezone: details.timezone || location.timezone,
             method,
+            // The method usually followed at this place, or null (the setup
+            // says so beside the method in force).
+            suggestedMethod: prayerTimes.regionalMethod(location.timezone),
             school,
             timeFormat,
             // The ISO day the server resolved or the client pinned, so the date

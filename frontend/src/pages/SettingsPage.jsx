@@ -18,6 +18,7 @@ import StoragePanel from '../components/settings/StoragePanel';
 import LanguagePanel from '../components/settings/LanguagePanel';
 import * as deviceData from '../services/device';
 import { downloadTranslation, removeTranslation, translationJob, parseEditionValue, displayAuthor } from '../services/offline/downloads';
+import { LANGUAGE_PREVIEW, RTL_LANGUAGES } from '../services/editionLanguages';
 import { useDownloads, percentOf } from '../hooks/useDownloads';
 import { applyTypography } from '../services/typography';
 import { SETTINGS_SECTIONS, LANGUAGE_LISTED } from '../services/settingsSections';
@@ -100,114 +101,6 @@ function SettingsLinks({ entries, children = null }) {
     </div>
   );
 }
-
-// Native-script names shown at the right of edition rows so a language is
-// recognisable even if the English label is not. Keys match the Quran API
-// `language` field exactly.
-const LANGUAGE_PREVIEW = {
-  Achinese: 'Bahsa Acèh',
-  Afar: 'Qafaraf',
-  Afrikaans: 'Afrikaans',
-  Albanian: 'Shqip',
-  Amharic: 'አማርኛ',
-  Arabic: 'العربية',
-  Assamese: 'অসমীয়া',
-  Azerbaijani: 'Azərbaycan',
-  Bambara: 'Bamanankan',
-  Bengali: 'বাংলা',
-  Berber: 'Tamaziɣt',
-  Bosnian: 'Bosanski',
-  Bulgarian: 'Български',
-  Burmese: 'မြန်မာ',
-  Catalan: 'Català',
-  Chichewa: 'Chichewa',
-  'Chinese(simplified)': '简体中文',
-  'Chinese(traditional)': '繁體中文',
-  Croatian: 'Hrvatski',
-  Czech: 'Čeština',
-  Dagbani: 'Dagbanli',
-  Danish: 'Dansk',
-  Dari: 'دری',
-  Divehi: 'ދިވެހި',
-  Dutch: 'Nederlands',
-  English: 'English',
-  Esperanto: 'Esperanto',
-  Filipino: 'Filipino',
-  Finnish: 'Suomi',
-  French: 'Français',
-  Fulah: 'Pulaar',
-  Ganda: 'Luganda',
-  German: 'Deutsch',
-  Gujarati: 'ગુજરાતી',
-  Hausa: 'Hausa',
-  Hebrew: 'עברית',
-  Hindi: 'हिन्दी',
-  Hungarian: 'Magyar',
-  Indonesian: 'Bahasa Indonesia',
-  Iranun: 'Iranun',
-  Italian: 'Italiano',
-  Japanese: '日本語',
-  Javanese: 'Basa Jawa',
-  Kannada: 'ಕನ್ನಡ',
-  Kazakh: 'Қазақша',
-  Kendayan: 'Kendayan',
-  Khmer: 'ខ្មែរ',
-  Kinyarwanda: 'Ikinyarwanda',
-  Kirghiz: 'Кыргызча',
-  Korean: '한국어',
-  Kurdish: 'کوردی',
-  Kurmanji: 'Kurmancî',
-  Latin: 'Latina',
-  Lingala: 'Lingála',
-  Luyia: 'Luhya',
-  Macedonian: 'Македонски',
-  Malay: 'Bahasa Melayu',
-  Malayalam: 'മലയാളം',
-  Maltese: 'Malti',
-  Maranao: 'Meranaw',
-  Marathi: 'मराठी',
-  Nepali: 'नेपाली',
-  Norwegian: 'Norsk',
-  Oromo: 'Afaan Oromoo',
-  Panjabi: 'ਪੰਜਾਬੀ',
-  Persian: 'فارسی',
-  Polish: 'Polski',
-  Portuguese: 'Português',
-  Pushto: 'پښتو',
-  Romanian: 'Română',
-  Rundi: 'Ikirundi',
-  Russian: 'Русский',
-  Serbian: 'Српски',
-  Shona: 'ChiShona',
-  Sindhi: 'سنڌي',
-  Sinhala: 'සිංහල',
-  Slovak: 'Slovenčina',
-  Somali: 'Soomaali',
-  Sotho: 'Sesotho',
-  Spanish: 'Español',
-  Swahili: 'Kiswahili',
-  Swedish: 'Svenska',
-  Tajik: 'Тоҷикӣ',
-  Tamil: 'தமிழ்',
-  Tatar: 'Татарча',
-  Telugu: 'తెలుగు',
-  Thai: 'ไทย',
-  Turkish: 'Türkçe',
-  Twi: 'Twi',
-  Uighur: 'ئۇيغۇرچە',
-  Ukrainian: 'Українська',
-  Urdu: 'اردو',
-  Uzbek: 'Oʻzbekcha',
-  Vietnamese: 'Tiếng Việt',
-  Xhosa: 'isiXhosa',
-  Yau: 'Yau',
-  Yoruba: 'Yorùbá',
-  Zulu: 'isiZulu',
-};
-
-const RTL_LANGUAGES = new Set([
-  'Arabic', 'Dari', 'Divehi', 'Hebrew', 'Kurdish', 'Persian', 'Pushto', 'Sindhi', 'Uighur', 'Urdu',
-]);
 
 // Text-size picker with a live sample, one row for each kind of type the app
 // shows: the interface, the Arabic ayah and the translated text. Dragging only

@@ -214,7 +214,7 @@ living spec; update this file when a requirement changes.
   page inset by the system bars and the keyboard, and has no self-updater or
   REQUEST_INSTALL_PACKAGES permission (Play does not allow either). "Check for
   updates" opens the Play Store page. The same signed APK is on the website at
-  `public/android/Hasanath-1.2.3.apk`, which 1.0 phones are offered through
+  `public/android/Hasanath-1.2.4.apk`, which 1.0 phones are offered through
   `version.json`.
 - [x] Android 1.2 (versionCode 3): the header and tab bar run behind the
   system bars (the page gets their heights as `--safe-top` / `--safe-bottom`);
@@ -301,6 +301,14 @@ living spec; update this file when a requirement changes.
   to the admins warn when Google Play signs the app with a key the site's
   `assetlinks.json` does not list, which is when Hasanath links stop opening
   in the app. See "App Links" in `docs/android-releases.md`.
+- [x] Android 1.2.4 (versionCode 16): the three things the app asks about
+  the phone (notifications, exact alarms, opening Hasanath links) are asked
+  by the page in the app's own dialog and language, and wait for the
+  first-time setup, which asks about notifications on a page of its own
+  (`askThroughPage` in `MainActivity.java`, `HasanathAndroid.promptAnswer`,
+  `frontend/src/components/PhonePrompts.jsx`). Android's own dialog is kept
+  for a page that cannot ask. See "Questions about the phone" in
+  `docs/android-releases.md`.
 - [x] Offline shell: the service worker stores Bootstrap (`/vendor/`) and the
   script and styles each page names, and falls back to the stored page when
   the network does not answer within 4.5 s.

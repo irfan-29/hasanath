@@ -132,13 +132,49 @@ to 1.10 it dropped what it found. Which posts a reader is told about
 (everyone, friends only, off) is an account choice the server applies when a
 post is published, so the app has nothing to decide there.
 
+## Questions about the phone
+
+The app asks three things about the phone: may it send notifications
+(Android 13 and later), may it set exact alarms so prayer reminders come on
+the minute (Android 12 and later), and should Hasanath links open in the app.
+Up to 1.2.3 each was an Android dialog, which cannot be given the app's look
+or language, and the first of them came up over the first page of the
+first-time setup.
+
+From 1.2.4 (versionCode 16) the app hands the question to the page instead:
+`askThroughPage(kind, otherwise)` in `MainActivity.java` calls
+`window.__hsAsk(kind)` with `notifications`, `exactAlarms` or `links`. The
+page (`frontend/src/services/phonePrompts.js`) answers `true` when it will
+ask, and asks in the app's own dialog (`PhonePrompts.jsx`), one question at a
+time, after the first-time setup and the backup question. The reader's answer
+comes back through `HasanathAndroid.promptAnswer(kind, yes)`, and the app
+does what "yes" means: Android's permission prompt, the "Alarms & reminders"
+screen, or the "Open by default" screen.
+
+- The first-time setup asks about notifications on a page of its own. When it
+  ends, the waiting question is answered without being put again: "yes" if
+  notifications were allowed there (so the app goes on to the exact alarms),
+  "no" if the reader said not now. A reader who skips the setup before that
+  page is asked once it closes.
+- A question counts as asked once it is answered. One that was still waiting
+  when the app was closed is asked again at the next start.
+- A page that cannot ask (an older copy of the site, a browser error page)
+  answers nothing, and the app shows Android's dialog as before
+  (`showOwnDialog`), with the app's rounded card and accent colour.
+- An app before 1.2.4 has no `promptAnswer`, so the page tells it `false` and
+  it shows its own dialog.
+
+The wording is in the page, in the three languages. The English is also in
+`MainActivity.java` for the fallback: keep the two the same.
+
 ## App Links
 
 Only hosts that serve `/.well-known/assetlinks.json` themselves are declared
 (`hasanath.app`, and the API host for old share links). A host that merely
 redirects cannot be verified and would appear switched off under "Supported
 web addresses". `checkLinkHandling()` offers the system screen, once per app
-version, if any declared address is still off.
+version, if any declared address is still off (asked through the page from
+1.2.4; see "Questions about the phone").
 
 The site must also list the key the app is signed with. Google Play signs the
 app with its own key, not the upload key, and can come to use a new one (an

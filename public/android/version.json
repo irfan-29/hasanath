@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "1.2.3",
-  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.3.apk",
-  "sha256": "2b8c43b802f4f130671f9ad59c1cd6488f8d01263739e4aa07daeb76934e8ce9",
-  "notes": "Helps keep Hasanath links opening in the app",
+  "versionCode": 16,
+  "versionName": "1.2.4",
+  "apkUrl": "https://hasanath.app/android/Hasanath-1.2.4.apk",
+  "sha256": "610b70974052c89e40563d367813a7b59d35f08a48b752d243265c82d1603323",
+  "notes": "Questions about notifications and reminders now look like the rest of the app",
   "minSupportedVersionCode": 1
 }

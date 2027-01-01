@@ -27,6 +27,8 @@ import { keepForLater } from './services/offline/ahead';
 import * as outbox from './services/offline/outbox';
 import OfflineNotice from './components/OfflineNotice';
 import StoragePrompt from './components/StoragePrompt';
+import PhonePrompts from './components/PhonePrompts';
+import * as phonePrompts from './services/phonePrompts';
 import Welcome, { guestWelcomed } from './components/Welcome';
 import { retryPendingTranslation } from './services/readingLanguage';
 import * as typography from './services/typography';
@@ -391,6 +393,10 @@ function Shell() {
   // (components/StoragePrompt.jsx). The announcement popup waits for it.
   const [backupAsked, setBackupAsked] = useState(() => deviceData.status().ask);
   useEffect(() => deviceData.subscribe(() => setBackupAsked(deviceData.status().ask)), []);
+  // And whether the app has a question about the phone waiting
+  // (components/PhonePrompts.jsx), which the announcement popup waits for too.
+  const [phoneAsked, setPhoneAsked] = useState(() => phonePrompts.pending().length > 0);
+  useEffect(() => phonePrompts.subscribe(() => setPhoneAsked(phonePrompts.pending().length > 0)), []);
 
   const session = meta && meta.session ? meta.session : null;
   const welcomeDue = Boolean(session && session.isLoggedIn && session.welcome && !meta.offline && !welcomeClosed);
@@ -478,7 +484,7 @@ function Shell() {
       <ToastProvider>
       <ConfirmProvider>
         <Navbar session={resolved} />
-        <AnnouncementBanner holdPopup={welcomeDue || guestWelcomeDue || tourOpen || backupAsked} />
+        <AnnouncementBanner holdPopup={welcomeDue || guestWelcomeDue || tourOpen || backupAsked || phoneAsked} />
         <div className="main-content">
         <OfflineNotice />
         <Routes>
@@ -522,6 +528,10 @@ function Shell() {
       {/* Once per account on a phone: whether to keep Cloud sync on. It waits
           for the welcome, so a new reader is asked one thing at a time. */}
       <StoragePrompt hold={welcomeDue || guestWelcomeDue || tourOpen} />
+      {/* What the Android app asks about the phone (notifications, exact
+          timing, links), in the app's own dialog. One question at a time:
+          after the welcome, and after the backup question. */}
+      <PhonePrompts hold={welcomeDue || guestWelcomeDue || tourOpen || backupAsked} />
       {(welcomeDue || guestWelcomeDue || tourOpen) && (
         <Welcome
           session={session || {}}

@@ -15,6 +15,13 @@ import { useCallback, useLayoutEffect, useRef } from 'react';
 //   const fill = useFillScreen();
 //   <div ref={fill} className="...">
 //
+// A page that has to decide something from that height (the Salah ring: fill,
+// give a little, or keep its size and let the page scroll) passes a function;
+// it is called with the element and the room, in pixels, after every
+// measurement:
+//
+//   const fill = useFillScreen(fitRing);
+//
 // The "foot" is read from the page, not assumed: the room the shell keeps
 // under the content for the tab bar, the audio bar and a pinned announcement
 // is the bottom padding of .main-content, so it is right with any of them
@@ -39,9 +46,12 @@ function spaceBelow(el, main) {
   return below;
 }
 
-export default function useFillScreen() {
+export default function useFillScreen(onMeasure) {
   const node = useRef(null);
   const watch = useRef(null);
+  // The latest function, without making the measuring depend on it.
+  const after = useRef(onMeasure);
+  after.current = onMeasure;
 
   const measure = useCallback(() => {
     const el = node.current;
@@ -57,6 +67,7 @@ export default function useFillScreen() {
       if (next) el.style.setProperty('--fill-height', next);
       else el.style.removeProperty('--fill-height');
     }
+    if (typeof after.current === 'function') after.current(el, room);
   }, []);
 
   // A ref callback, so the measuring starts when the element appears (after a

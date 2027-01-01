@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
-import { matchTranslation } from '../services/readingLanguage';
+import { matchTranslation, forgetTranslations, LANGUAGE_EDITIONS } from '../services/readingLanguage';
+import { LANGUAGE_PREVIEW } from '../services/editionLanguages';
 import { inAndroidApp } from '../services/offline/auto';
+import { displayAuthor } from '../services/offline/downloads';
 import {
   applyTypography,
   APP_FONT_STORAGE_KEY,
@@ -12,6 +14,10 @@ import {
 } from '../services/typography';
 import LocationPicker from './LocationPicker';
 import LogoMark from './LogoMark';
+import PickerSheet from './PickerSheet';
+import TranslationSheet from './TranslationSheet';
+import { useErrorToast } from './ToastProvider';
+import * as phonePrompts from '../services/phonePrompts';
 import { LANGUAGES, chosenLanguage, setLanguage, dirIcon, t, tx } from '../i18n';
 
 // The first time someone opens the app: a short setup that makes it theirs.
@@ -25,8 +31,11 @@ import { LANGUAGES, chosenLanguage, setLanguage, dirIcon, t, tx } from '../i18n'
 //   language   the app and the Qur'an translation
 //   name       what to call the reader (accounts only)
 //   place      where they pray, for prayer times and reminders
-//   prayer     how the Asr time is worked out
+//   prayer     how the Asr time is worked out, and the calculation method
+//              (the one usual for the place is chosen with it; see savePlace)
 //   quran      the Arabic script the Qur'an is shown in
+//   translation  the translations shown under each ayah: the reader's own,
+//              the other app languages', and every other language in a list
 //   look       the text size, and light or dark
 //   reminders  what the phone may remind them about (Android app only)
 //   begin      what the app has, as buttons that open it
@@ -52,6 +61,23 @@ import { LANGUAGES, chosenLanguage, setLanguage, dirIcon, t, tx } from '../i18n'
 
 const KEPT = 'hasanath-welcome';
 const GUEST_DONE = 'hasanath-guest-welcomed';
+// Set once the reader has chosen translations here, so going back to the
+// language page does not put that language's default over their choice.
+const CHOSE_TRANSLATIONS = 'hasanath-welcome-translations';
+
+function choseTranslations(accountId) {
+  try { return localStorage.getItem(CHOSE_TRANSLATIONS) === accountId; } catch { return false; }
+}
+
+function keepChoseTranslations(accountId) {
+  try {
+    if (accountId === null) localStorage.removeItem(CHOSE_TRANSLATIONS);
+    else localStorage.setItem(CHOSE_TRANSLATIONS, accountId);
+  } catch { /* no storage: the language page keeps its usual behaviour */ }
+}
+
+// A translation is kept as "id:language:author".
+const editionId = (value) => String(value || '').split(':')[0];
 
 // The Arabic scripts the Qur'an can be shown in (TARTEEL_FONTS in
 // api/app.js), named as Settings > Quran names them, and the line each is
@@ -114,7 +140,7 @@ function stepsFor(guest) {
   if (!guest && guestWelcomed()) return ['name'];
   const steps = ['language'];
   if (!guest) steps.push('name');
-  steps.push('place', 'prayer', 'quran', 'look');
+  steps.push('place', 'prayer', 'quran', 'translation', 'look');
   if (phoneBridge()) steps.push('reminders');
   steps.push('begin');
   return steps;
@@ -231,8 +257,27 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
   const [switching, setSwitching] = useState('');
   const [place, setPlace] = useState({ loading: true, label: '' });
   // How Asr is worked out, and (once a place is known) when it is today.
-  const [prayer, setPrayer] = useState({ loading: true, schools: ASR_SCHOOLS, school: 0, asr: '' });
+  // The calculation method comes with it: the one in force, the list, and
+  // the one usually followed at the place (null when there is none).
+  const [prayer, setPrayer] = useState({
+    loading: true, schools: ASR_SCHOOLS, school: 0, asr: '', method: null, methods: [], suggested: null,
+  });
+  const [methodOpen, setMethodOpen] = useState(false);
   const [script, setScript] = useState('');
+  // The reader's translations, null until they are read; the one shown
+  // first; and the cards on the page, which keep their places while they are
+  // ticked and unticked.
+  const [editions, setEditions] = useState(null);
+  const [editionsFailed, setEditionsFailed] = useState(false);
+  const [primary, setPrimary] = useState('');
+  const [offered, setOffered] = useState([]);
+  // Every language's translations: null while loading, false if it failed.
+  const [catalogue, setCatalogue] = useState(null);
+  // The first ayah in each translation that has been shown.
+  const [samples, setSamples] = useState({});
+  const [moreOpen, setMoreOpen] = useState(false);
+  const askedSamples = useRef(new Set());
+  const fail = useErrorToast();
   const [size, setSize] = useState(() => nearestSize(typographyNow().appFontSize));
   const [look, setLook] = useState(theme);
   const [phone, setPhone] = useState(() => { const b = phoneBridge(); return b ? readPhone(b) : null; });
@@ -252,6 +297,10 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
       schools: data && Array.isArray(data.asrSchools) && data.asrSchools.length ? data.asrSchools : ASR_SCHOOLS,
       school: data ? Number(data.school) || 0 : 0,
       asr: asr ? asr.time : '',
+      method: data && Number.isFinite(Number(data.method)) ? Number(data.method) : null,
+      methods: data && Array.isArray(data.methods) ? data.methods : [],
+      suggested: data && data.suggestedMethod !== null && data.suggestedMethod !== undefined
+        ? Number(data.suggestedMethod) : null,
     };
   }), []);
 
@@ -262,7 +311,10 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
       .then((now) => {
         if (cancelled) return;
         setPlace({ loading: false, label: now.label });
-        setPrayer({ loading: false, schools: now.schools, school: now.school, asr: now.asr });
+        setPrayer({
+          loading: false, schools: now.schools, school: now.school, asr: now.asr,
+          method: now.method, methods: now.methods, suggested: now.suggested,
+        });
       })
       .catch(() => {
         if (cancelled) return;
@@ -285,6 +337,77 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
     return () => { cancelled = true; };
   }, [step, script]);
 
+  // The first ayah in each of these translations, asked for once each. One
+  // that cannot be read is answered with nothing, so it is not asked again.
+  const needSamples = useCallback((ids) => {
+    const fresh = ids.filter((id) => id && !askedSamples.current.has(id));
+    if (!fresh.length) return;
+    fresh.forEach((id) => askedSamples.current.add(id));
+    for (let i = 0; i < fresh.length; i += 25) {
+      const chunk = fresh.slice(i, i + 25);
+      api.get(`/editions/previews?names=${chunk.map((id) => encodeURIComponent(id)).join(',')}`)
+        .then((result) => (result && result.previews) || {}, () => ({}))
+        .then((previews) => {
+          setSamples((current) => ({
+            ...current,
+            ...Object.fromEntries(chunk.map((id) => [id, previews[id] || ''])),
+          }));
+        });
+    }
+  }, []);
+
+  // The translations the reader has, and the list of every language's.
+  useEffect(() => {
+    if (step !== 'translation' || editions) return undefined;
+    let cancelled = false;
+    const show = (list, first) => {
+      if (cancelled) return;
+      const mine = [...list].sort((a, b) => (editionId(b) === editionId(first)) - (editionId(a) === editionId(first)));
+      const have = new Set(mine.map(editionId));
+      // The app's own language first, then the other two.
+      const others = [code, 'en', 'ta', 'ur']
+        .map((language) => LANGUAGE_EDITIONS[language])
+        .filter((value, index, all) => value && all.indexOf(value) === index && !have.has(editionId(value)));
+      setEditions(mine);
+      setPrimary(first || mine[0] || '');
+      setOffered([...mine, ...others]);
+    };
+    setEditionsFailed(false);
+    api.get('/settings')
+      .then((data) => {
+        const saved = data && data.settings ? data.settings : {};
+        const list = Array.isArray(saved.favoriteEdition) ? saved.favoriteEdition.filter(Boolean) : [];
+        show(list.length ? list : [LANGUAGE_EDITIONS.en], saved.primaryTranslation || '');
+      })
+      // Not knowing what the reader has, nothing is offered: a tick here
+      // would be saved as the whole list, over translations never shown.
+      .catch(() => { if (!cancelled) setEditionsFailed(true); });
+    return () => { cancelled = true; };
+  }, [step, editions, code]);
+
+  useEffect(() => {
+    if (step !== 'translation' || catalogue !== null) return undefined;
+    let cancelled = false;
+    api.get('/editions')
+      .then((result) => {
+        if (cancelled) return;
+        const groups = result && result.groups && Object.keys(result.groups).length ? result.groups : false;
+        if (result && result.previews) {
+          Object.keys(result.previews).forEach((id) => askedSamples.current.add(id));
+          setSamples((current) => ({ ...result.previews, ...current }));
+        }
+        setCatalogue(groups);
+      })
+      .catch(() => { if (!cancelled) setCatalogue(false); });
+    return () => { cancelled = true; };
+  }, [step, catalogue]);
+
+  // A sample line for each card on the page.
+  const offeredIds = offered.map(editionId).join(',');
+  useEffect(() => {
+    if (step === 'translation' && offeredIds) needSamples(offeredIds.split(','));
+  }, [step, offeredIds, needSamples]);
+
   // Notifications can be allowed in Android's own dialog or settings while
   // this page waits, so the phone is asked again whenever the app comes back.
   const rereadPhone = useCallback(() => {
@@ -293,6 +416,9 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
   }, []);
   useEffect(() => {
     if (step !== 'reminders') return undefined;
+    // This page is where notifications are asked about, so the app's own
+    // question about them is not put again once the setup ends.
+    phonePrompts.askedInSetup('notifications');
     rereadPhone();
     const onVisible = () => { if (document.visibilityState === 'visible') rereadPhone(); };
     document.addEventListener('visibilitychange', onVisible);
@@ -323,6 +449,7 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
   async function finish(to) {
     setBusy(true);
     keepStep(accountId, null);
+    if (!tourOnly) keepChoseTranslations(null);
     if (!tourOnly && guest) {
       try { localStorage.setItem(GUEST_DONE, String(Date.now())); } catch { /* shown again next time */ }
     } else if (!tourOnly) {
@@ -356,17 +483,22 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
   async function switchTo(next) {
     if (next === code || switching) return;
     setSwitching(next);
-    await matchTranslation(next, true);
+    // A reader who came back here after choosing translations keeps them:
+    // the new language's is added and shown first, nothing is taken away.
+    await matchTranslation(next, !choseTranslations(accountId));
     keepStep(accountId, 'language');
     setLanguage(next);
   }
 
   // The language on screen is the one wanted: make sure its translation is
-  // the reader's, and go on.
+  // the reader's, and go on. (Not once they have chosen translations on the
+  // page for that, further on: those are what they want.)
   async function keepLanguage() {
-    setBusy(true);
-    await matchTranslation(code, true);
-    setBusy(false);
+    if (!choseTranslations(accountId)) {
+      setBusy(true);
+      await matchTranslation(code, true);
+      setBusy(false);
+    }
     after('language');
   }
 
@@ -374,12 +506,15 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
     setError('');
     try {
       // Label, coordinates and zone travel together: times are worked out
-      // from the coordinates.
+      // from the coordinates. With a reader's first place the server also
+      // chooses the calculation method usually followed there, which the
+      // next page shows and lets them change.
       await api.post('/settings', {
         location: picked.label,
         locationLat: picked.latitude,
         locationLng: picked.longitude,
         locationTimezone: picked.timezone,
+        regionalMethod: true,
       });
       setPlace({ loading: false, label: picked.label });
     } catch {
@@ -412,6 +547,47 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
       const now = await readTimes();
       setPrayer((current) => (current.school === value ? { ...current, asr: now.asr } : current));
     } catch { /* the choice is saved; only the time is not shown */ }
+  }
+
+  async function chooseMethod(value) {
+    const before = prayer.method;
+    const id = Number(value);
+    if (id === before) return;
+    setPrayer((current) => ({ ...current, method: id }));
+    const saved = await saveSetting({ calculationMethod: id }, () => setPrayer((current) => ({ ...current, method: before })));
+    if (!saved) return;
+    try {
+      const now = await readTimes();
+      setPrayer((current) => (current.method === id ? { ...current, asr: now.asr } : current));
+    } catch { /* the choice is saved; only the time is not refreshed */ }
+  }
+
+  // Tick or untick one translation. At least one stays; the one shown first
+  // stays first unless it is the one unticked.
+  async function toggleEdition(value) {
+    if (!editions) return;
+    // Over the list of every language the page is covered, so what goes
+    // wrong is said in a popup there.
+    const say = (message) => { if (moreOpen) fail(message); else setError(message); };
+    const id = editionId(value);
+    const on = editions.some((entry) => editionId(entry) === id);
+    if (on && editions.length === 1) { say(t('Keep at least one translation.')); return; }
+    const before = { editions, primary };
+    const next = on ? editions.filter((entry) => editionId(entry) !== id) : [...editions, value];
+    const first = next.find((entry) => editionId(entry) === editionId(primary)) || next[0];
+    setError('');
+    setEditions(next);
+    setPrimary(first);
+    setOffered((current) => (current.some((entry) => editionId(entry) === id) ? current : [...current, value]));
+    keepChoseTranslations(accountId);
+    try {
+      await api.post('/settings', { edition: next, primaryTranslation: first });
+      forgetTranslations();
+    } catch {
+      setEditions(before.editions);
+      setPrimary(before.primary);
+      say(t('Could not save that change.'));
+    }
   }
 
   function chooseScript(id) {
@@ -461,6 +637,20 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
   }
 
   const forward = dirIcon('arrow_forward');
+  const method = prayer.methods.find((entry) => Number(entry.id) === prayer.method) || null;
+  const closeMethod = useCallback(() => setMethodOpen(false), []);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  const chosenIds = useMemo(() => new Set((editions || []).map(editionId)), [editions]);
+  const languageCount = catalogue ? Object.keys(catalogue).length : 0;
+  // "Languages": the icon font has no globe, so it is drawn.
+  const globe = (
+    <svg className="welcome-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M3.4 12h17.2" />
+      <path d="M12 3.4c2.5 2.4 3.8 5.2 3.8 8.6s-1.3 6.2-3.8 8.6c-2.5-2.4-3.8-5.2-3.8-8.6s1.3-6.2 3.8-8.6z" />
+    </svg>
+  );
   const reminders = phone ? phone.settings : null;
   const wantsReminders = Boolean(reminders && (reminders.prayer || reminders.ayah));
 
@@ -619,8 +809,39 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
                 {tx('Asr today: {time}', { time: <strong>{prayer.asr}</strong> })}
               </p>
             )}
+            {/* How Fajr and Isha are worked out. Most readers have never
+                heard of it, so it is already the one usual for their place;
+                the row says which it is and opens the list. */}
+            {method && (
+              <>
+                <div className="welcome-caption">{t('Calculation Method')}</div>
+                <button type="button" className="welcome-choice welcome-method" aria-haspopup="listbox"
+                        onClick={() => setMethodOpen(true)}>
+                  <span className="welcome-choice-label">
+                    <span className="welcome-choice-name">{method.label}</span>
+                    {prayer.suggested === method.id && (
+                      <span className="welcome-choice-note">{t('Usual where you live')}</span>
+                    )}
+                  </span>
+                  <span className="material-symbols-rounded welcome-choice-check" aria-hidden="true">{dirIcon('chevron_right')}</span>
+                </button>
+              </>
+            )}
             {error && <p className="welcome-error" role="alert">{error}</p>}
             {continueButton('prayer')}
+            {methodOpen && (
+              <PickerSheet
+                title={t('Calculation Method')}
+                options={prayer.methods.map((entry) => ({
+                  value: entry.id,
+                  label: entry.label,
+                  detail: Number(entry.id) === prayer.suggested ? t('Usual where you live') : '',
+                }))}
+                value={prayer.method}
+                onPick={chooseMethod}
+                onClose={closeMethod}
+              />
+            )}
           </>
         )}
 
@@ -656,6 +877,87 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
             </div>
             {error && <p className="welcome-error" role="alert">{error}</p>}
             {continueButton('quran')}
+          </>
+        )}
+
+        {step === 'translation' && (
+          <>
+            <div className="welcome-icon">{globe}</div>
+            <h2 className="welcome-title">{t('Which translation do you read?')}</h2>
+            <p className="welcome-text">
+              {t('The meaning is shown under each ayah in the translations you choose. You can choose more than one.')}
+            </p>
+            <div className="welcome-choices" role="group" aria-label={t('Translation Editions')}>
+              {offered.map((value) => {
+                const [id, language = '', author = ''] = String(value).split(':');
+                const on = chosenIds.has(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    className={`welcome-choice welcome-edition${on ? ' is-chosen' : ''}`}
+                    onClick={() => toggleEdition(value)}
+                  >
+                    <span className="welcome-edition-body">
+                      {/* Its first ayah; the line is held while it loads so
+                          the page does not jump when it arrives. */}
+                      {samples[id] !== '' && (
+                        <span className="welcome-edition-sample" dir="auto">
+                          {samples[id] || '\u00a0'}
+                        </span>
+                      )}
+                      <span className="welcome-choice-note">
+                        <bdi>{LANGUAGE_PREVIEW[language] || language}</bdi>
+                        <span aria-hidden="true">·</span>
+                        <bdi>{displayAuthor(author) || id}</bdi>
+                        {on && chosenIds.size > 1 && id === editionId(primary) && (
+                          <span className="welcome-edition-first">{t('Shown first')}</span>
+                        )}
+                      </span>
+                    </span>
+                    <span className="material-symbols-rounded welcome-choice-check" aria-hidden="true">
+                      {on ? 'check_circle' : 'radio_button_unchecked'}
+                    </span>
+                  </button>
+                );
+              })}
+              {/* Every other language: most readers do not know how many
+                  there are. */}
+              {editions && (
+                <button type="button" className="welcome-choice welcome-more" aria-haspopup="dialog"
+                        onClick={() => {
+                          // A list that could not be read is asked for again.
+                          if (catalogue === false) setCatalogue(null);
+                          setMoreOpen(true);
+                        }}>
+                  <span className="welcome-more-icon" aria-hidden="true">{globe}</span>
+                  <span className="welcome-choice-label">
+                    <span className="welcome-choice-name">{t('More languages')}</span>
+                    {languageCount > 0 && (
+                      <span className="welcome-choice-note">{t('{count} languages in all', { count: languageCount })}</span>
+                    )}
+                  </span>
+                  <span className="material-symbols-rounded welcome-choice-check" aria-hidden="true">{dirIcon('chevron_right')}</span>
+                </button>
+              )}
+            </div>
+            {editionsFailed && !editions && (
+              <p className="welcome-note">{t('Could not load your settings.')}</p>
+            )}
+            {error && <p className="welcome-error" role="alert">{error}</p>}
+            {continueButton('translation')}
+            {moreOpen && (
+              <TranslationSheet
+                groups={catalogue}
+                chosen={editions || []}
+                samples={samples}
+                onToggle={toggleEdition}
+                onNeedSamples={needSamples}
+                onClose={closeMore}
+              />
+            )}
           </>
         )}
 

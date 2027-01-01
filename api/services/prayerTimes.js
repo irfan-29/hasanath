@@ -80,6 +80,69 @@ function methodId(value) {
     return METHOD_IDS.includes(id) ? id : DEFAULT_METHOD;
 }
 
+// The method usually followed where a place is.
+//
+// A masjid's timetable follows its country's convention, and a reader who has
+// never heard of "calculation methods" still expects the app to agree with
+// it. The place's time zone says which country it is in (every saved place
+// has one; an older browser may give a zone's earlier name, so those are
+// listed too). Only countries whose convention is one of the methods above
+// are here: by name (Kuwait, Qatar, Singapore, ...) or by long practice
+// (Karachi across the subcontinent, ISNA in North America, Umm Al-Qura in
+// Saudi Arabia). Anywhere else there is no suggestion, and the default stays.
+const REGIONAL_METHODS = {
+    1: ["Asia/Kolkata", "Asia/Calcutta", "Asia/Karachi", "Asia/Dhaka", "Asia/Dacca", "Asia/Kabul"],
+    2: [
+        "America/New_York", "America/Detroit", "America/Chicago", "America/Menominee", "America/Denver",
+        "America/Boise", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "America/Juneau",
+        "America/Sitka", "America/Metlakatla", "America/Yakutat", "America/Nome", "America/Adak",
+        "America/Indianapolis", "America/Louisville", "Pacific/Honolulu",
+        "US/Eastern", "US/Central", "US/Mountain", "US/Pacific", "US/Arizona", "US/Alaska", "US/Hawaii",
+        "America/St_Johns", "America/Halifax", "America/Glace_Bay", "America/Moncton", "America/Goose_Bay",
+        "America/Toronto", "America/Montreal", "America/Iqaluit", "America/Winnipeg", "America/Regina",
+        "America/Swift_Current", "America/Edmonton", "America/Cambridge_Bay", "America/Inuvik",
+        "America/Yellowknife", "America/Dawson_Creek", "America/Fort_Nelson", "America/Whitehorse",
+        "America/Dawson", "America/Vancouver"
+    ],
+    4: ["Asia/Riyadh"],
+    5: ["Africa/Cairo", "Egypt"],
+    7: ["Asia/Tehran", "Iran"],
+    9: ["Asia/Kuwait"],
+    10: ["Asia/Qatar"],
+    11: ["Asia/Singapore", "Singapore"],
+    12: ["Europe/Paris"],
+    13: ["Europe/Istanbul", "Asia/Istanbul", "Turkey"],
+    14: [
+        "Europe/Moscow", "Europe/Kaliningrad", "Europe/Kirov", "Europe/Volgograd", "Europe/Astrakhan",
+        "Europe/Saratov", "Europe/Ulyanovsk", "Europe/Samara", "Asia/Yekaterinburg", "Asia/Omsk",
+        "Asia/Novosibirsk", "Asia/Barnaul", "Asia/Tomsk", "Asia/Novokuznetsk", "Asia/Krasnoyarsk",
+        "Asia/Irkutsk", "Asia/Chita", "Asia/Yakutsk", "Asia/Khandyga", "Asia/Vladivostok", "Asia/Ust-Nera",
+        "Asia/Magadan", "Asia/Sakhalin", "Asia/Srednekolymsk", "Asia/Kamchatka", "Asia/Anadyr"
+    ],
+    16: ["Asia/Dubai"],
+    17: ["Asia/Kuala_Lumpur", "Asia/Kuching"],
+    18: ["Africa/Tunis"],
+    19: ["Africa/Algiers"],
+    20: ["Asia/Jakarta", "Asia/Pontianak", "Asia/Makassar", "Asia/Ujung_Pandang", "Asia/Jayapura"],
+    21: ["Africa/Casablanca"],
+    22: ["Europe/Lisbon", "Atlantic/Madeira", "Atlantic/Azores", "Portugal"],
+    23: ["Asia/Amman"]
+};
+const METHOD_BY_ZONE = new Map();
+for (const [id, zones] of Object.entries(REGIONAL_METHODS)) {
+    for (const zone of zones) METHOD_BY_ZONE.set(zone.toLowerCase(), Number(id));
+}
+// The U.S. states that keep several zones of their own.
+const US_ZONE_FAMILIES = ["america/indiana/", "america/kentucky/", "america/north_dakota/"];
+
+// The method's id, or null where there is nothing to suggest.
+function regionalMethod(timezone) {
+    const zone = String(timezone || "").trim().toLowerCase();
+    if (!zone) return null;
+    if (METHOD_BY_ZONE.has(zone)) return METHOD_BY_ZONE.get(zone);
+    return US_ZONE_FAMILIES.some((family) => zone.startsWith(family)) ? 2 : null;
+}
+
 function schoolId(value) {
     return Number(value) === 1 ? 1 : 0;
 }
@@ -462,6 +525,7 @@ module.exports = {
     TIME_FORMAT_IDS,
     DEFAULT_TIME_FORMAT,
     methodId,
+    regionalMethod,
     schoolId,
     timeFormatId,
     formatClock,

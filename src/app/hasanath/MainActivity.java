@@ -563,19 +563,23 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void requestExactAlarms() {
-            runOnUiThread(new Runnable() { public void run() {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:" + getPackageName())));
-                    } catch (Exception e) { openNotificationSettings(); }
-                }
-            }});
+            runOnUiThread(new Runnable() { public void run() { openExactAlarmSettings(); }});
         }
 
         @JavascriptInterface
         public void openSystemNotificationSettings() {
             runOnUiThread(new Runnable() { public void run() { openNotificationSettings(); }});
+        }
+
+        /**
+         * The reader's answer to a question the app handed to the page
+         * (askThroughPage): "notifications", "exactAlarms" or "links".
+         */
+        @JavascriptInterface
+        public void promptAnswer(final String kind, final boolean yes) {
+            runOnUiThread(new Runnable() { public void run() {
+                if (!isFinishing()) promptAnswered(String.valueOf(kind), yes);
+            }});
         }
 
         @JavascriptInterface
@@ -714,28 +718,113 @@ public class MainActivity extends Activity {
             if (ok) return;
             // Asked once per version of the app, not on every launch.
             final SharedPreferences prefs = getSharedPreferences("hasanath", MODE_PRIVATE);
-            int version = 0;
-            try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { }
-            if (prefs.getInt("askedLinksVersion", -1) == version) return;
-            prefs.edit().putInt("askedLinksVersion", version).apply();
-            new AlertDialog.Builder(this)
-                .setTitle("Open Hasanath links here?")
-                .setMessage("Some Hasanath links still open in the browser. On the next screen, turn on \"Open supported links\" and tick every address under \"Supported web addresses\".")
-                .setPositiveButton("Turn on", new android.content.DialogInterface.OnClickListener() {
-                  public void onClick(android.content.DialogInterface d, int which) {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                            Uri.parse("package:" + getPackageName())));
-                    } catch (Exception e) {
-                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:" + getPackageName())));
-                    }
-                  }
-                })
-                .setNegativeButton("Not now", null)
-                .show();
+            if (prefs.getInt("askedLinksVersion", -1) == appVersionCode()) return;
+            askThroughPage(ASK_LINKS, new Runnable() { public void run() {
+                prefs.edit().putInt("askedLinksVersion", appVersionCode()).apply();
+                showOwnDialog("Open Hasanath links here?",
+                    "Some Hasanath links still open in the browser. On the next screen, turn on \"Open supported links\" and tick every address under \"Supported web addresses\".",
+                    "Turn on", new Runnable() { public void run() { openLinkSettings(); }});
+            }});
         } catch (Exception e) {
             // Settings screens differ by manufacturer; never crash over this.
+        }
+    }
+
+    int appVersionCode() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+    }
+
+    void openLinkSettings() {
+        try {
+            try {
+                startActivity(new Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            }
+        } catch (Exception e) {
+            // Settings screens differ by manufacturer; never crash over this.
+        }
+    }
+
+    // ---- Questions about the phone, asked in the app's own dialog ----
+    //
+    // Android's own dialog cannot be made to look or read like the app: its
+    // corners, its type and its language are the phone's. So the three things
+    // the app asks about the phone (may it notify, may it remind exactly on
+    // time, may it open Hasanath links) are handed to the page, which asks in
+    // the app's dialog, in the reader's language, and gives the answer back
+    // through HasanathAndroid.promptAnswer (frontend/src/components/
+    // PhonePrompts.jsx). The page also knows when something else is already
+    // asking, such as the first-time setup, and waits for it. A page that
+    // cannot ask (an older copy of the site, or no page at all) leaves the
+    // question to the dialog here, as before.
+    //
+    // A question counts as asked once it is answered, or once the dialog here
+    // has been shown; one the page never got to is asked again next time.
+    static final String ASK_NOTIFICATIONS = "notifications";
+    static final String ASK_EXACT_ALARMS = "exactAlarms";
+    static final String ASK_LINKS = "links";
+
+    /** Hand a question to the page; `otherwise` runs if the page cannot ask it. */
+    void askThroughPage(final String kind, final Runnable otherwise) {
+        try {
+            webView.evaluateJavascript(
+                "(function(){try{return !!(window.__hsAsk&&window.__hsAsk('" + kind + "'))}catch(e){return false}})()",
+                new ValueCallback<String>() { public void onReceiveValue(String v) {
+                    if (!"true".equals(v) && !isFinishing()) otherwise.run();
+                }});
+        } catch (Exception e) {
+            if (!isFinishing()) otherwise.run();
+        }
+    }
+
+    /** The page's answer to a question it was handed. */
+    void promptAnswered(String kind, boolean yes) {
+        SharedPreferences prefs = getSharedPreferences("hasanath", MODE_PRIVATE);
+        if (ASK_NOTIFICATIONS.equals(kind)) {
+            prefs.edit().putBoolean("askedNotifyPerm", true).apply();
+            if (yes) turnOnNotifications();
+        } else if (ASK_EXACT_ALARMS.equals(kind)) {
+            prefs.edit().putBoolean("askedExactAlarms", true).apply();
+            if (yes) openExactAlarmSettings();
+        } else if (ASK_LINKS.equals(kind)) {
+            prefs.edit().putInt("askedLinksVersion", appVersionCode()).apply();
+            if (yes) openLinkSettings();
+        }
+    }
+
+    /**
+     * Android's own dialog, for when the page cannot ask. It is given the
+     * app's rounded card and accent colour, and buttons in sentence case; the
+     * rest is the phone's.
+     */
+    void showOwnDialog(String title, String message, String yes, final Runnable onYes) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(yes, new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int which) { onYes.run(); }
+            })
+            .setNegativeButton("Not now", null)
+            .create();
+        dialog.show();
+        try {
+            float density = getResources().getDisplayMetrics().density;
+            android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
+            card.setColor(0xFFFFFFFF);
+            card.setCornerRadius(22 * density);
+            int inset = Math.round(16 * density);
+            dialog.getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.InsetDrawable(card, inset, inset, inset, inset));
+            int accent = android.graphics.Color.parseColor(savedAccentColor(this));
+            android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            android.widget.Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (positive != null) { positive.setAllCaps(false); positive.setTextColor(accent); }
+            if (negative != null) { negative.setAllCaps(false); negative.setTextColor(0xFF5B6B68); }
+        } catch (Exception e) {
+            // Still a dialog, in the phone's own look.
         }
     }
 
@@ -1218,22 +1307,22 @@ public class MainActivity extends Activity {
         if (!Notifier.settings(this).optBoolean("prayer", true)) return;
         final SharedPreferences prefs = getSharedPreferences("hasanath", MODE_PRIVATE);
         if (prefs.getBoolean("askedExactAlarms", false)) return;
-        prefs.edit().putBoolean("askedExactAlarms", true).apply();
-        new AlertDialog.Builder(this)
-            .setTitle("On-time reminders")
-            .setMessage("To remind you exactly at each prayer time, Hasanath needs the "
-                + "\"Alarms & reminders\" permission. Without it, reminders can arrive "
-                + "several minutes late.")
-            .setPositiveButton("Allow", new android.content.DialogInterface.OnClickListener() {
-                public void onClick(android.content.DialogInterface d, int w) {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:" + getPackageName())));
-                    } catch (Exception e) { openNotificationSettings(); }
-                }
-            })
-            .setNegativeButton("Not now", null)
-            .show();
+        askThroughPage(ASK_EXACT_ALARMS, new Runnable() { public void run() {
+            prefs.edit().putBoolean("askedExactAlarms", true).apply();
+            showOwnDialog("On-time reminders",
+                "To remind you exactly at each prayer time, Hasanath needs the "
+                    + "\"Alarms & reminders\" permission. Without it, reminders can arrive "
+                    + "several minutes late.",
+                "Allow", new Runnable() { public void run() { openExactAlarmSettings(); }});
+        }});
+    }
+
+    void openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) { openNotificationSettings(); }
     }
 
     void saveSessionCookie() {
@@ -1288,20 +1377,25 @@ public class MainActivity extends Activity {
             offerExactAlarmsOnce();
             return;
         }
-        prefs.edit().putBoolean("askedNotifyPerm", true).apply();
-        if (Build.VERSION.SDK_INT < 33) { offerExactAlarmsOnce(); return; }
-        new AlertDialog.Builder(this)
-            .setTitle("Prayer reminders")
-            .setMessage("Get a notification at each prayer time, plus friend requests and challenge "
-                + "invites. You can choose exactly which ones in Settings.")
-            .setPositiveButton("Turn on", new android.content.DialogInterface.OnClickListener() {
-                public void onClick(android.content.DialogInterface d, int w) {
-                    askedNotifications = true;
-                    requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 8);
-                }
-            })
-            .setNegativeButton("Not now", null)
-            .show();
+        if (Build.VERSION.SDK_INT < 33) {
+            prefs.edit().putBoolean("askedNotifyPerm", true).apply();
+            offerExactAlarmsOnce();
+            return;
+        }
+        askThroughPage(ASK_NOTIFICATIONS, new Runnable() { public void run() {
+            prefs.edit().putBoolean("askedNotifyPerm", true).apply();
+            showOwnDialog("Prayer reminders",
+                "Get a notification at each prayer time, plus friend requests and challenge "
+                    + "invites. You can choose exactly which ones in Settings.",
+                "Turn on", new Runnable() { public void run() { turnOnNotifications(); }});
+        }});
+    }
+
+    /** Android's own permission prompt (13+); once answered, the timing is offered. */
+    void turnOnNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        askedNotifications = true;
+        requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 8);
     }
 
     @Override
