@@ -5,6 +5,7 @@
 // stay presentation-only and the API stays stable if a report is copied.
 
 const salah = require("./salah.js");
+const { shiftDay } = require("../utils/challengeDays.js");
 
 function isoKey(date) {
     const y = date.getFullYear();
@@ -115,7 +116,7 @@ function activeStreak(loggedDays, today = new Date()) {
 // missed. Custom prayers (Tahajjud, Witr) are extra; adding one must not undo
 // the perfect days already earned, and leaving one unlogged does not spoil a
 // day.
-function buildSalahStats(user, days, today = new Date()) {
+function buildSalahStats(user, days, today = new Date(), view = {}) {
     const range = dayRange(days, today);
     const settings = (user && user.settings) || {};
     const names = salah.prayerNames(settings);
@@ -199,7 +200,441 @@ function buildSalahStats(user, days, today = new Date()) {
             onTimeRate: Math.round((totalOnTime / Math.max(totalEntries, 1)) * 100),
             totals,
             streaks
+        },
+        // What the Salah stats page draws. The fields above are the first
+        // stats page's, kept as they were for a copy of the app that still
+        // has that page.
+        report: buildSalahReport(user, today, { days, month: view.month, year: view.year })
+    };
+}
+
+// --- Salah: the report behind the Salah stats page -------------------------
+//
+// The page is about the five daily prayers. Each is a slot on a day, and a
+// slot is one of:
+//
+//   good    in jamath, on time, or a value of the account's own that counts
+//   late    late
+//   missed  not prayed
+//   other   a value of the account's own that does not count as on time
+//   none    nothing logged
+//
+// A slot is due from the first day the account ever logged, so a person who
+// starts today is not shown a month of empty days; and on the report day only
+// what is logged is due, because the later prayers have not come yet. Every
+// rate is on-time slots out of due slots: a prayer left without an entry
+// lowers it exactly as a late one does.
+//
+// Prayers the account added itself (Tahajjud, Witr) are extra. Each has its
+// own line among the prayers, counted over what was logged, and they stay out
+// of the streak, the rates, the month and the year.
+
+const SLOT_KINDS = ["good", "late", "missed", "other", "none"];
+const JAMATH = "In Jamath";
+const FARD = salah.CORE_PRAYERS.length;
+// The window the tips and the "last 30 days" figure are worked out over.
+const TIP_DAYS = 30;
+const MAX_TIPS = 3;
+// How far back the history is read: ten years. A row dated before that (a
+// mistyped year sent straight to the API) would otherwise make every empty
+// day since then a day "not logged", and the streak a walk through centuries.
+const HISTORY_DAYS = 3660;
+
+function dayOfWeek(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d, 12).getDay();
+}
+
+function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+}
+
+function pad(value) {
+    return String(value).padStart(2, "0");
+}
+
+// Everything the account logged, read once: each day's values and what each
+// one means. Days after the report day are left out: a date nobody can have
+// prayed on yet is not history.
+function salahHistory(user, today) {
+    const settings = (user && user.settings) || {};
+    const list = salah.prayerList(settings);
+    const names = list.map((prayer) => prayer.name);
+    const lower = names.map((name) => name.toLowerCase());
+    // Where each of the five sits in the account's own order, Fajr first.
+    const coreIndex = salah.CORE_PRAYERS.map((name) => lower.indexOf(name.toLowerCase()));
+
+    const known = new Map();
+    const kindOf = (value) => {
+        if (!value) return "none";
+        if (!known.has(value)) {
+            const { segment, onTime } = salah.scoreFor(settings, value);
+            known.set(value, onTime ? "good" : (segment === "good" ? "other" : segment));
         }
+        return known.get(value);
+    };
+
+    const todayKey = isoKey(today);
+    const oldest = shiftDay(todayKey, -HISTORY_DAYS);
+    const days = new Map();
+    const seen = new Set();
+    let start = null;
+    for (const entry of (user && user.salahLog) || []) {
+        const dateKey = toIsoKey(entry && entry.date);
+        // The first row of a day is the one every other reader uses (dayRow).
+        if (!dateKey || dateKey > todayKey || dateKey < oldest || seen.has(dateKey)) continue;
+        seen.add(dateKey);
+        const values = salah.parseValues(entry.values, names.length);
+        if (!values.some(Boolean)) continue;
+        days.set(dateKey, { values, kinds: values.map(kindOf) });
+        if (!start || dateKey < start) start = dateKey;
+    }
+
+    const empty = { values: names.map(() => ""), kinds: names.map(() => "none") };
+    const tracked = (dateKey) => Boolean(start) && dateKey >= start && dateKey <= todayKey;
+    return {
+        list,
+        names,
+        coreIndex,
+        todayKey,
+        start,
+        dayOf: (dateKey) => days.get(dateKey) || empty,
+        tracked,
+        isDue: (dateKey, kind) => tracked(dateKey) && (dateKey < todayKey || kind !== "none"),
+        // before the first entry, a day gone by, the report day, or one to come
+        stateOf: (dateKey) => {
+            if (dateKey > todayKey) return "future";
+            if (dateKey === todayKey) return "today";
+            return start && dateKey >= start ? "past" : "before";
+        }
+    };
+}
+
+function emptyTotals() {
+    return { good: 0, late: 0, missed: 0, other: 0, none: 0, due: 0, jamath: 0 };
+}
+
+function addSlot(totals, kind, value) {
+    totals[kind] += 1;
+    totals.due += 1;
+    if (value === JAMATH) totals.jamath += 1;
+}
+
+function withRate(totals) {
+    return { ...totals, rate: totals.due ? Math.round((totals.good / totals.due) * 100) : 0 };
+}
+
+// The five daily prayers over a run of days, both ends included: how the due
+// slots went, and how many whole days were all on time, all prayed, or logged
+// at all.
+function spanTotals(history, from, to) {
+    const totals = emptyTotals();
+    let fullDays = 0;
+    let prayedDays = 0;
+    let loggedDays = 0;
+    if (history.start) {
+        const first = from < history.start ? history.start : from;
+        const last = to > history.todayKey ? history.todayKey : to;
+        for (let day = first; day <= last; day = shiftDay(day, 1)) {
+            const { values, kinds } = history.dayOf(day);
+            let good = 0;
+            let prayed = 0;
+            let logged = 0;
+            for (const index of history.coreIndex) {
+                const kind = kinds[index];
+                if (kind !== "none") logged += 1;
+                if (kind === "good") good += 1;
+                if (kind !== "none" && kind !== "missed") prayed += 1;
+                if (history.isDue(day, kind)) addSlot(totals, kind, values[index]);
+            }
+            if (good === FARD) fullDays += 1;
+            if (prayed === FARD) prayedDays += 1;
+            if (logged) loggedDays += 1;
+        }
+    }
+    return { ...withRate(totals), fullDays, prayedDays, loggedDays };
+}
+
+// The streaks, from one walk over the whole history.
+//
+//   all     days in a row with all five on time
+//   prayed  days in a row with all five prayed, on time or not
+//   each    for every prayer in the list, days in a row it was on time
+//
+// The report day counts once it qualifies. While it is still unfinished and
+// nothing logged on it has broken the run, the run up to yesterday stands: a
+// person who opens the page before Zuhur has not lost anything. A late or
+// missed prayer logged today ends the run today.
+function salahStreaks(history) {
+    const fresh = () => ({ run: 0, best: 0, current: 0 });
+    const all = fresh();
+    const prayed = fresh();
+    const each = history.names.map(fresh);
+    const step = (state, counts, open, last) => {
+        if (counts) {
+            state.run += 1;
+            state.best = Math.max(state.best, state.run);
+        } else if (!open) {
+            state.run = 0;
+        }
+        if (last) state.current = state.run;
+    };
+
+    if (history.start) {
+        for (let day = history.start; day <= history.todayKey; day = shiftDay(day, 1)) {
+            const { kinds } = history.dayOf(day);
+            const last = day === history.todayKey;
+            let good = 0;
+            let none = 0;
+            let missed = 0;
+            for (const index of history.coreIndex) {
+                if (kinds[index] === "good") good += 1;
+                else if (kinds[index] === "none") none += 1;
+                else if (kinds[index] === "missed") missed += 1;
+            }
+            step(all, good === FARD, last && good + none === FARD, last);
+            step(prayed, none === 0 && missed === 0, last && missed === 0, last);
+            kinds.forEach((kind, index) => {
+                step(each[index], kind === "good", last && kind === "none", last);
+            });
+        }
+    }
+
+    const shown = ({ current, best }) => ({ current, best });
+    return { all: shown(all), prayed: shown(prayed), each: each.map(shown) };
+}
+
+// One calendar month, a day at a time: what was logged for every prayer in the
+// list and what each value means. `weekday` is the day of the week the month
+// starts on (0 is Sunday), so the page can lay the days out without doing date
+// arithmetic of its own.
+function salahMonth(history, wanted) {
+    const thisMonth = history.todayKey.slice(0, 7);
+    const firstMonth = history.start ? history.start.slice(0, 7) : thisMonth;
+    let monthKey = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(wanted || "")) ? String(wanted) : thisMonth;
+    if (monthKey > thisMonth) monthKey = thisMonth;
+    if (monthKey < firstMonth) monthKey = firstMonth;
+
+    const [year, month] = monthKey.split("-").map(Number);
+    const count = daysInMonth(year, month);
+    const days = [];
+    for (let d = 1; d <= count; d += 1) {
+        const date = `${monthKey}-${pad(d)}`;
+        const { values, kinds } = history.dayOf(date);
+        days.push({ date, state: history.stateOf(date), kinds, values });
+    }
+    return {
+        month: monthKey,
+        first: firstMonth,
+        last: thisMonth,
+        weekday: new Date(year, month - 1, 1, 12).getDay(),
+        days,
+        totals: spanTotals(history, `${monthKey}-01`, `${monthKey}-${pad(count)}`)
+    };
+}
+
+// One calendar year. Each month carries its own totals and one character for
+// every day: "." for a day that is not counted (before the first entry, or
+// still to come), otherwise how many of the five were on time, 0 to 5.
+function salahYear(history, wanted) {
+    const thisYear = Number(history.todayKey.slice(0, 4));
+    const firstYear = history.start ? Number(history.start.slice(0, 4)) : thisYear;
+    // Four digits, as a number or as the text a query string carries. Anything
+    // else is "not asked for", and means this year.
+    const asked = /^\d{4}$/.test(String(wanted)) ? Number(wanted) : thisYear;
+    const year = Math.min(Math.max(asked, firstYear), thisYear);
+
+    const months = [];
+    for (let month = 1; month <= 12; month += 1) {
+        const count = daysInMonth(year, month);
+        let levels = "";
+        for (let d = 1; d <= count; d += 1) {
+            const date = `${year}-${pad(month)}-${pad(d)}`;
+            if (!history.tracked(date)) {
+                levels += ".";
+                continue;
+            }
+            const { kinds } = history.dayOf(date);
+            levels += history.coreIndex.filter((index) => kinds[index] === "good").length;
+        }
+        months.push({
+            month,
+            levels,
+            ...spanTotals(history, `${year}-${pad(month)}-01`, `${year}-${pad(month)}-${pad(count)}`)
+        });
+    }
+    return {
+        year,
+        first: firstYear,
+        last: thisYear,
+        months,
+        totals: spanTotals(history, `${year}-01-01`, `${year}-12-31`)
+    };
+}
+
+// The last `days` days, the report day among them: the five together, every
+// prayer in the list on its own, and each day of the week.
+//
+// One of the five is counted over its due slots. A prayer the account added
+// is counted over what was logged for it: nobody owes a Tahajjud, so a night
+// without one is not a gap.
+function salahRange(history, days, streaks) {
+    const to = history.todayKey;
+    const from = shiftDay(to, -(days - 1));
+    const totals = spanTotals(history, from, to);
+    const before = spanTotals(history, shiftDay(from, -days), shiftDay(from, -1));
+    const perPrayer = history.names.map(emptyTotals);
+    const weekdays = Array.from({ length: 7 }, () => ({ good: 0, due: 0 }));
+
+    if (history.start) {
+        const first = from < history.start ? history.start : from;
+        for (let day = first; day <= to; day = shiftDay(day, 1)) {
+            const { values, kinds } = history.dayOf(day);
+            const weekday = weekdays[dayOfWeek(day)];
+            kinds.forEach((kind, index) => {
+                if (history.list[index].core) {
+                    if (!history.isDue(day, kind)) return;
+                    addSlot(perPrayer[index], kind, values[index]);
+                    weekday.due += 1;
+                    if (kind === "good") weekday.good += 1;
+                } else if (kind !== "none") {
+                    addSlot(perPrayer[index], kind, values[index]);
+                }
+            });
+        }
+    }
+
+    return {
+        days,
+        from,
+        to,
+        ...totals,
+        // Against the same number of days before these. Not given until there
+        // are two days' worth of prayers to compare with.
+        change: before.due >= 2 * FARD ? totals.rate - before.rate : null,
+        prayers: history.list.map((prayer, index) => ({
+            name: prayer.name,
+            core: prayer.core,
+            ...withRate(perPrayer[index]),
+            streak: streaks.each[index]
+        })),
+        weekdays: weekdays.map((weekday, day) => ({
+            day,
+            ...weekday,
+            rate: weekday.due ? Math.round((weekday.good / weekday.due) * 100) : 0
+        }))
+    };
+}
+
+// A few plain observations about the last 30 days, worked out here from the
+// log by fixed rules. Nothing is sent anywhere to produce them. Each is a kind
+// and its numbers; the page owns the sentences, so they can be translated.
+//
+//   tone "improve"  something slipping           late, missed, weekday, down
+//   tone "good"     something going well         streak-best, streak-near, up, steady
+//   tone "note"     about the record itself      unlogged, start, rate
+//
+// At most three are given: up to two to improve and one that is going well,
+// then the note, so the list never reads as a row of complaints.
+function salahTips(history, range, streaks) {
+    if (!history.start || range.due < 2 * FARD) return [{ kind: "start", tone: "note" }];
+
+    const improve = [];
+    const good = [];
+    const note = [];
+    const core = range.prayers.filter((prayer) => prayer.core);
+    const days = range.days;
+
+    // The prayer that is late most often, once it has been late three times
+    // and on a tenth of its days.
+    const late = [...core].sort((a, b) => b.late - a.late)[0];
+    if (late && late.late >= 3 && late.late / late.due >= 0.1) {
+        improve.push({ kind: "late", tone: "improve", prayer: late.name, count: late.late, days });
+    }
+
+    const missed = [...core].sort((a, b) => b.missed - a.missed)[0];
+    if (missed && missed.missed >= 2) {
+        improve.push({ kind: "missed", tone: "improve", prayer: missed.name, count: missed.missed, days });
+    }
+
+    // A day of the week is only named once it has come round at least twice.
+    const weekday = range.weekdays
+        .filter((entry) => entry.due >= 2 * FARD)
+        .sort((a, b) => a.rate - b.rate)[0];
+    if (weekday && range.rate - weekday.rate >= 15) {
+        improve.push({ kind: "weekday", tone: "improve", day: weekday.day, rate: weekday.rate, overall: range.rate });
+    }
+
+    if (range.change !== null && range.change <= -5) {
+        improve.push({ kind: "down", tone: "improve", points: -range.change, days });
+    }
+
+    const { current, best } = streaks.all;
+    if (current >= 3 && current >= best) {
+        good.push({ kind: "streak-best", tone: "good", days: current });
+    } else if (current >= 2 && best > current && best - current <= 3) {
+        good.push({ kind: "streak-near", tone: "good", left: best - current + 1, best });
+    }
+
+    if (range.change !== null && range.change >= 5) {
+        good.push({ kind: "up", tone: "good", points: range.change, days });
+    }
+
+    const steady = core
+        .filter((prayer) => prayer.due >= FARD)
+        .sort((a, b) => b.rate - a.rate || b.good - a.good)[0];
+    if (steady && steady.rate >= 90) {
+        good.push({ kind: "steady", tone: "good", prayer: steady.name, count: steady.good, of: steady.due });
+    }
+
+    if (range.none >= FARD) {
+        note.push({ kind: "unlogged", tone: "note", count: range.none, days });
+    }
+
+    const picked = [...improve.slice(0, 2), ...good.slice(0, 1), ...note.slice(0, 1)];
+    for (const spare of [...improve.slice(2), ...good.slice(1)]) {
+        if (picked.length >= MAX_TIPS) break;
+        picked.push(spare);
+    }
+    if (!picked.length) picked.push({ kind: "rate", tone: "note", rate: range.rate, days });
+    return picked.slice(0, MAX_TIPS);
+}
+
+function buildSalahReport(user, today = new Date(), { days = 30, month, year } = {}) {
+    const history = salahHistory(user, today);
+    const streaks = salahStreaks(history);
+    const to = history.todayKey;
+    const range = salahRange(history, clampDayCount(days), streaks);
+    const month30 = range.days === TIP_DAYS ? range : salahRange(history, TIP_DAYS, streaks);
+    const todayKinds = history.coreIndex.map((index) => history.dayOf(to).kinds[index]);
+
+    return {
+        today: to,
+        // The first day with anything logged, or null for an empty log.
+        start: history.start,
+        prayers: history.list,
+        core: history.coreIndex,
+        kinds: SLOT_KINDS,
+        streak: streaks.all,
+        prayed: streaks.prayed,
+        periods: {
+            today: {
+                kinds: todayKinds,
+                good: todayKinds.filter((kind) => kind === "good").length,
+                logged: todayKinds.filter((kind) => kind !== "none").length
+            },
+            week: spanTotals(history, shiftDay(to, -6), to),
+            month: { ...spanTotals(history, shiftDay(to, -(TIP_DAYS - 1)), to), change: month30.change }
+        },
+        // The last seven days, oldest first, for every prayer in the list.
+        week: Array.from({ length: 7 }, (_, index) => {
+            const date = shiftDay(to, index - 6);
+            return { date, state: history.stateOf(date), kinds: history.dayOf(date).kinds };
+        }),
+        tips: salahTips(history, month30, streaks),
+        month: salahMonth(history, month),
+        year: salahYear(history, year),
+        range
     };
 }
 
@@ -340,7 +775,9 @@ function buildCharityStats(charities, months = 6, today = new Date()) {
     };
 }
 
-function buildStats(user, { days = 30, charityMonths = 6, challengeDays, today } = {}) {
+const MODULES = ["salah", "challenges", "charity"];
+
+function buildStats(user, { days = 30, charityMonths = 6, challengeDays, today, month, year, only } = {}) {
     const generatedAt = new Date();
     // Anchor every report to the reader's day. The server's clock only decides
     // the timestamp on the report; it must not decide which day is "today".
@@ -353,20 +790,27 @@ function buildStats(user, { days = 30, charityMonths = 6, challengeDays, today }
     const challengeWindow = challengeDays === undefined
         ? Math.min(windowDays, 90)
         : Math.min(clampDayCount(challengeDays), 90);
-    return {
+    // Each module has a page of its own now, and a page asks for its module
+    // alone: turning a month over in the Salah report need not add up the
+    // charities again. Without `only`, all three are built, as before.
+    const wants = (module) => !MODULES.includes(only) || only === module;
+    const report = {
         generatedAt: generatedAt.toISOString(),
         days: windowDays,
         challengeDays: challengeWindow,
-        charityMonths,
-        salah: buildSalahStats(user, windowDays, reportDay),
-        challenges: buildChallengeStats(user.challenges || [], challengeWindow, reportDay),
-        charity: buildCharityStats(user.charities || [], Math.max(3, Math.min(charityMonths, 12)), reportDay)
+        charityMonths
     };
+    if (wants("salah")) report.salah = buildSalahStats(user, windowDays, reportDay, { month, year });
+    if (wants("challenges")) report.challenges = buildChallengeStats(user.challenges || [], challengeWindow, reportDay);
+    if (wants("charity")) report.charity = buildCharityStats(user.charities || [], Math.max(3, Math.min(charityMonths, 12)), reportDay);
+    return report;
 }
 
 module.exports = {
+    MODULES,
     buildStats,
     buildSalahStats,
+    buildSalahReport,
     buildChallengeStats,
     buildCharityStats
 };

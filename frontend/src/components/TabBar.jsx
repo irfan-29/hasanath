@@ -17,6 +17,7 @@ import PageSettings, { PreferencesIcon } from './PageSettings';
 // collection keeps its module lit.
 function isActive(pathname, linkPath) {
   return pathname === linkPath
+    || (linkPath === '/stats' && pathname.startsWith('/stats/'))
     || (linkPath === '/quran' && (pathname.startsWith('/surah') || pathname.startsWith('/quran/')))
     || (linkPath === '/hadith' && pathname.startsWith('/hadith'));
 }

@@ -25126,3 +25126,1047 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .masjid-actions { gap: 0.35rem; margin-top: 0.5rem; }
   .masjid-actions .btn { padding-inline: 0.6rem; font-size: 0.76rem; }
 }
+
+/* ==========================================================================
+   Stats: three reports (January 2027)
+   --------------------------------------------------------------------------
+   Stats is a list of three reports, Salah, Challenges and Charity, each on a
+   page of its own (frontend/src/pages/StatsPage.jsx and components/stats/).
+   The list and the Salah report are new; Challenges and Charity are the
+   sections the single page had, with a check-in strip and a by-goal list
+   added. Everything new is here, phone rules included, and comes after the
+   phone block above so it is the last word on these classes.
+   ========================================================================== */
+
+/* How a prayer went, one colour each. "On time" is the theme's own colour; an
+   amber or red theme would read as "late" or "not prayed", so under those two
+   it is green. A piece that shows one of them takes the class and paints with
+   --kind, whether it is a fill, a ring or a dot. */
+:root {
+  --stat-good: var(--accent-fill-2);
+  --stat-late: #f59e0b;
+  --stat-missed: #e2574f;
+  --stat-other: #7b8aa0;
+  --stat-none: rgba(15, 23, 42, 0.1);
+  --stat-late-ink: #8a5a12;
+  --stat-missed-ink: #c2413c;
+  --stat-flame-ink: #c2570c;
+}
+
+[data-theme="dark"] {
+  --stat-other: #8e9db3;
+  --stat-none: rgba(255, 255, 255, 0.13);
+  --stat-late-ink: #fcd34d;
+  --stat-missed-ink: #fca5a5;
+  --stat-flame-ink: #ffb454;
+}
+
+[data-accent="gold"],
+[data-accent="rose"] { --stat-good: #10b981; }
+
+.stats-kind-good { --kind: var(--stat-good); }
+.stats-kind-late { --kind: var(--stat-late); }
+.stats-kind-missed { --kind: var(--stat-missed); }
+.stats-kind-other { --kind: var(--stat-other); }
+.stats-kind-none { --kind: var(--stat-none); }
+
+/* --- The list of reports ---------------------------------------------------
+   Three cards: the name and what the report holds, as a Settings row reads,
+   then the three figures that say the most about it. */
+.stats-index {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.stats-index-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: none;
+  margin: 0;
+  padding: 1.1rem 1.15rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.stats-index-card:hover { color: inherit; }
+.stats-index-card:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.stats-index-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.stats-index-glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.stats-glance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.stats-glance strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* Room for two lines under every figure, so the three cards' figures and the
+   rule above them sit at the same height whichever label wraps. */
+.stats-glance > span {
+  min-height: 2.6em;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+}
+
+/* --- A report page ----------------------------------------------------------
+   Its cards in one column, a short step apart. */
+.stats-view {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.stats-card {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 1.15rem 1.25rem;
+}
+
+.stats-view > .stats-card { max-width: none; margin: 0; }
+.stats-card.is-reloading { opacity: 0.55; transition: opacity 0.2s ease; }
+.stats-card .stats-tile-grid:last-child { margin-bottom: 0; }
+
+.stats-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.stats-card-head h2,
+.stats-card-head h3,
+.stats-block-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.stats-card-head h3 { font-size: 0.9rem; }
+
+.stats-card-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.05rem;
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.stats-card-link .material-symbols-rounded { font-size: 1.1rem; }
+.stats-card-link:hover { text-decoration: underline; }
+.stats-card-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+
+.stats-block { display: grid; gap: 0.5rem; }
+
+/* The four views of the Salah report: the app's own tab strip, with words
+   only so that four fit a phone. */
+.stats-tabs { max-width: 560px; margin-bottom: 0.9rem; }
+.stats-tabs .quran-tab { padding-inline: 0.5rem; white-space: nowrap; }
+
+/* --- The flame ---------------------------------------------------------------
+   The streak's own icon. Lit, it is the flame of the celebration (its colours,
+   its flicker and its two sparks, from the keyframes there); at 0 it is the
+   same icon, unlit. The small one sits in a line of text. */
+.stats-flame {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.stats-flame .material-symbols-rounded {
+  font-size: 2.1rem;
+  line-height: 1;
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.stats-flame.is-lit {
+  background:
+    radial-gradient(circle at 50% 64%, rgba(255, 176, 46, 0.42), rgba(255, 112, 24, 0.16) 58%, rgba(255, 112, 24, 0) 74%),
+    rgba(255, 255, 255, 0.07);
+}
+
+.stats-flame.is-lit .material-symbols-rounded {
+  color: #ff9d1c;
+  transform-origin: 50% 86%;
+  filter: drop-shadow(0 0 5px rgba(255, 132, 24, 0.55));
+  animation: streak-flame 0.9s ease-in-out infinite;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .stats-flame.is-lit .material-symbols-rounded {
+    background: linear-gradient(to top, #ffd84d 10%, #ff9d1c 48%, #f4511e 92%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.stats-flame.is-lit:not(.is-small)::before,
+.stats-flame.is-lit:not(.is-small)::after {
+  content: "";
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffc857;
+  opacity: 0;
+  animation: streak-spark 1.1s ease-out infinite;
+}
+
+.stats-flame.is-lit:not(.is-small)::before { --spark-x: -8px; }
+.stats-flame.is-lit:not(.is-small)::after { --spark-x: 7px; width: 3px; height: 3px; animation-delay: 0.5s; }
+
+.stats-flame.is-small {
+  width: 1.15rem;
+  height: 1.15rem;
+  background: none;
+}
+
+.stats-flame.is-small .material-symbols-rounded {
+  font-size: 1.15rem;
+  color: var(--color-text-muted);
+  opacity: 0.55;
+  filter: none;
+}
+
+.stats-flame.is-small.is-lit .material-symbols-rounded { opacity: 1; }
+
+/* Named as the rules above name them, so this is the one that holds. Without
+   the animation the sparks stay at their resting state, which is unseen. */
+@media (prefers-reduced-motion: reduce) {
+  .stats-flame.is-lit .material-symbols-rounded,
+  .stats-flame.is-lit:not(.is-small)::before,
+  .stats-flame.is-lit:not(.is-small)::after { animation: none; }
+}
+
+/* --- Salah, overview: the streak ---------------------------------------------
+   The popup pill of the celebration, grown into a card: the app's dark chrome
+   in both themes, the flame, the count in the flame's light. */
+.stats-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.15rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--card-radius, 16px);
+  color: #f8fafc;
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgb(var(--accent-rgb) / 0.3), transparent 58%),
+    rgb(var(--accent-chrome-rgb, 9 43 39));
+  animation: app-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="dark"] .stats-hero {
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgb(var(--accent-rgb) / 0.2), transparent 58%),
+    rgba(30, 41, 59, 0.97);
+}
+
+.stats-hero.is-lit::before {
+  content: "";
+  position: absolute;
+  inset-block: -40%;
+  inset-inline-start: -12%;
+  width: 56%;
+  background: radial-gradient(closest-side, rgba(255, 150, 40, 0.2), transparent);
+  pointer-events: none;
+}
+
+.stats-hero > * { position: relative; }
+.stats-hero-main { min-width: 0; }
+
+.stats-hero-count {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+  margin: 0;
+}
+
+.stats-hero-count strong {
+  font-size: 2.15rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.stats-hero.is-lit .stats-hero-count strong { color: #ffd27a; }
+.stats-hero-count span { font-size: 0.95rem; font-weight: 700; }
+
+.stats-hero-note {
+  margin: 0.3rem 0 0;
+  color: rgba(248, 250, 252, 0.72);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.stats-hero-side {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.stats-hero-side dt {
+  color: rgba(248, 250, 252, 0.68);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.stats-hero-side dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-hero { animation: none; }
+}
+
+/* --- Salah, overview: today, seven days, thirty days ------------------------ */
+.stats-periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.stats-period { gap: 0.3rem; min-width: 0; }
+
+.stats-period-label {
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.stats-period-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.stats-period-value small {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.stats-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.05rem;
+  margin-inline-start: auto;
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.stats-change .material-symbols-rounded { font-size: 1rem; }
+.stats-change.is-up { color: var(--color-primary-dark); }
+[data-theme="dark"] .stats-change.is-up { color: var(--color-primary-light); }
+.stats-change.is-down { color: var(--stat-late-ink); }
+.stats-change.is-down .material-symbols-rounded { transform: scaleY(-1); }
+
+.stats-period-cells {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 0.2rem;
+}
+
+.stats-period-cells i {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--kind);
+}
+
+.stats-period-bar {
+  display: block;
+  height: 6px;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--stat-none);
+}
+
+.stats-period-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--stat-good);
+}
+
+/* --- Salah, overview: the last seven days, prayer by prayer ----------------- */
+.stats-week {
+  width: calc(100% + 8px);
+  margin: -4px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+
+.stats-week th,
+.stats-week td { padding: 0; border: 0; background: none; vertical-align: middle; }
+/* The names take a little more than one day's width; the seven days share
+   the rest. */
+.stats-week thead td { width: 21%; }
+
+.stats-week-name {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-week-day {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 0.15rem;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.stats-week-day b { color: var(--color-text); font-size: 0.8rem; font-weight: 800; }
+.stats-week-day.is-today,
+.stats-week-day.is-today b { color: var(--color-primary-dark); }
+[data-theme="dark"] .stats-week-day.is-today,
+[data-theme="dark"] .stats-week-day.is-today b { color: var(--color-primary-light); }
+.stats-week-day:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+.stats-cell {
+  display: grid;
+  place-items: center;
+  height: 1.65rem;
+  border-radius: 8px;
+  background: var(--kind);
+  color: #fff;
+}
+
+.stats-cell .material-symbols-rounded {
+  font-size: 0.95rem;
+  font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 20;
+}
+
+/* White does not show on amber. */
+.stats-cell.stats-kind-late { color: #4a2f00; }
+/* A slot that is not owed: an outline, not a fill. */
+.stats-cell.is-open { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-light); }
+
+/* What the colours mean; with counts when it sits under a bar. */
+.stats-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.stats-legend-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats-legend-entry strong { color: var(--color-text); font-weight: 800; }
+
+.stats-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+/* A bar split by how the prayers went. */
+.stats-kindbar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--stat-none);
+}
+
+.stats-kindbar i {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  background: var(--kind);
+}
+
+/* --- Salah, overview: tips ----------------------------------------------------
+   The Settings list's panel and rows, with the tip's own icon and words. */
+.stats-tips { list-style: none; margin: 0; padding: 0; }
+.stats-tip + .stats-tip { border-top: 1px solid var(--color-border-light); }
+
+.stats-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.stats-tip-row:hover { color: inherit; background: var(--color-primary-glow); }
+a.stats-tip-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+.stats-tip { --tone: var(--color-text-secondary); --tone-fill: var(--color-surface-tint); }
+.stats-tip.is-improve { --tone: var(--stat-late-ink); --tone-fill: rgba(245, 158, 11, 0.16); }
+.stats-tip.is-good { --tone: var(--color-primary-dark); --tone-fill: var(--color-primary-glow); }
+[data-theme="dark"] .stats-tip.is-good { --tone: var(--color-primary-light); }
+
+.stats-tip-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 11px;
+  background: var(--tone-fill);
+  color: var(--tone);
+  font-size: 1.2rem;
+}
+
+.stats-tip-icon.is-flipped { transform: scaleY(-1); }
+
+.stats-tip-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.stats-tip-action {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.stats-tip-chevron { flex: none; color: var(--color-text-secondary); font-size: 1.25rem; }
+
+/* --- Salah, month and year: the arrows either side of the title ------------- */
+.stats-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.stats-pager-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.stats-pager-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-tint);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.stats-pager-btn .material-symbols-rounded { font-size: 1.35rem; }
+.stats-pager-btn:hover:not(:disabled) { background: var(--color-primary-glow); }
+.stats-pager-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.stats-pager-btn:disabled { opacity: 0.32; cursor: default; }
+
+/* --- Salah, month: a ring a day -----------------------------------------------
+   Five arcs, Fajr first, clockwise from the top. A day with all five on time
+   is filled as well, so the good days stand out at a glance. */
+.stats-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  gap: 3px 0;
+}
+
+.stats-cal-head {
+  padding-bottom: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.stats-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 2.9rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stats-day:disabled { cursor: default; }
+.stats-day:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+.stats-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stats-ring-arc {
+  fill: none;
+  stroke: var(--kind);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.stats-day-number {
+  position: relative;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stats-day.is-full::before,
+.stats-day.is-picked::after {
+  content: "";
+  position: absolute;
+  inset: 21%;
+  border-radius: 50%;
+}
+
+.stats-day.is-full::before { background: var(--stat-good); opacity: 0.2; }
+.stats-day.is-picked::after { inset: 19%; box-shadow: inset 0 0 0 1.5px var(--color-text); }
+.stats-day.is-today .stats-day-number { color: var(--color-primary-dark); font-weight: 800; }
+[data-theme="dark"] .stats-day.is-today .stats-day-number { color: var(--color-primary-light); }
+.stats-day.is-future .stats-day-number,
+.stats-day.is-before .stats-day-number { color: var(--color-text-muted); opacity: 0.6; }
+
+/* The day pressed: each prayer and what was logged for it. */
+.stats-dayinfo {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.stats-dayinfo .stats-card-head { margin-bottom: 0.5rem; }
+
+.stats-daylist {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-dayrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.84rem;
+}
+
+.stats-dayrow-name { font-weight: 700; }
+
+.stats-dayrow-value {
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  text-align: end;
+}
+
+.stats-dayrow.stats-kind-good .stats-dayrow-value { color: var(--color-primary-dark); }
+[data-theme="dark"] .stats-dayrow.stats-kind-good .stats-dayrow-value { color: var(--color-primary-light); }
+.stats-dayrow.stats-kind-late .stats-dayrow-value { color: var(--stat-late-ink); }
+.stats-dayrow.stats-kind-missed .stats-dayrow-value { color: var(--stat-missed-ink); }
+.stats-dayrow.stats-kind-none .stats-dayrow-value { color: var(--color-text-muted); font-weight: 500; }
+
+/* A month's or a year's three figures. */
+.stats-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.stats-figures div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.stats-figures strong {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.stats-figures span {
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+/* --- Salah, year: a dot a day --------------------------------------------------
+   A row for each month, a dot for each day of it: the more of the five on
+   time, the deeper the colour. The month's rate ends the row. */
+.stats-heat { display: grid; gap: 3px; }
+
+.stats-heat-row {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) 2.3rem;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stats-heat-month,
+.stats-heat-rate {
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.stats-heat-rate { text-align: end; }
+
+.stats-heat-days {
+  display: grid;
+  grid-template-columns: repeat(31, minmax(0, 1fr));
+  gap: 1.5px;
+}
+
+.stats-heat-days i,
+.stats-heat-key i {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2.5px;
+  background: var(--stat-good);
+}
+
+.stats-heat-days i.is-off { background: var(--stat-none); opacity: 0.45; }
+.stats-heat-days i.is-l0,
+.stats-heat-key i.is-l0 { background: var(--stat-none); box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.35); }
+.stats-heat-days i.is-l1,
+.stats-heat-key i.is-l1 { opacity: 0.22; }
+.stats-heat-days i.is-l2,
+.stats-heat-key i.is-l2 { opacity: 0.4; }
+.stats-heat-days i.is-l3,
+.stats-heat-key i.is-l3 { opacity: 0.58; }
+.stats-heat-days i.is-l4,
+.stats-heat-key i.is-l4 { opacity: 0.78; }
+.stats-heat-days i.is-l5,
+.stats-heat-key i.is-l5 { opacity: 1; }
+
+.stats-heat-key {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 0.7rem;
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.stats-heat-key i { width: 9px; }
+.stats-heat-key span:first-child { margin-inline-end: 0.2rem; }
+.stats-heat-key span:last-child { margin-inline-start: 0.2rem; }
+
+/* --- Salah, prayers: each one, then each day of the week -------------------- */
+.stats-prayers {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-prayer { min-width: 0; }
+
+.stats-prayer-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.32rem;
+}
+
+.stats-prayer-title { font-size: 0.9rem; font-weight: 800; letter-spacing: -0.01em; }
+
+/* A streak in a line of text: the small flame, the count, the best. */
+.stats-prayer-run {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats-prayer-run b { color: var(--color-text-secondary); font-size: 0.86rem; font-weight: 800; }
+.stats-prayer-run.is-lit b { color: var(--stat-flame-ink); }
+.stats-prayer-run > span:last-child { margin-inline-start: 0.3rem; }
+
+.stats-prayer-rate {
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.stats-prayer-rate b { color: var(--color-text); font-size: 0.95rem; font-weight: 800; }
+
+.stats-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.stats-weekday {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.stats-weekday-rate {
+  min-height: 1em;
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stats-weekday-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 2rem;
+  height: 4.6rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--stat-none);
+}
+
+.stats-weekday-bar i {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--stat-good);
+  opacity: 0.5;
+}
+
+.stats-weekday.is-top .stats-weekday-bar i { opacity: 1; }
+.stats-weekday.is-top .stats-weekday-rate { color: var(--color-text); }
+
+.stats-weekday-name {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* A figure out of a total, in a tile: "1/4". */
+.stats-tile-value small {
+  color: var(--color-text-muted);
+  font-size: 0.6em;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* --- Challenges: a dot a day, and the streak beside the name ---------------- */
+.stats-challenge-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.stats-challenge-top .stats-challenge-name { min-width: 0; margin-bottom: 0; line-height: 1.3; }
+.stats-challenge-top .stats-prayer-run { margin-top: 0.12rem; }
+.stats-challenge-card .stats-challenge-numbers:last-child { margin-bottom: 0; }
+
+.stats-strip {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.6rem;
+}
+
+.stats-strip i {
+  flex: 1 1 0;
+  height: 0.6rem;
+  border-radius: 3px;
+  background: var(--stat-none);
+}
+
+.stats-strip i.is-done { background: var(--stat-good); }
+
+/* --- Charity: goal by goal ------------------------------------------------------ */
+.stats-goals {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-goal { min-width: 0; }
+
+.stats-goal-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.32rem;
+  font-size: 0.9rem;
+}
+
+.stats-goal-top strong { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.stats-goal-amount { flex: none; color: var(--color-primary-dark); font-weight: 800; }
+[data-theme="dark"] .stats-goal-amount { color: var(--color-primary-light); }
+
+.stats-goal-count {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+}
+
+/* --- On a wide screen -------------------------------------------------------
+   A report's cards sit two abreast, so a calendar or a week is not stretched
+   across the whole page; a piece marked .is-wide keeps the full width. */
+@media (min-width: 900px) {
+  .stats-view.is-split {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .stats-view.is-split > .is-wide { grid-column: 1 / -1; }
+}
+
+/* --- On a phone ------------------------------------------------------------- */
+@media (max-width: 600px) {
+  /* The three cards share the screen: no band of empty page above the tab
+     bar on a tall phone, and nothing to scroll on a short one. */
+  .stats-index {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(min-content, 1fr);
+    gap: 0.7rem;
+    min-height: var(--fill-height, 0px);
+  }
+
+  .stats-index-card { justify-content: center; gap: 0.8rem; padding: 0.95rem 1rem; }
+  .stats-index-glance { margin-top: 0; padding-top: 0.8rem; }
+
+  .stats-view { gap: 0.7rem; }
+  .stats-card { padding: 0.95rem 1rem; }
+  .stats-tabs { margin-bottom: 0.7rem; }
+  .stats-tabs .quran-tab { padding: 0.5rem 0.3rem; font-size: 0.8rem; }
+
+  .stats-hero { gap: 0.75rem; padding: 0.9rem 0.95rem; }
+  .stats-hero-side { padding-inline-start: 0.75rem; }
+  .stats-periods { gap: 0.5rem; }
+  .stats-period-value { font-size: 1.35rem; }
+
+  /* Four figures sit two by two, not three and one. */
+  .stats-tile-grid.is-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .stats-challenge-card { padding: 0.85rem 0.9rem; }
+  .stats-challenge-name { font-size: 0.94rem; }
+
+  /* Monthly giving: the month, its bar and the amount on one line. */
+  .stats-month-row { grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 0.6rem; }
+  .stats-month-label { font-size: 0.78rem; white-space: nowrap; }
+  .stats-month-amount { min-width: 1.5rem; text-align: end; font-size: 0.8rem; }
+}

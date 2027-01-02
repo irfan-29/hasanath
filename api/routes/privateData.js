@@ -607,7 +607,14 @@ function register(app, deps) {
                 // filter, so salah and challenges can span different ranges.
                 challengeDays: req.query.challengeDays === undefined
                     ? undefined
-                    : Number(req.query.challengeDays) || undefined
+                    : Number(req.query.challengeDays) || undefined,
+                // The Salah report's own views: the month (YYYY-MM) and the year
+                // on screen. The service checks both and keeps them inside the
+                // account's history.
+                month: req.query.month,
+                year: req.query.year,
+                // One module's page asks for that module alone.
+                only: req.query.only
             });
             res.json(payload);
         } catch (err) {

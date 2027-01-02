@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../services/api';
 import { useUnreadNotifications } from '../hooks/useNotifications.jsx';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
+import { statsModuleAt } from '../services/statsModules';
 import Avatar from './Avatar';
 import { t, dirIcon } from '../i18n';
 
@@ -63,6 +64,9 @@ function moduleName(pathname) {
     const section = SETTINGS_SECTIONS.find((entry) => entry.id === id);
     if (section) return section.label;
   }
+  // So does one of the three stats reports: "Salah stats", not "Stats".
+  const report = statsModuleAt(pathname);
+  if (report) return report.title;
   const key = Object.keys(MODULE_NAMES).find(
     (k) => pathname === k || pathname.startsWith(k + '/')
   );
@@ -74,6 +78,7 @@ function moduleName(pathname) {
 function isActive(pathname, linkPath) {
   return pathname === linkPath
     || (linkPath === '/settings' && pathname.startsWith('/settings/'))
+    || (linkPath === '/stats' && pathname.startsWith('/stats/'))
     || (linkPath === '/quran' && pathname.startsWith('/surah'))
     || (linkPath === '/hadith' && pathname.startsWith('/hadith'));
 }
@@ -116,7 +121,9 @@ export default function Navbar({ session }) {
   // hidden on a phone, so the top bar is the only place that says where you
   // are. Other pages still let the brand land first.
   const inSettingsSection = pathname.startsWith('/settings/');
-  const showModule = isMobile && (!showBrand || inSettingsSection);
+  // One of the stats reports does the same, for the same reason.
+  const inStatsReport = Boolean(statsModuleAt(pathname));
+  const showModule = isMobile && (!showBrand || inSettingsSection || inStatsReport);
   const displayTitle = showModule ? currentModule : 'Hasanath';
   // The app's name and its tagline are the brand: they stay in English in
   // every language.

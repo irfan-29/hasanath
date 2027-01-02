@@ -507,6 +507,7 @@ function Shell() {
           <Route path="/challenges" element={<ChallengesPage />} />
           <Route path="/charity" element={<CharityPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/stats/:module" element={<StatsPage />} />
           <Route path="/salah" element={<SalahPage />} />
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

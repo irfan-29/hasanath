@@ -769,7 +769,7 @@ export default function ChallengesPage() {
           <h1>{t('Challenges')}</h1>
           <p>{t('Build habits and track your streaks')}</p>
         </div>
-        <Link className="btn btn-outline" to="/stats">
+        <Link className="btn btn-outline" to="/stats/challenges">
           <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
           {t('View detailed stats')}
         </Link>
@@ -822,7 +822,7 @@ export default function ChallengesPage() {
             {/* On a phone the way to the stats sits at the end of this line
                 (see styles.css), where the Salah page has it too; the wide
                 button in the page header is for larger screens. */}
-            <Link className="btn btn-outline btn-sm challenge-consistency-stats" to="/stats">
+            <Link className="btn btn-outline btn-sm challenge-consistency-stats" to="/stats/challenges">
               <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
               {t('View stats')}
             </Link>

@@ -1177,7 +1177,7 @@ export default function CharityPage() {
           <p>{t('Set recurring targets, work out your Zakat and record every donation')}</p>
         </div>
         <div className="charity-header-actions">
-          <Link className="btn btn-outline" to="/stats">
+          <Link className="btn btn-outline" to="/stats/charity">
             <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
             {t('View stats')}
           </Link>

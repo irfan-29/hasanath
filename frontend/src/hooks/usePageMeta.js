@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SETTINGS_SECTIONS } from '../services/settingsSections';
+import { statsModuleAt } from '../services/statsModules';
 import { t } from '../i18n';
 
 // A title, description and official address for each page.
@@ -72,9 +73,12 @@ export function usePageMeta() {
       ? pathname.split('/')[2]
       : '';
     const section = SETTINGS_SECTIONS.find((entry) => entry.id === sectionId);
+    // And so does a stats report: /stats/salah reads "Salah stats".
+    const report = statsModuleAt(pathname);
     const match = pathname === '/' ? null : PAGES.find(([prefix]) => pathname.startsWith(prefix));
     const page = section
       ? { title: section.label, description: section.hint }
+      : report ? { title: report.title, description: report.hint }
       : match ? match[1] : HOME;
     // The home page already carries the site name inside its title.
     document.title = section || match ? `${page.title} · ${SITE_NAME}` : HOME.title;

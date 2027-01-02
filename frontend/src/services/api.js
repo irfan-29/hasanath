@@ -778,12 +778,17 @@ export const charity = {
 export const stats = {
   // Each stats module carries its own window on the report now, so every
   // parameter is optional and only the defined ones reach the query string.
-  get: ({ days, charityMonths, challengeDays, today } = {}) => {
+  // `only` names the one module a page is about (salah, challenges or
+  // charity); `month` (YYYY-MM) and `year` are the Salah report's own views.
+  get: ({ days, charityMonths, challengeDays, today, month, year, only } = {}) => {
     const params = new URLSearchParams();
     if (days !== undefined) params.set('days', days);
     if (charityMonths !== undefined) params.set('charityMonths', charityMonths);
     if (challengeDays !== undefined) params.set('challengeDays', challengeDays);
     if (today) params.set('today', today);
+    if (month) params.set('month', month);
+    if (year) params.set('year', year);
+    if (only) params.set('only', only);
     const qs = params.toString();
     return api.get(`/stats${qs ? `?${qs}` : ''}`);
   },

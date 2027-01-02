@@ -8,6 +8,9 @@ import Loader from '../components/Loader';
 import DateField from '../components/DateField';
 import FormSelect from '../components/FormSelect';
 import { localDateKey, shiftDateKey } from '../utils/date';
+// The names the prayers are shown by, shared with the stats (Friday's midday
+// prayer is Jumu'ah; the stored name stays "Zuhur").
+import { prayerLabel } from '../utils/prayers';
 import { t, dayLabel, dirIcon } from '../i18n';
 import useFillScreen from '../hooks/useFillScreen';
 import { celebrate } from '../services/celebrate';
@@ -49,16 +52,6 @@ const PRAYER_KEYS = {
   Isha: 'isha',
 };
 
-// The stored values predate the landing page's transliterations. Keep the
-// stored API names and show the familiar English spellings.
-const PRAYER_LABELS = {
-  Fajr: 'Fajr',
-  Zuhur: 'Dhuhr',
-  Asar: 'Asr',
-  Magrib: 'Maghrib',
-  Isha: 'Isha',
-};
-
 // Where each fard prayer's opening time appears in the timings payload. The
 // tracker stores "Zuhur" while the timings page says "Dhuhr", or "Jummah" on a
 // Friday, so both names are looked up.
@@ -82,18 +75,6 @@ function openingTimes(details) {
   return out;
 }
 
-// Friday's midday prayer is Jumu'ah. The stored name stays "Zuhur" so history
-// and counts are unaffected; only the label shown to the reader changes.
-function prayerLabel(prayer, dateKey) {
-  if (prayer === 'Zuhur') {
-    const [y, m, d] = String(dateKey).split('-').map(Number);
-    if (new Date(y, m - 1, d).getDay() === 5) return t('Jummah');
-  }
-  // t() knows the five prayers; a salah the reader named themselves comes
-  // back as they wrote it.
-  return t(PRAYER_LABELS[prayer] || prayer);
-}
-
 // Drives the row's icon and colour. The displayed text is always the exact
 // value the reader logged ("In Jamath" stays "In Jamath"), never a paraphrase.
 // Custom values get their look from what they mean to the stats, not from
@@ -109,6 +90,16 @@ function statusMeta(option) {
     case 'missed': return { key: 'missed', icon: 'cancel' };
     default: return { key: 'other', icon: 'more_horiz' };
   }
+}
+
+// The day the page opens on: today, unless the link names one, as the month
+// view in the stats does (/salah?date=2027-01-01). A day still to come, or
+// anything that is not a date, is today.
+function requestedDay() {
+  const today = localDateKey();
+  let asked = '';
+  try { asked = new URLSearchParams(window.location.search).get('date') || ''; } catch { /* today */ }
+  return /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
 }
 
 function SalahRing({ completed, total }) {
@@ -176,7 +167,7 @@ export default function SalahPage() {
 
   // Local calendar day, not UTC: a reader east of UTC was opening the tracker
   // on yesterday's date until their offset had passed.
-  const [findDate, setFindDate] = useState(localDateKey);
+  const [findDate, setFindDate] = useState(requestedDay);
   // Salah records what has already happened. The selector stops at today so a
   // prayer cannot be filed against a day that has not begun. Held in state and
   // refreshed just after midnight, so a page left open overnight does not keep
@@ -397,7 +388,7 @@ export default function SalahPage() {
             </div>
             <div className="salah-overview-meta">
               <span className="salah-overview-badge">{t('{done} of {total} logged', { done: loggedCount, total: prayers.length })}</span>
-              <Link className="btn btn-outline btn-sm" to="/stats">
+              <Link className="btn btn-outline btn-sm" to="/stats/salah">
                 <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
                 {t('View stats')}
               </Link>

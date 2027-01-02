@@ -56,6 +56,15 @@ const { pathToFileURL } = require("url");
 
     r = await call("GET", "/api/stats?days=7&today=" + TODAY);
     check("stats: built from the phone's copy", r.status === 200 && r.body.salah && r.body.challenges && r.body.charity, Object.keys(r.body || {}));
+    // One report's page asks for that report alone, with the month and the
+    // year it is showing. The query string has to reach the service here too.
+    r = await call("GET", "/api/stats?only=salah&month=" + TODAY.slice(0, 7) + "&year=" + TODAY.slice(0, 4) + "&today=" + TODAY);
+    const report = r.body && r.body.salah && r.body.salah.report;
+    check("stats: the Salah report alone, for the month and year asked for",
+        r.status === 200 && !r.body.challenges && !r.body.charity && Boolean(report)
+        && report.today === TODAY && report.month.month === TODAY.slice(0, 7) && report.year.year === Number(TODAY.slice(0, 4))
+        && report.week.length === 7 && report.tips.length >= 1,
+        report ? { today: report.today, month: report.month.month, year: report.year.year } : Object.keys(r.body || {}));
 
     // As after the app is closed and opened again.
     user = engine.open(stored, (next) => { stored = next; saves += 1; });
