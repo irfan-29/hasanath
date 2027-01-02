@@ -24943,6 +24943,15 @@ html[dir="rtl"] .timings-context .timings-location-picker .app-select-trigger .a
   .charity-card-body .charity-progress { grid-row: 2; flex-flow: row nowrap; }
   .charity-card-body .charity-card-summary-actions { grid-row: 2; }
   .charity-card-summary-actions .btn { min-height: 2.25rem; padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+  /* A Zakat card has two more lines, each the full width of the card: the
+     calculator's note, then the giving plan. Left to the two columns they
+     went one to each: the plan took the room, and the note and the bar were
+     squeezed to nothing (the note to a letter a line). */
+  .charity-card-body .charity-zakat-meta,
+  .charity-card-body .charity-zakat-plan { grid-column: 1 / -1; margin: 0; }
+  .charity-card-body .charity-zakat-meta { text-wrap: balance; }
+  /* The plan's button at the right, under the donation button. */
+  .charity-card-body .charity-zakat-plan-btn { align-self: flex-end; }
 
   /* Posts, first line: all four controls. */
   .post-actions:not(.challenge-add-row) { flex-wrap: nowrap; gap: 0.35rem; }
