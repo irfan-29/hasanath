@@ -40,6 +40,8 @@ const MODULE_NAMES = {
   '/quran': t('Quran'),
   '/surah': t('Quran'),
   '/hadith': t('Hadith'),
+  // Before '/salah': the first name that fits is the one used.
+  '/salah/qaza': t('Qaza'),
   '/salah': t('Salah'),
   '/salah-timings': t('Salah Timings'),
   '/qibla': t('Qibla'),
@@ -79,6 +81,7 @@ function isActive(pathname, linkPath) {
   return pathname === linkPath
     || (linkPath === '/settings' && pathname.startsWith('/settings/'))
     || (linkPath === '/stats' && pathname.startsWith('/stats/'))
+    || (linkPath === '/salah' && pathname.startsWith('/salah/'))
     || (linkPath === '/quran' && pathname.startsWith('/surah'))
     || (linkPath === '/hadith' && pathname.startsWith('/hadith'));
 }

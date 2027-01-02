@@ -18,6 +18,7 @@ import PageSettings, { PreferencesIcon } from './PageSettings';
 function isActive(pathname, linkPath) {
   return pathname === linkPath
     || (linkPath === '/stats' && pathname.startsWith('/stats/'))
+    || (linkPath === '/salah' && pathname.startsWith('/salah/'))
     || (linkPath === '/quran' && (pathname.startsWith('/surah') || pathname.startsWith('/quran/')))
     || (linkPath === '/hadith' && pathname.startsWith('/hadith'));
 }

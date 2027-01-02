@@ -26174,3 +26174,291 @@ a.stats-tip-row:focus-visible { outline: 2px solid var(--color-primary); outline
   .stats-month-label { font-size: 0.78rem; white-space: nowrap; }
   .stats-month-amount { min-width: 1.5rem; text-align: end; font-size: 0.8rem; }
 }
+
+/* ==========================================================================
+   Salah: Qaza, excused days, and marking several prayers (January 2027)
+
+   Two more standard values. "Qaza" is a prayer made up after its time;
+   "Excused" is one that was not owed (the days a woman does not pray). Each
+   has a colour of its own wherever a prayer is drawn: the tracker's rows, the
+   rings and dots of the Salah report. Neither may look like the theme's own
+   colour, which means "on time", so a few themes move them.
+   ========================================================================== */
+/* For each: the colour of a dot or a ring, the ink for a word in it, and a
+   pale fill for the tile behind an icon. */
+:root {
+  --stat-qaza: #3b82f6;
+  --stat-qaza-ink: #1d4ed8;
+  --stat-qaza-fill: rgba(59, 130, 246, 0.12);
+  --stat-excused: #a78bfa;
+  --stat-excused-ink: #6d4fc2;
+  --stat-excused-fill: rgba(167, 139, 250, 0.16);
+}
+
+[data-theme="dark"] {
+  --stat-qaza-ink: #93c5fd;
+  --stat-excused-ink: #c4b5fd;
+}
+
+/* Blue is "on time" under the blue theme. */
+[data-accent="blue"] { --stat-qaza: #14b8a6; --stat-qaza-ink: #0f766e; --stat-qaza-fill: rgba(20, 184, 166, 0.14); }
+[data-theme="dark"][data-accent="blue"] { --stat-qaza-ink: #5eead4; }
+/* Under ocean, blue sits too near; under violet and ocean, lavender does. */
+[data-accent="ocean"] { --stat-qaza: #6366f1; --stat-qaza-ink: #4338ca; --stat-qaza-fill: rgba(99, 102, 241, 0.13); }
+[data-theme="dark"][data-accent="ocean"] { --stat-qaza-ink: #a5b4fc; }
+[data-accent="violet"],
+[data-accent="ocean"] { --stat-excused: #e58ab8; --stat-excused-ink: #b0407d; --stat-excused-fill: rgba(229, 138, 184, 0.16); }
+[data-theme="dark"][data-accent="violet"],
+[data-theme="dark"][data-accent="ocean"] { --stat-excused-ink: #f9a8d4; }
+
+.stats-kind-qaza { --kind: var(--stat-qaza); }
+.stats-kind-excused { --kind: var(--stat-excused); }
+
+/* The row on the overview that leads to the prayers to make up: a tip's
+   row, in the Qaza colour. */
+.stats-owed .stats-tip { --tone: var(--stat-qaza-ink); --tone-fill: var(--stat-qaza-fill); }
+
+.stats-dayrow.stats-kind-qaza .stats-dayrow-value { color: var(--stat-qaza-ink); }
+.stats-dayrow.stats-kind-excused .stats-dayrow-value { color: var(--stat-excused-ink); }
+
+/* A day of the year with nothing owed: the excused colour, quietly. */
+.stats-heat-days i.is-x,
+.stats-heat-key i.is-x { background: var(--stat-excused); opacity: 0.55; }
+
+/* "Excused" in place of a figure on the Today tile. */
+.stats-period-value.is-word {
+  color: var(--stat-excused-ink);
+  font-size: 1rem;
+  letter-spacing: 0;
+  line-height: 1.65;
+}
+
+/* ---- The tracker's rows ---- */
+.salah-status.is-qaza .salah-status-icon {
+  background: var(--stat-qaza-fill);
+  color: var(--stat-qaza-ink);
+}
+.salah-status.is-qaza .salah-status-select .app-field-value { color: var(--stat-qaza-ink); }
+
+.salah-status.is-excused .salah-status-icon {
+  background: var(--stat-excused-fill);
+  color: var(--stat-excused-ink);
+}
+.salah-status.is-excused .salah-status-select .app-field-value { color: var(--stat-excused-ink); }
+
+/* The pause mark is drawn solid wherever it stands for "excused": as two
+   outlined bars it reads as "00". */
+.salah-status.is-excused .salah-status-icon,
+.salah-ring.is-excused .salah-ring-label .material-symbols-rounded,
+.stats-cell.stats-kind-excused .material-symbols-rounded {
+  font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+}
+
+/* The ring on a day with nothing owed. */
+.salah-ring.is-excused .salah-ring-track { stroke: var(--stat-excused); opacity: 0.45; }
+.salah-ring.is-excused .salah-ring-label .material-symbols-rounded {
+  margin-top: 0;
+  color: var(--stat-excused-ink);
+  font-size: 1.7rem;
+  font-weight: 400;
+}
+.salah-ring.is-excused .salah-ring-label em { color: var(--stat-excused-ink); }
+
+/* The count on the tracker is a button: it opens the sheet below. It keeps
+   the badge's look and gains a small arrow. */
+.salah-mark-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding-inline-end: 0.35rem;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.salah-mark-btn .material-symbols-rounded { font-size: 1.05rem; }
+.salah-mark-btn:hover { border-color: rgb(var(--accent-rgb) / 0.4); }
+.salah-mark-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ---- Marking several prayers (components/salah/MarkSheet.jsx) ---- */
+.mark-sheet { gap: 0; }
+
+/* A list of values or a calendar opened from this sheet lies over it. */
+.mark-sheet ~ .sheet-scrim { z-index: 1392; }
+.mark-sheet ~ .bottom-sheet { z-index: 1393; }
+body:has(.mark-sheet) .app-date-scrim { z-index: 1599; }
+
+.mark-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 0.15rem;
+}
+
+.mark-row { display: grid; gap: 0.45rem; min-width: 0; }
+
+.mark-label {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mark-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.mark-chip {
+  min-height: 34px;
+  padding: 0.36rem 0.8rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mark-chip.is-on {
+  border-color: rgb(var(--accent-rgb) / 0.4);
+  background: var(--color-primary-glow);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .mark-chip.is-on { color: var(--color-primary-light); }
+.mark-chip:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.mark-chip:disabled { cursor: default; opacity: 0.6; }
+
+.mark-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.mark-sheet .app-field { max-width: none; margin: 0; }
+
+.mark-replace { margin: 0; }
+
+.mark-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.mark-note.is-wrong { color: var(--color-danger); }
+
+.mark-sheet-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.mark-qaza-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+  color: var(--color-primary-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+[data-theme="dark"] .mark-qaza-link { color: var(--color-primary-light); }
+.mark-qaza-link .material-symbols-rounded { font-size: 1.1rem; }
+.mark-sheet-foot .btn { flex: 0 0 auto; min-width: 6.5rem; }
+
+/* ---- Qaza: the prayers to make up (pages/QazaPage.jsx) ---- */
+.qaza-page {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.qaza-page > .container1 { margin: 0; }
+
+.qaza-summary { display: grid; gap: 0.7rem; padding: 1rem 1.1rem; }
+
+.qaza-total { display: flex; align-items: baseline; gap: 0.5rem; }
+.qaza-total strong { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.qaza-total span { color: var(--color-text-secondary); font-size: 0.88rem; font-weight: 600; }
+
+.qaza-counts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.qaza-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.qaza-count strong { color: var(--color-text); font-weight: 800; }
+
+.qaza-made { margin: 0; color: var(--color-text-muted); font-size: 0.78rem; line-height: 1.45; }
+.qaza-made + .qaza-made { margin-top: -0.4rem; }
+.qaza-made strong { color: var(--color-text-secondary); }
+
+.qaza-list { display: grid; gap: 0.9rem; padding: 0.9rem 1.1rem; }
+
+.qaza-day { display: grid; gap: 0.1rem; }
+
+.qaza-day-title {
+  justify-self: start;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qaza-day-title:hover { color: var(--color-primary-dark); }
+[data-theme="dark"] .qaza-day-title:hover { color: var(--color-primary-light); }
+
+.qaza-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.qaza-row + .qaza-row { border-top: 1px solid var(--color-border-light); }
+.qaza-row-name { min-width: 0; font-size: 0.92rem; font-weight: 700; }
+
+.qaza-more { margin: 0; color: var(--color-text-muted); font-size: 0.78rem; }
+
+.qaza-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 1.6rem 1.1rem;
+  text-align: center;
+}
+
+.qaza-empty .material-symbols-rounded { color: var(--stat-good); font-size: 2rem; }
+.qaza-empty p { margin: 0; font-weight: 700; }
+.qaza-empty small { max-width: 34ch; color: var(--color-text-muted); font-size: 0.8rem; line-height: 1.45; }
+
+@media (max-width: 600px) {
+  .qaza-page { gap: 0.7rem; }
+  .qaza-summary { padding: 0.9rem 1rem; }
+  .qaza-list { padding: 0.8rem 1rem; }
+  .mark-sheet-body { gap: 0.7rem; }
+}

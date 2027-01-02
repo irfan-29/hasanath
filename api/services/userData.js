@@ -11,6 +11,7 @@ const {
   computeStreak,
   bestRunFrom,
   isRealDay,
+  shiftDay,
   recentDays,
   validateChallengeDates,
   validateChallengeStart,
@@ -50,6 +51,9 @@ const SETTINGS_FIELDS = [
   "calculationMethod",
   "asrSchool",
   "timeFormat",
+  // "male" or "female", or empty: asked once in the setup and changed in
+  // Settings > Salah. It decides only whether "Excused" is offered.
+  "gender",
   // How far the Hijri date should be moved (-2...+2 days) to agree with the
   // reader's local moon sighting. The prayer times themselves never move.
   "hijriAdjustment",
@@ -71,6 +75,8 @@ const SETTINGS_FIELDS = [
   // The phone footer's order (module ids); the first four are in the footer.
   "footerOrder"
 ];
+
+const GENDERS = ["male", "female"];
 
 // The modules the phone footer can hold, in the app's own order.
 const FOOTER_IDS = ["challenges", "salah", "quran", "posts", "hadith", "dhikr", "masjids", "calendar", "charity", "stats"];
@@ -218,6 +224,11 @@ async function updateSettings(req, patch) {
     const format = String(clean.timeFormat);
     if (prayerTimes.TIME_FORMAT_IDS.includes(format)) clean.timeFormat = format;
     else delete clean.timeFormat;
+  }
+  // One of the two, or nothing: anything else is "not said".
+  if (clean.gender !== undefined) {
+    const said = String(clean.gender).trim().toLowerCase();
+    clean.gender = GENDERS.includes(said) ? said : "";
   }
   // Whole days only, and only within the range the Settings page offers. A
   // value that does not survive that is dropped rather than stored as NaN.
@@ -1672,6 +1683,95 @@ async function clearSalah(req, { date, name }) {
   return guest.salahLog;
 }
 
+// Several days at once: the same value for the chosen prayers on every day
+// from `from` to `to` (both included, at most SALAH_BULK_DAYS of them).
+//
+// With `fill`, only the prayers that have nothing logged are written, which
+// is the ordinary use: catching up on days that were left empty, or marking
+// the rest of a day. Without it, what was logged is replaced; and an empty
+// value then clears the chosen prayers, which is the way back from a mistake.
+//
+// `closed` is the prayers whose time has not begun on `today`; they are left
+// alone on that day and counted as skipped. The route works it out, so this
+// function never has to ask for prayer times.
+const SALAH_BULK_DAYS = 92;
+
+function bulkDays(from, to) {
+  const days = [];
+  for (let day = from; day <= to && days.length <= SALAH_BULK_DAYS; day = shiftDay(day, 1)) days.push(day);
+  return days;
+}
+
+async function recordSalahBulk(req, { from, to, names, value, fill, today, closed }) {
+  const settings = salahSettings(req);
+  const prayers = salah.prayerNames(settings);
+  const indexes = [];
+  for (const name of Array.isArray(names) ? names : []) {
+    const index = salah.prayerIndex(settings, name);
+    if (index < 0) throw new salah.SalahInputError("unknown-prayer");
+    if (!indexes.includes(index)) indexes.push(index);
+  }
+  if (!indexes.length) throw new salah.SalahInputError("unknown-prayer");
+
+  let text = "";
+  if (String(value || "").trim()) {
+    const option = salah.optionFor(settings, value);
+    if (!option) throw new salah.SalahInputError("unknown-value");
+    text = option.value;
+  } else if (fill) {
+    // Nothing to fill the empty ones with.
+    throw new salah.SalahInputError("unknown-value");
+  }
+
+  const days = bulkDays(from, to);
+  if (!days.length || days.length > SALAH_BULK_DAYS) throw new salah.SalahInputError("too-many-days");
+  const shut = closed instanceof Set ? closed : new Set();
+
+  const account = Boolean(req.isAuthenticated && req.isAuthenticated());
+  const guest = account ? null : readGuest(req);
+  const log = account
+    ? (req.user.salahLog || (req.user.salahLog = []))
+    : (guest.salahLog || (guest.salahLog = []));
+
+  let changed = 0;
+  let skipped = 0;
+  for (const day of days) {
+    let row = salah.dayRow(log, day);
+    const values = salah.parseValues(row ? row.values : "", prayers.length);
+    let touched = false;
+    for (const index of indexes) {
+      if (fill && values[index]) continue;
+      if (day === today && shut.has(prayers[index].toLowerCase())) {
+        skipped += 1;
+        continue;
+      }
+      if (values[index] === text) continue;
+      values[index] = text;
+      touched = true;
+      changed += 1;
+    }
+    if (!touched) continue;
+    if (!row) {
+      // push() casts the literal; read the subdocument back, because writing
+      // to the literal would not reach the stored row.
+      log.push({ date: day, values: "" });
+      row = log[log.length - 1];
+    }
+    row.values = salah.joinValues(values);
+  }
+
+  if (changed) {
+    if (account) {
+      req.user.salahLog = dropEmptyDays(log);
+      await req.user.save();
+    } else {
+      guest.salahLog = dropEmptyDays(log);
+      writeGuest(req, res_of(req), guest);
+    }
+  }
+  return { changed, skipped, days: days.length };
+}
+
 // ---- Salah customisation ----------------------------------------------------
 //
 // Account-only, like the log itself. Each helper takes one change, validates
@@ -1834,7 +1934,9 @@ async function reorderSalahOptions(req, order) {
   const user = requireSalahAccount(req);
   const settings = user.settings || (user.settings = {});
   const current = salah.optionList(settings).map((option) => option.label);
-  const next = salah.normaliseOrder(order, current);
+  // The page may not list every standard value ("Excused" is shown to the
+  // sisters only): one it left out keeps its usual place.
+  const next = salah.normaliseOrder(salah.withNewStandard(Array.isArray(order) ? order : []), current);
   const locked = new Set(salah.LOCKED_OPTIONS.map((option) => option.label.toLowerCase()));
   const byLabel = new Map(salah.customOptions(settings).map((option) => [option.label, option]));
   settings.salahValueOrder = next;
@@ -1942,6 +2044,8 @@ module.exports = {
   salahSettings,
   salahLog,
   recordSalah,
+  recordSalahBulk,
+  SALAH_BULK_DAYS,
   clearSalah,
   resolveSalahDay,
   normaliseSalahDate,

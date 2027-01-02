@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import PageSettings from '../components/PageSettings';
+import MarkSheet from '../components/salah/MarkSheet';
 import { Link } from 'react-router-dom';
 import { api as http, salah as api } from '../services/api';
 import { useSession } from '../hooks/useSession.jsx';
@@ -11,7 +12,7 @@ import { localDateKey, shiftDateKey } from '../utils/date';
 // The names the prayers are shown by, shared with the stats (Friday's midday
 // prayer is Jumu'ah; the stored name stays "Zuhur").
 import { prayerLabel } from '../utils/prayers';
-import { t, dayLabel, dirIcon } from '../i18n';
+import { t, tn, dayLabel, dirIcon } from '../i18n';
 import useFillScreen from '../hooks/useFillScreen';
 import { celebrate } from '../services/celebrate';
 
@@ -21,26 +22,42 @@ const CORE_PRAYERS = ['Fajr', 'Zuhur', 'Asar', 'Magrib', 'Isha'];
 // empty box to five rows. The server's list replaces it, custom salah included.
 const FALLBACK_PRAYERS = CORE_PRAYERS.map((name) => ({ name, core: true }));
 
-// The five daily prayers, every one of them logged on time. In jamath counts,
-// and so does a value of the person's own that they count as on time; a late
-// or missed one does not, and extra prayers they added are not looked at.
+// The five daily prayers, every one that was owed logged on time. In jamath
+// counts, and so does a value of the person's own that they count as on time;
+// a late, made-up or missed one does not, and extra prayers they added are
+// not looked at. An excused prayer is not owed: the rest on time is such a
+// day, and a day with all five excused is not (nothing was prayed on it).
+// The same rule as the streak's (api/services/salah.js, standing).
 function allOnTime(prayers, options, values) {
-  const good = new Set(options.filter((option) => option.bucket === 'good').map((option) => option.value));
+  const bucket = new Map(options.map((option) => [option.value, option.bucket]));
   const fard = prayers
-    .map((prayer, index) => ({ prayer, value: values[index] || '' }))
+    .map((prayer, index) => ({ prayer, kind: bucket.get(values[index] || '') || '' }))
     .filter(({ prayer }) => prayer.core);
-  return fard.length === CORE_PRAYERS.length && fard.every(({ value }) => good.has(value));
+  return fard.length === CORE_PRAYERS.length
+    && fard.every(({ kind }) => kind === 'good' || kind === 'excused')
+    && fard.some(({ kind }) => kind === 'good');
 }
 
-// Same idea for the status menu. These are the four standard values the server
+// Same idea for the status menu. These are the standard values the server
 // always offers plus the seeded "Others"; the real list arrives with the day.
 const FALLBACK_OPTIONS = [
   { value: 'In Jamath', label: t('In Jamath'), bucket: 'good', locked: true },
   { value: 'On Time', label: t('On Time'), bucket: 'good', locked: true },
   { value: 'Late', label: t('Late'), bucket: 'late', locked: true },
+  { value: 'Qaza', label: t('Qaza'), bucket: 'qaza', locked: true },
   { value: 'Not Prayed', label: t('Not Prayed'), bucket: 'missed', locked: true },
+  { value: 'Excused', label: t('Excused'), bucket: 'excused', locked: true },
   { value: 'Others', label: t('Others'), bucket: 'good', locked: false },
 ];
+
+// "Excused" is for the days a woman does not pray, so it is offered to the
+// sisters (what the person said in the setup, or in Settings > Salah). A day
+// already logged with it keeps it on show for anyone, so it can be read and
+// changed.
+const EXCUSED = 'Excused';
+function offered(options, sister, current) {
+  return options.filter((option) => option.value !== EXCUSED || sister || current === EXCUSED);
+}
 
 // The timings page says "Asr" and "Maghrib"; the tracker stores "Asar" and
 // "Magrib". Both sides name the same prayer when the active one is looked up.
@@ -87,7 +104,10 @@ function statusMeta(option) {
   switch (option.bucket) {
     case 'good': return { key: 'ontime', icon: 'check_circle' };
     case 'late': return { key: 'late', icon: 'schedule' };
+    // Made up after its time: the clock turned back.
+    case 'qaza': return { key: 'qaza', icon: 'history' };
     case 'missed': return { key: 'missed', icon: 'cancel' };
+    case 'excused': return { key: 'excused', icon: 'pause' };
     default: return { key: 'other', icon: 'more_horiz' };
   }
 }
@@ -102,11 +122,27 @@ function requestedDay() {
   return /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
 }
 
+// `total` is the prayers owed on the day. When none is (every one excused),
+// the ring says so instead of "0 / 0".
 function SalahRing({ completed, total }) {
   const radius = 46;
   const circumference = 2 * Math.PI * radius;
   const safeTotal = Math.max(Number(total) || 0, 1);
   const progress = Math.min(Math.max(Number(completed) || 0, 0), safeTotal) / safeTotal;
+
+  if (!total) {
+    return (
+      <div className="salah-ring is-excused" role="img" aria-label={t('Excused')}>
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle className="salah-ring-track" cx="60" cy="60" r={radius} />
+        </svg>
+        <div className="salah-ring-label">
+          <span className="material-symbols-rounded" aria-hidden="true">pause</span>
+          <em>{t('Excused')}</em>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="salah-ring" role="img" aria-label={t('{done} of {total} prayers logged', { done: completed, total })}>
@@ -160,8 +196,14 @@ function fitRing(el, room) {
 }
 
 export default function SalahPage() {
-  const { isLoggedIn } = useSession();
+  const { isLoggedIn, gender } = useSession();
+  const sister = gender === 'female';
   const toast = useToast();
+  // The sheet that marks several prayers, or several days, at once.
+  const [marking, setMarking] = useState(() => {
+    // A tip in the stats opens it straight away (/salah?mark=1).
+    try { return new URLSearchParams(window.location.search).get('mark') === '1'; } catch { return false; }
+  });
   // On a phone the day's ring and prayers reach the foot of the screen.
   const fill = useFillScreen(fitRing);
 
@@ -279,10 +321,11 @@ export default function SalahPage() {
   const values = prayers.map((_, index) => history.values[index] || '');
   const statusByName = new Map(prayers.map((prayer, index) => [prayer.name, values[index]]));
   const optionByValue = new Map(options.map((option) => [option.value, option]));
-  const loggedCount = prayers.filter((prayer) => {
-    const option = optionByValue.get(statusByName.get(prayer.name));
-    return Boolean(option) && option.bucket !== 'missed';
-  }).length;
+  // Prayed, out of those owed: "Not Prayed" is an entry but not a prayer, and
+  // an excused one is not owed at all.
+  const bucketOf = (prayer) => (optionByValue.get(statusByName.get(prayer.name)) || {}).bucket || '';
+  const loggedCount = prayers.filter((prayer) => !['', 'missed', 'excused'].includes(bucketOf(prayer))).length;
+  const owedCount = prayers.filter((prayer) => bucketOf(prayer) !== 'excused').length;
 
   // One tap per prayer. A real status is written through the record route;
   // "Not logged" clears the slot. The API returns the whole day, which keeps
@@ -328,6 +371,48 @@ export default function SalahPage() {
             : t('Could not save that change.'));
     } finally {
       setSavingName('');
+    }
+  }
+
+  // Closing the sheet. When a link opened it (/salah?mark=1), the address
+  // loses that, so a reload does not open it again.
+  function closeMarking() {
+    setMarking(false);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('mark')) {
+        url.searchParams.delete('mark');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      }
+    } catch { /* the address stays as it is */ }
+  }
+
+  // What the sheet did: the day on screen as it now is, and how many prayers
+  // were written (`skipped` is today's prayers whose time has not come).
+  function marked(result) {
+    closeMarking();
+    const data = result.day;
+    if (data && data.isoDate === findDate) {
+      setHistory((h) => ({
+        ...h,
+        label: data.date,
+        prayers: data.prayers || h.prayers,
+        options: data.options || h.options,
+        values: data.values || [],
+      }));
+      if (!allOnTime(prayers, options, values)
+        && allOnTime(data.prayers || prayers, data.options || options, data.values || [])) {
+        celebrate(`salah:${findDate}`, { streak: data.streak });
+      }
+    } else {
+      load(findDate);
+    }
+    if (result.changed > 0) {
+      toast(tn(result.changed, '{n} prayer marked', '{n} prayers marked'));
+    } else if (result.skipped > 0) {
+      toast(t('Nothing marked: those prayers have not started yet.'));
+    } else {
+      toast(t('Nothing to mark: those prayers already have an entry.'));
     }
   }
 
@@ -387,7 +472,18 @@ export default function SalahPage() {
               <PageSettings section="salah" className="is-inline" onClose={() => load(findDate)} />
             </div>
             <div className="salah-overview-meta">
-              <span className="salah-overview-badge">{t('{done} of {total} logged', { done: loggedCount, total: prayers.length })}</span>
+              {/* The count is also the way to mark the rest of the day, or
+                  several days, in one go. */}
+              <button
+                type="button"
+                className="salah-overview-badge salah-mark-btn"
+                aria-haspopup="dialog"
+                aria-label={`${t('{done} of {total} logged', { done: loggedCount, total: owedCount })}. ${t('Mark prayers')}`}
+                onClick={() => setMarking(true)}
+              >
+                {owedCount ? t('{done} of {total} logged', { done: loggedCount, total: owedCount }) : t('Excused')}
+                <span className="material-symbols-rounded" aria-hidden="true">expand_more</span>
+              </button>
               <Link className="btn btn-outline btn-sm" to="/stats/salah">
                 <span className="material-symbols-rounded" aria-hidden="true" data-icon="bar_chart">bar_chart</span>
                 {t('View stats')}
@@ -403,7 +499,7 @@ export default function SalahPage() {
           )}
 
           <div className="salah-overview-body">
-            <SalahRing completed={loggedCount} total={prayers.length} />
+            <SalahRing completed={loggedCount} total={owedCount} />
             <div className="salah-prayer-statuses">
               {prayers.map((prayer) => {
                 const status = statusByName.get(prayer.name) || '';
@@ -439,7 +535,7 @@ export default function SalahPage() {
                         className="salah-status-select"
                         ariaLabel={t('{prayer} status', { prayer: prayerLabel(prayer.name, findDate) })}
                         value={status}
-                        options={[{ value: '', label: t('Not logged') }, ...options.map((option) => ({ value: option.value, label: t(option.label) }))]}
+                        options={[{ value: '', label: t('Not logged') }, ...offered(options, sister, status).map((option) => ({ value: option.value, label: t(option.label) }))]}
                         onChange={(nextValue) => updateStatus(prayer.name, nextValue)}
                         disabled={Boolean(savingName) || history.loading}
                         compact
@@ -451,6 +547,17 @@ export default function SalahPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {marking && isLoggedIn !== null && (
+        <MarkSheet
+          date={findDate}
+          today={todayKey}
+          prayers={prayers}
+          options={offered(options, sister, '')}
+          onClose={closeMarking}
+          onDone={marked}
+        />
       )}
     </>
   );

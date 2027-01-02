@@ -33,10 +33,18 @@ const VIEWS = [
 const KINDS = [
   { key: 'good', label: t('On Time'), icon: 'check' },
   { key: 'late', label: t('Late'), icon: 'schedule' },
+  // Made up after its time: prayed, and not on time.
+  { key: 'qaza', label: t('Qaza'), icon: 'history' },
   { key: 'missed', label: t('Not Prayed'), icon: 'close' },
   { key: 'other', label: t('Others'), icon: 'more_horiz' },
+  // Not owed: it is drawn and counted, and is part of no rate.
+  { key: 'excused', label: t('Excused'), icon: 'pause' },
   { key: 'none', label: t('Not logged'), icon: '' },
 ];
+// A day of the five with every owed prayer on time, as the streak counts it:
+// excused ones aside, and at least one prayed.
+const allOnTime = (kinds) => kinds.every((kind) => kind === 'good' || kind === 'excused')
+  && kinds.some((kind) => kind === 'good');
 const kindOf = (key) => KINDS.find((kind) => kind.key === key) || KINDS[KINDS.length - 1];
 
 const RANGES = [7, 30, 90, 365];
@@ -66,7 +74,7 @@ const shiftMonth = (monthKey, by) => {
   return `${moved.getFullYear()}-${String(moved.getMonth() + 1).padStart(2, '0')}`;
 };
 
-// A value as the tracker shows it: the four standard ones are translated, one
+// A value as the tracker shows it: the standard ones are translated, one
 // the reader added is theirs and stays as written.
 const valueLabel = (value) => (value ? t(value) : t('Not logged'));
 
@@ -96,12 +104,14 @@ function Legend({ totals, seen }) {
   );
 }
 
-// One bar split by how the prayers went.
+// One bar split by how the prayers went. It is a share of what was owed, so
+// the excused are not in it; the key beside it still says how many there were.
 function KindBar({ totals }) {
-  const all = KINDS.reduce((sum, kind) => sum + (totals[kind.key] || 0), 0);
+  const owed = KINDS.filter((kind) => kind.key !== 'excused');
+  const all = owed.reduce((sum, kind) => sum + (totals[kind.key] || 0), 0);
   return (
     <div className="stats-kindbar" aria-hidden="true">
-      {all > 0 && KINDS.filter((kind) => totals[kind.key] > 0).map((kind) => (
+      {all > 0 && owed.filter((kind) => totals[kind.key] > 0).map((kind) => (
         <i key={kind.key} className={`stats-kind-${kind.key}`} style={{ width: `${(totals[kind.key] / all) * 100}%` }} />
       ))}
     </div>
@@ -171,14 +181,23 @@ function StreakHero({ streak, prayed }) {
 function Periods({ periods }) {
   const { today, week, month } = periods;
   const change = month.change;
+  const owedToday = today.due === undefined ? 5 : today.due;
   return (
     <section className="stats-block is-wide">
       <h2 className="stats-block-title">{t('Prayers on time')}</h2>
       <div className="stats-periods">
-        <div className="stats-tile stats-period" role="group" aria-label={t('Today: {good} of 5 on time', { good: today.good })}>
+        <div className="stats-tile stats-period" role="group" aria-label={owedToday
+          ? t('Today: {good} of {due} on time', { good: today.good, due: owedToday })
+          : `${t('Today')}: ${t('Excused')}`}>
           <span className="stats-period-label">{t('Today')}</span>
-          {/* A figure and its unit read left to right in every language. */}
-          <strong className="stats-period-value"><bdi dir="ltr">{today.good}<small>/5</small></bdi></strong>
+          {/* A figure and its unit read left to right in every language. Out
+              of the prayers owed today: five, less any excused; on a day with
+              none owed the tile says so. */}
+          <strong className={`stats-period-value${owedToday ? '' : ' is-word'}`}>
+            {owedToday
+              ? <bdi dir="ltr">{today.good}<small>/{owedToday}</small></bdi>
+              : t('Excused')}
+          </strong>
           <span className="stats-period-cells" aria-hidden="true">
             {today.kinds.map((kind, index) => <i key={index} className={`stats-kind-${kind}`} />)}
           </span>
@@ -300,6 +319,8 @@ function tipParts(tip) {
       return {
         icon: 'cancel',
         text: t('{prayer} was not prayed on {count} of the last {days} days.', { ...tip, prayer }),
+        to: '/salah/qaza',
+        action: t('Prayers to make up'),
       };
     case 'weekday':
       return {
@@ -340,8 +361,9 @@ function tipParts(tip) {
       return {
         icon: 'edit_note',
         text: t('{count} prayers in the last {days} days have no entry. Fill them in and these figures stay true.', tip),
-        to: '/salah',
-        action: t('Open the tracker'),
+        // Straight to the sheet that marks several days at once.
+        to: '/salah?mark=1',
+        action: t('Mark prayers'),
       };
     case 'rate':
       return {
@@ -382,6 +404,29 @@ function Tips({ tips }) {
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+// The prayers logged as not prayed, which are still to be made up: how many,
+// and the way to their page. Nothing is shown when there are none.
+function Owed({ qaza }) {
+  if (!qaza || !qaza.owed) return null;
+  return (
+    <section className="stats-block">
+      <h2 className="stats-block-title">{t('Qaza')}</h2>
+      <ul className="settings-nav stats-tips stats-owed">
+        <li className="stats-tip">
+          <Link to="/salah/qaza" className="stats-tip-row">
+            <span className="stats-tip-icon material-symbols-rounded" aria-hidden="true">history</span>
+            <span className="stats-tip-text">
+              {tn(qaza.owed, '{n} prayer to make up', '{n} prayers to make up')}
+              <span className="stats-tip-action">{t('Open the list')}</span>
+            </span>
+            <span className="stats-tip-chevron material-symbols-rounded" aria-hidden="true">{dirIcon('chevron_right')}</span>
+          </Link>
+        </li>
       </ul>
     </section>
   );
@@ -452,7 +497,7 @@ function MonthView({ report, onMonth, busy }) {
           {month.days.map((day) => {
             const kinds = five(day);
             const counted = day.state === 'past' || day.state === 'today';
-            const full = kinds.every((kind) => kind === 'good');
+            const full = allOnTime(kinds);
             const number = dateOf(day.date).getDate();
             return (
               <button
@@ -529,8 +574,10 @@ function YearView({ report, onYear, busy }) {
             <div className="stats-heat-row" key={month.month}>
               <span className="stats-heat-month">{monthShort(month.month)}</span>
               <span className="stats-heat-days">
+                {/* "." is a day that is not counted, "x" one with nothing
+                    owed (all five excused), a digit how much was on time. */}
                 {[...month.levels].map((level, index) => (
-                  <i key={index} className={level === '.' ? 'is-off' : `is-l${level}`} />
+                  <i key={index} className={level === '.' ? 'is-off' : level === 'x' ? 'is-x' : `is-l${level}`} />
                 ))}
               </span>
               <span className="stats-heat-rate">{month.due ? `${month.rate}%` : ''}</span>
@@ -673,6 +720,7 @@ export default function SalahStats() {
               <Periods periods={report.periods} />
               <WeekGrid report={report} />
               <Tips tips={report.tips} />
+              <Owed qaza={report.qaza} />
             </div>
           )}
           {view === 'month' && <MonthView report={report} busy={reloading('month')} onMonth={(month) => ask('month', month)} />}

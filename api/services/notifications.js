@@ -163,7 +163,10 @@ function buildSalahLogMessage(user, dateLabel) {
     // reader's label, so normalise both rather than requiring one shape.
     const iso = toIsoDay(dateLabel);
     const row = iso ? salah.dayRow(user.salahLog || [], iso) : null;
-    const values = row ? salah.parseValues(row.values, names.length) : [];
+    // An excused prayer is sent as one with no entry: this message may go to
+    // a chat that other people read, and the excuse is the sister's own.
+    const values = (row ? salah.parseValues(row.values, names.length) : [])
+        .map((status) => (salah.kindFor(settings, status) === "excused" ? "" : status));
 
     const done = [];
     const missed = [];

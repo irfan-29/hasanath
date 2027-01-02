@@ -158,6 +158,9 @@ function sanitize(raw) {
         : undefined,
       asrSchool: Number(s.asrSchool) === 1 ? 1 : Number(s.asrSchool) === 0 ? 0 : undefined,
       timeFormat: s.timeFormat === "12h" || s.timeFormat === "24h" ? s.timeFormat : undefined,
+      // Brother or sister, once the person has said: the Salah tracker offers
+      // "Excused" to the sisters. Nothing else is kept.
+      gender: s.gender === "male" || s.gender === "female" ? s.gender : undefined,
       // Whole days -2...+2. The cookie is attacker-writable, so the same range
       // the Settings page offers is enforced here too.
       hijriAdjustment: Number.isFinite(Number(s.hijriAdjustment)) && Math.abs(Number(s.hijriAdjustment)) <= 2

@@ -1614,6 +1614,9 @@ app.get("/api/app/meta", async function(req, res){
         homePath: HOME_PATHS[defaultHome] || "/quran",
         // The phone footer's order; empty means the app's own.
         footerOrder: Array.isArray(settings.footerOrder) ? settings.footerOrder.map(String) : [],
+        // "male" or "female" once the person has said; empty until then. The
+        // Salah tracker offers "Excused" to the sisters.
+        gender: ["male", "female"].includes(settings.gender) ? settings.gender : "",
         // Interface typography, mirrored into localStorage by the shell so the
         // next first paint replays it before the bundles arrive (same trick as
         // the theme above).
@@ -4027,6 +4030,8 @@ app.post("/api/settings", async function(req, res){
     }
     if (body.asrSchool !== undefined) patch.asrSchool = Number(body.asrSchool);
     if (body.timeFormat !== undefined) patch.timeFormat = String(body.timeFormat);
+    // "male", "female" or empty; userData keeps nothing else.
+    if (body.gender !== undefined) patch.gender = String(body.gender || "");
     // Whole days -2...+2; userData checks the range and drops anything else.
     if (body.hijriAdjustment !== undefined) patch.hijriAdjustment = Number(body.hijriAdjustment);
     if (body.primaryTranslation !== undefined) patch.primaryTranslation = String(body.primaryTranslation);

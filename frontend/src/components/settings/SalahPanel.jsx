@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { useToast, useErrorToast } from '../ToastProvider';
 import { useConfirm } from '../ConfirmProvider';
+import { useSession } from '../../hooks/useSession.jsx';
 import { t, tx } from '../../i18n';
 
 // Settings > Salah: the prayers a person tracks and the values they log.
 //
-// The five fard prayers and the four standard values are fixed in
+// The five fard prayers and the standard values are fixed in
 // api/services/salah.js and cannot be edited here; they are shown with a lock
 // so the list is complete rather than looking as if things are missing. They
 // can, however, be moved: a person who prays Tahajjud thinks of it as the start
@@ -34,8 +35,20 @@ const LOCKED_VALUE_NOTES = {
   'In Jamath': t('On time'),
   'On Time': t('On time'),
   Late: t('Not on time'),
+  // Made up after its time.
+  Qaza: t('Not on time'),
   'Not Prayed': t('Not on time'),
+  // Not owed, so no rate takes it in either way.
+  Excused: t('Not counted'),
 };
+
+// "Excused" is for the days a woman does not pray: it is among the values
+// for a person who said she is a sister, below.
+const EXCUSED = 'Excused';
+const GENDERS = [
+  { value: 'male', label: t('Brother') },
+  { value: 'female', label: t('Sister') },
+];
 
 const ERROR_TEXT = {
   'account-required': t('Sign in again to change these.'),
@@ -118,6 +131,8 @@ function OptionsMenu({ label, open, onToggle, disabled, children }) {
 
 export default function SalahPanel({ salah, isLoggedIn, onChange }) {
   const toast = useToast();
+  const { gender, setGender } = useSession();
+  const [savingGender, setSavingGender] = useState(false);
   const ask = useConfirm();
   const [busy, setBusy] = useState('');
   // A prayer or a value that could not be added, renamed or moved is a
@@ -167,7 +182,24 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
 
   const data = salah || {};
   const prayers = data.prayers || [];
-  const options = data.options || [];
+  const options = (data.options || []).filter((option) => option.value !== EXCUSED || gender === 'female');
+
+  // Brother or sister: kept with the other settings, and the tracker follows
+  // at once. Pressing the one already chosen takes the answer back.
+  async function chooseGender(value) {
+    if (savingGender) return;
+    const next = gender === value ? '' : value;
+    setSavingGender(true);
+    try {
+      await api.post('/settings', { gender: next });
+      setGender(next);
+      toast(t('Saved'));
+    } catch (err) {
+      setError(t('Could not save that change.'));
+    } finally {
+      setSavingGender(false);
+    }
+  }
   const limits = data.limits || {};
 
   const customPrayers = prayers.filter((prayer) => !prayer.core);
@@ -588,7 +620,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
         <p className="form-section-hint">
           {reorderingValues
             ? t('Drag a value by its handle, or focus the handle and use the arrow keys. Save when the order is right.')
-            : t('The four standard values keep their meaning, and every prayer you log is counted in your stats. The note says only whether a value counts as on time.')}
+            : t('The standard values keep their meaning, and every prayer you log is counted in your stats. The note says only whether a value counts as on time.')}
         </p>
 
         {reorderingValues ? (
@@ -707,7 +739,7 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
           <>
             {valueLimit === 0 ? (
               <p className="salah-settings-limit">
-                {t('Only the four standard values are available right now.')}
+                {t('Only the standard values are available right now.')}
               </p>
             ) : valueFull ? (
               <p className="salah-settings-limit">
@@ -750,6 +782,32 @@ export default function SalahPanel({ salah, isLoggedIn, onChange }) {
             )}
           </>
         )}
+      </section>
+
+      {/* Brother or sister. It decides one thing, whether "Excused" is among
+          the values, so it sits with them; it is asked once in the setup. */}
+      <section>
+        <div className="salah-settings-head">
+          <div className="form-section-title" id="salah-gender-title">{t('Excused days')}</div>
+        </div>
+        <p className="form-section-hint">
+          {t('Sisters have “Excused” among the values, for the days they do not pray. An excused prayer is not counted, and it does not break a streak.')}
+        </p>
+        <div className="mark-chips" role="radiogroup" aria-labelledby="salah-gender-title">
+          {GENDERS.map((entry) => (
+            <button
+              key={entry.value}
+              type="button"
+              role="radio"
+              aria-checked={gender === entry.value}
+              className={`mark-chip${gender === entry.value ? ' is-on' : ''}`}
+              disabled={savingGender}
+              onClick={() => chooseGender(entry.value)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
       </section>
     </div>
   );

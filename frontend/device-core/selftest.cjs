@@ -66,6 +66,48 @@ const { pathToFileURL } = require("url");
         && report.week.length === 7 && report.tips.length >= 1,
         report ? { today: report.today, month: report.month.month, year: report.year.year } : Object.keys(r.body || {}));
 
+    // Several days in one go, the prayers to make up, and an excused day.
+    const ago = (n) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
+    const FIVE = ["Fajr", "Zuhur", "Asar", "Magrib", "Isha"];
+    r = await call("POST", "/api/salah/bulk", { from: ago(3), to: ago(1), names: FIVE, value: "Not Prayed", fill: true, date: TODAY });
+    check("salah: three days are marked in one go",
+        r.status === 200 && r.body.changed === 15 && r.body.days === 3 && Boolean(r.body.day) && r.body.day.isoDate === TODAY, r);
+    r = await call("POST", "/api/salah/bulk", { from: ago(3), to: ago(1), names: FIVE, value: "On Time", fill: true, date: TODAY });
+    check("salah: marking again leaves what is logged alone", r.status === 200 && r.body.changed === 0, r);
+    r = await call("POST", "/api/salah/bulk", { from: ago(120), to: TODAY, names: FIVE, value: "On Time", fill: true, date: TODAY });
+    check("salah: more days than one go allows is refused", r.status === 400 && r.body.error === "too-many-days", r);
+    r = await call("GET", "/api/salah/owed");
+    check("qaza: the prayers not prayed are listed, the newest first",
+        r.status === 200 && r.body.total === 15 && r.body.items.length === 15 && r.body.items[0].date === ago(1), r);
+    await call("POST", "/api/salah", { date: ago(1), name: "Fajr", value: "Qaza" });
+    r = await call("GET", "/api/salah/owed");
+    check("qaza: one made up leaves the list", r.status === 200 && r.body.total === 14 && r.body.made === 1, r);
+    r = await call("POST", "/api/salah/bulk", { from: ago(2), to: ago(2), names: FIVE, value: "Excused", fill: false, date: TODAY });
+    check("salah: a day is changed to excused", r.status === 200 && r.body.changed === 5, r);
+    r = await call("GET", "/api/salah/owed");
+    check("qaza: an excused day owes nothing", r.status === 200 && r.body.total === 9, r);
+    r = await call("GET", "/api/stats?only=salah&today=" + TODAY);
+    const kinds = r.body && r.body.salah && r.body.salah.report && r.body.salah.report.week.find((day) => day.date === ago(2));
+    check("stats: the excused day is drawn as excused, the made-up prayer as qaza",
+        Boolean(kinds) && kinds.kinds.slice(0, 5).every((kind) => kind === "excused")
+        && r.body.salah.report.week.find((day) => day.date === ago(1)).kinds[0] === "qaza"
+        && r.body.salah.report.qaza.owed === 9 && r.body.salah.report.qaza.made === 1,
+        kinds || Object.keys(r.body || {}));
+
+    // A day logged, before Qaza was a standard value, under one the account
+    // had added itself and spelled its own way.
+    const old = engine.open({
+        _id: "64b000000000000000000003",
+        username: "old",
+        salahLog: [{ date: ago(1), values: "qaza:On Time" }],
+        settings: { salahOptions: [{ label: "qaza", counts: true }, { label: "Alone", counts: true }] }
+    }, () => {});
+    r = await engine.handle({ method: "GET", path: "/api/salah?date=" + ago(1) }, old, TODAY);
+    check("salah: an account's own value named like a standard one is read as the standard one",
+        r.status === 200 && r.body.values[0] === "Qaza"
+        && r.body.options.filter((option) => option.value.toLowerCase() === "qaza").length === 1
+        && r.body.options.some((option) => option.value === "Alone"), r);
+
     // As after the app is closed and opened again.
     user = engine.open(stored, (next) => { stored = next; saves += 1; });
     r = await call("GET", "/api/salah?date=" + TODAY);

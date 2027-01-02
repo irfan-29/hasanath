@@ -531,6 +531,12 @@ export const salah = {
   // "Not logged" removes the entry rather than writing a blank status, which
   // the record route refuses and the day's report would still count.
   clear: (payload) => api.delete('/salah', payload),
+  // Several days at once: { from, to, names, value, fill, date }. `fill`
+  // (the default) writes only the prayers with nothing logged; `date` is the
+  // day the page is showing, which comes back as `day`.
+  bulk: (payload) => api.post('/salah/bulk', payload),
+  // The prayers logged as not prayed, which are still to be made up.
+  owed: () => api.get('/salah/owed'),
 };
 
 // "?a=1&b=2" from the values that are set; "" when none are.

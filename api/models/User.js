@@ -156,6 +156,9 @@ const settingsSchema = new mongoose.Schema({
     asrSchool: { type: Number, default: 0 },
     // "12h" or "24h"; changes presentation only, never the stored times.
     timeFormat: { type: String, default: "12h" },
+    // "male" or "female", if the person said so in the setup; empty when they
+    // did not. The Salah tracker offers "Excused" to the sisters.
+    gender: { type: String, default: "" },
     // How far the Hijri date is moved (-2...+2 days) to agree with the
     // reader's local sighting. Prayer times themselves never move.
     hijriAdjustment: { type: Number, default: 0 },

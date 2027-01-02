@@ -25,6 +25,7 @@ const PAGES = [
   ['/quran', { title: t('Qur\'an'), description: 'Read, listen to and reflect on the Holy Qur\'an: 114 surahs, translations in many languages, bookmarks and recitation.' }],
   ['/hadith', { title: t('Hadith'), description: 'Browse ten collections of hadith, including Sahih al-Bukhari and Sahih Muslim, and bookmark the ones that stay with you.' }],
   ['/salah-timings', { title: t('Salah Timings'), description: 'Accurate prayer times for your city, with the Hijri date.' }],
+  ['/salah/qaza', { title: t('Qaza'), description: 'The prayers still to be made up.' }],
   ['/salah', { title: t('Salah Tracker'), description: 'Log your five daily prayers and see your day at a glance.' }],
   ['/privacy', { title: t('Privacy Policy'), description: 'What information Hasanath holds about you, why, who else is involved, and how to delete it.' }],
   ['/terms', { title: t('Terms of Use'), description: 'The rules for using Hasanath.' }],

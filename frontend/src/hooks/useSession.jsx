@@ -40,6 +40,10 @@ const FALLBACK = {
   setGlass: () => {},
   footerOrder: [],
   setFooterOrder: () => {},
+  // 'male', 'female' or '' (not said). The Salah tracker offers "Excused" to
+  // the sisters.
+  gender: '',
+  setGender: () => {},
   dismissOtb: () => Promise.resolve(),
   refresh: () => Promise.resolve(null),
 };

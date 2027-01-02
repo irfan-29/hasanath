@@ -419,12 +419,19 @@ function register(app, deps) {
         const prayers = salahModel.prayerList(settings);
         const day = userData.resolveSalahDay(iso);
         const log = userData.salahLog(req);
+        // A day logged under a value of the account's own that has since
+        // become a standard one ("qaza") is sent in the standard spelling, so
+        // the page finds it among its choices.
+        const values = salahModel.valuesForDay(log, iso, prayers.length).map((value) => {
+            const option = value ? salahModel.optionFor(settings, value) : null;
+            return option ? option.value : value;
+        });
         return {
             date: day.label || iso,
             isoDate: iso,
             prayers,
             options: salahModel.optionList(settings),
-            values: salahModel.valuesForDay(log, iso, prayers.length),
+            values,
             // Days in a row, this one among them, with all five on time. The
             // page shows it when it celebrates such a day.
             streak: salahModel.onTimeStreak(settings, log, iso),
@@ -522,6 +529,68 @@ function register(app, deps) {
                 return res.status(400).json({ error: err.code });
             }
             console.error("api/salah DELETE:", err.message);
+            res.status(500).json({ error: "failed" });
+        }
+    });
+
+    // Several days at once: one value for the chosen prayers, from one day to
+    // another. Ordinarily it only fills what has nothing logged (`fill`); see
+    // userData.recordSalahBulk. Answers with how many prayers were written and
+    // with the day the page is showing, so the page needs no second request.
+    app.post("/api/salah/bulk", requireLogin, async function(req, res){
+        try {
+            const body = req.body || {};
+            const from = userData.normaliseSalahDate(body.from);
+            const to = userData.normaliseSalahDate(body.to);
+            if (!from || !to || from > to || !challengeDays.isRealDay(from) || !challengeDays.isRealDay(to)) {
+                return res.status(400).json({ error: "bad-date" });
+            }
+            // As for one prayer: a day that has not begun cannot be recorded.
+            if (to > req.today) return res.status(400).json({ error: "future-date" });
+            const names = Array.isArray(body.names) ? body.names.map((name) => String(name || "")).filter(Boolean) : [];
+            if (!names.length) return res.status(400).json({ error: "bad-request" });
+
+            // Today's prayers whose time has not begun are left alone, as the
+            // single-prayer route refuses them. Nothing is closed when the
+            // place or the times are not known.
+            const closed = new Set();
+            if (salahStarted && to === req.today) {
+                for (const name of names) {
+                    if ((await salahStarted(req, req.today, name)) === false) closed.add(name.toLowerCase());
+                }
+            }
+
+            const result = await userData.recordSalahBulk(req, {
+                from,
+                to,
+                names,
+                value: String(body.value || ""),
+                fill: body.fill !== false,
+                today: req.today,
+                closed
+            });
+            const shown = userData.normaliseSalahDate(body.date);
+            res.json({ ok: true, ...result, day: salahDayPayload(req, shown && shown <= req.today ? shown : to) });
+        } catch (err) {
+            if (err instanceof salahModel.SalahInputError) {
+                return res.status(400).json({ error: err.code });
+            }
+            console.error("api/salah/bulk:", err.message);
+            res.status(500).json({ error: "failed" });
+        }
+    });
+
+    // The prayers still to be made up: each one logged as not prayed, the
+    // newest first (statsService.buildSalahOwed). Making one up is an ordinary
+    // POST /api/salah for that day with the value "Qaza".
+    app.get("/api/salah/owed", async function(req, res){
+        try {
+            res.json(statsService.buildSalahOwed({
+                salahLog: userData.salahLog(req),
+                settings: userData.salahSettings(req)
+            }, req.today));
+        } catch (err) {
+            console.error("api/salah/owed:", err.message);
             res.status(500).json({ error: "failed" });
         }
     });

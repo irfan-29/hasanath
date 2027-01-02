@@ -15,11 +15,12 @@
 // removing one does. Storing the status text rather than a number keeps a day
 // readable and survives changes to the option list.
 //
-// The four standard statuses are fixed. An account may add its own values (up
-// to an admin limit); each one carries a single choice, whether it counts as
-// on time, which is what the stats use. Values are stored by their text, so
-// their order is purely presentation: `salahValueOrder` only changes what the
-// page and the picker show first.
+// The standard statuses are fixed: in jamath, on time, late, qaza, not prayed
+// and excused. An account may add its own values (up to an admin limit); each
+// one carries a single choice, whether it counts as on time, which is what the
+// stats use. Values are stored by their text, so their order is purely
+// presentation: `salahValueOrder` only changes what the page and the picker
+// show first.
 
 const { shiftDay } = require("../utils/challengeDays.js");
 
@@ -46,12 +47,30 @@ function fardKey(name) {
 
 // value and label are the same on purpose: the log stores exactly what the
 // page shows, so a day logged years ago reads the same as one logged today.
+//
+// Each has a bucket, which is what it means everywhere else:
+//
+//   good     prayed in its time (in jamath, or on time)
+//   late     prayed in its time, but late in it
+//   qaza     prayed after its time had gone: made up. It is prayed, and it is
+//            not on time.
+//   missed   not prayed, and still owed
+//   excused  not owed: the days a woman does not pray. It is neither prayed
+//            nor missed; a streak passes over it, and no rate counts it.
+//
+// "Excused" is offered to the sisters only (the page decides, from what the
+// person said in the setup); it is always understood when it is read.
+const EXCUSED = "Excused";
+const QAZA = "Qaza";
 const LOCKED_OPTIONS = [
     { value: "In Jamath", label: "In Jamath", bucket: "good", locked: true },
     { value: "On Time", label: "On Time", bucket: "good", locked: true },
     { value: "Late", label: "Late", bucket: "late", locked: true },
-    { value: "Not Prayed", label: "Not Prayed", bucket: "missed", locked: true }
+    { value: QAZA, label: QAZA, bucket: "qaza", locked: true },
+    { value: "Not Prayed", label: "Not Prayed", bucket: "missed", locked: true },
+    { value: EXCUSED, label: EXCUSED, bucket: "excused", locked: true }
 ];
+const LOCKED_KEYS = LOCKED_OPTIONS.map((option) => option.label.toLowerCase());
 
 // A custom value is either counted ("good") or merely recorded ("other").
 // "Others" is the starting custom value; a person who deletes it keeps the
@@ -142,7 +161,27 @@ function customOptions(settings) {
             label: String(option.label || "").trim(),
             counts: option.counts !== false
         }))
-        .filter((option) => option.label);
+        // A value an account added under a name that has since become a
+        // standard one ("Qaza") is the standard one from then on.
+        .filter((option) => option.label && !LOCKED_KEYS.includes(option.label.toLowerCase()));
+}
+
+// An order saved before a standard value existed does not mention it. It goes
+// where it belongs, straight after the standard value that comes before it,
+// instead of after everything the account added itself.
+function withNewStandard(saved) {
+    if (!Array.isArray(saved) || !saved.length) return saved;
+    const out = saved.map((entry) => String(entry || "").trim());
+    const has = (key) => out.some((entry) => entry.toLowerCase() === key);
+    LOCKED_KEYS.forEach((key, index) => {
+        if (has(key)) return;
+        let at = -1;
+        for (let before = index - 1; before >= 0 && at < 0; before -= 1) {
+            at = out.findIndex((entry) => entry.toLowerCase() === LOCKED_KEYS[before]);
+        }
+        out.splice(at + 1, 0, LOCKED_OPTIONS[index].label);
+    });
+    return out;
 }
 
 // Everything the select offers, in the account's order. The four standard
@@ -152,7 +191,7 @@ function optionList(settings) {
     const locked = new Map(LOCKED_OPTIONS.map((option) => [option.label.toLowerCase(), option]));
     const custom = new Map(customOptions(settings).map((option) => [option.label.toLowerCase(), option]));
     const canonical = [...locked.keys(), ...custom.keys()];
-    return applyOrder(settings && settings.salahValueOrder, canonical).map((key) => {
+    return applyOrder(withNewStandard(settings && settings.salahValueOrder), canonical).map((key) => {
         const fixed = locked.get(key);
         if (fixed) return { ...fixed };
         const option = custom.get(key);
@@ -171,11 +210,18 @@ function optionList(settings) {
 
 function optionFor(settings, value) {
     const wanted = String(value || "").trim();
-    return optionList(settings).find((option) => option.value === wanted) || null;
+    if (!wanted) return null;
+    const list = optionList(settings);
+    // A standard value is itself however it was typed: a day logged as "qaza"
+    // under a value of the account's own is read as Qaza.
+    return list.find((option) => option.value === wanted)
+        || list.find((option) => option.locked && option.value.toLowerCase() === wanted.toLowerCase())
+        || null;
 }
 
-// good / late / missed / other. Unknown values (a status that was removed, or
-// a hand-edited row) fall to "other" rather than disappearing from the log.
+// good / late / qaza / missed / excused / other. Unknown values (a status that
+// was removed, or a hand-edited row) fall to "other" rather than disappearing
+// from the log.
 function bucketFor(settings, value) {
     const option = optionFor(settings, value);
     return option ? option.bucket : "other";
@@ -184,7 +230,7 @@ function bucketFor(settings, value) {
 // How the stats read one logged value: which segment of the graph it belongs
 // to, and whether it counts as on time.
 //
-// The four standard values keep their own segments. Every value an account
+// The standard values keep their own segments. Every value an account
 // added itself is drawn in one segment, "other", whatever it is called, so the
 // graph stays four colours however many values exist. Whether it counts as on
 // time is the account's own choice for that value (Settings > Salah), and that
@@ -220,40 +266,82 @@ function valuesForDay(log, iso, length) {
     return parseValues(row ? row.values : "", length);
 }
 
+// What a logged value comes to, for a streak and for the stats: the bucket of
+// a standard value (good, late, qaza, missed, excused); "good" for a value of
+// the account's own that counts as on time and "other" for one that does not,
+// or for a value that is no longer in the list; "none" for nothing logged.
+function kindFor(settings, value) {
+    if (!String(value || "").trim()) return "none";
+    const { segment, onTime } = scoreFor(settings, value);
+    if (onTime) return "good";
+    return segment === "good" ? "other" : segment;
+}
+
+// How a day stands for a streak, from the kinds of its five fard prayers.
+// `counts` says which kinds keep the run going: only "good" for the on-time
+// streak; anything prayed for the all-five-prayed one.
+//
+//   "full"   every prayer that was owed counts, and at least one was owed
+//   "skip"   nothing was owed: all five excused. The run passes over the day,
+//            which neither adds to it nor ends it.
+//   "open"   nothing on the day ends the run, but a prayer is not logged yet.
+//            Today that is a day still going; on a day gone by it ends the run.
+//   "break"  a prayer that does not count: late or made up, for the on-time
+//            streak; not prayed, for either
+function standing(kinds, counts) {
+    let kept = 0;
+    let open = 0;
+    for (const kind of kinds) {
+        if (kind === "excused") continue;
+        if (kind === "none") open += 1;
+        else if (counts(kind)) kept += 1;
+        else return "break";
+    }
+    if (open) return "open";
+    return kept ? "full" : "skip";
+}
+
+const ON_TIME = (kind) => kind === "good";
+const PRAYED = (kind) => kind !== "missed";
+
 // The streak a day belongs to: how many days in a row, this one among them,
 // have all five fard prayers logged on time (in jamath, on time, or a value of
 // the account's own that counts as on time). 0 when the day itself is not such
-// a day. A late or missed prayer ends a run, and so does a day with one not
-// logged; prayers the account added itself are not looked at.
+// a day. A late, made-up or missed prayer ends a run, and so does a day with
+// one not logged; prayers the account added itself are not looked at.
+//
+// An excused prayer is not owed: a day with some excused and the rest on time
+// is such a day, and a day with all five excused is passed over, neither
+// counted nor the end of the run.
 //
 // The run is followed both ways from the day, so filling in a day that was
 // left out joins the days on either side of it.
 function onTimeStreak(settings, log, iso) {
     const prayers = prayerList(settings);
-    const good = new Set(optionList(settings)
-        .filter((option) => option.bucket === "good")
-        .map((option) => option.value));
     const days = new Map();
     for (const row of log || []) {
         // The first row of a day is the one every other reader uses (dayRow).
         if (row && row.date && !days.has(row.date)) days.set(row.date, row.values);
     }
-    const allOnTime = (day) => {
-        if (!days.has(day)) return false;
+    const stands = (day) => {
+        if (!days.has(day)) return "break";
         const values = parseValues(days.get(day), prayers.length);
-        let fard = 0;
+        const kinds = [];
         for (let index = 0; index < prayers.length; index += 1) {
-            if (!prayers[index].core) continue;
-            if (!good.has(values[index])) return false;
-            fard += 1;
+            if (prayers[index].core) kinds.push(kindFor(settings, values[index]));
         }
-        return fard === CORE_PRAYERS.length;
+        return kinds.length === CORE_PRAYERS.length ? standing(kinds, ON_TIME) : "break";
     };
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || "")) || !allOnTime(iso)) return 0;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || "")) || stands(iso) !== "full") return 0;
     let count = 1;
-    for (let day = shiftDay(iso, -1); allOnTime(day); day = shiftDay(day, -1)) count += 1;
-    for (let day = shiftDay(iso, 1); allOnTime(day); day = shiftDay(day, 1)) count += 1;
+    for (const step of [-1, 1]) {
+        for (let day = shiftDay(iso, step); ; day = shiftDay(day, step)) {
+            const how = stands(day);
+            if (how === "full") count += 1;
+            else if (how !== "skip") break;
+        }
+    }
     return count;
 }
 
@@ -367,6 +455,13 @@ module.exports = {
     optionFor,
     bucketFor,
     scoreFor,
+    kindFor,
+    withNewStandard,
+    standing,
+    ON_TIME,
+    PRAYED,
+    QAZA,
+    EXCUSED,
     parseValues,
     joinValues,
     dayRow,

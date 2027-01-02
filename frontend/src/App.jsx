@@ -43,6 +43,7 @@ import HadithBookPage from './pages/HadithBookPage';
 import ChallengesPage from './pages/ChallengesPage';
 import CharityPage from './pages/CharityPage';
 import StatsPage from './pages/StatsPage';
+import QazaPage from './pages/QazaPage';
 import SalahPage from './pages/SalahPage';
 import SettingsPage from './pages/SettingsPage';
 import SalahTimingsPage from './pages/SalahTimingsPage';
@@ -351,6 +352,13 @@ function Shell() {
     setMeta((current) => (current ? { ...current, footerOrder: Array.isArray(order) ? order : [] } : current));
   }, []);
 
+  // Brother or sister, said in the setup or in Settings > Salah: the tracker
+  // follows at once (it offers "Excused" to the sisters).
+  const setGender = useCallback((gender) => {
+    const next = gender === 'male' || gender === 'female' ? gender : '';
+    setMeta((current) => (current ? { ...current, gender: next } : current));
+  }, []);
+
   const metaGlass = meta ? meta.glass === true : null;
   useEffect(() => {
     if (metaGlass !== null) applyGlass(metaGlass);
@@ -435,12 +443,15 @@ function Shell() {
     setGlass,
     footerOrder: meta && Array.isArray(meta.footerOrder) ? meta.footerOrder : [],
     setFooterOrder,
+    // 'male', 'female', or '' when the person has not said.
+    gender: meta && (meta.gender === 'male' || meta.gender === 'female') ? meta.gender : '',
+    setGender,
     // Sticky bars and the next unacknowledged one-time popup, delivered with
     // the boot payload. The banner component owns their presentation.
     banners: meta && meta.banners ? meta.banners : { sticky: [], otb: null },
     dismissOtb,
     refresh,
-  }), [meta, setTheme, setAccent, setGlass, setFooterOrder, dismissOtb, refresh]);
+  }), [meta, setTheme, setAccent, setGlass, setFooterOrder, setGender, dismissOtb, refresh]);
 
   // Auth routes render their own standalone cards and do not need the shell's
   // metadata (or its navbar). They do still get the theme, because setTheme
@@ -509,6 +520,7 @@ function Shell() {
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/stats/:module" element={<StatsPage />} />
           <Route path="/salah" element={<SalahPage />} />
+          <Route path="/salah/qaza" element={<QazaPage />} />
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/:section" element={<SettingsPage />} />
@@ -553,6 +565,8 @@ function Shell() {
           tourOnly={!welcomeDue && !guestWelcomeDue}
           theme={meta ? meta.theme : 'system'}
           setTheme={setTheme}
+          gender={meta && meta.gender ? meta.gender : ''}
+          setGender={setGender}
           onDone={() => {
             setWelcomeClosed(true);
             setTourOpen(false);

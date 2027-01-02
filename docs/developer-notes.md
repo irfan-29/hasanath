@@ -402,7 +402,9 @@ without a native reader's review, so treat wording fixes as expected.
   someone opens the app they are taken through a short setup, one question a
   page, each saved as it is answered: the language, their name (accounts
   only), where they pray, how Asr is worked out and the calculation method,
-  the Arabic script, the translations, the text size and theme, what the
+  whether they are a brother or a sister (it may be left unanswered; see
+  "Salah: the values, Qaza and excused days"), the Arabic script, the
+  translations, the text size and theme, what the
   phone may remind them about (Android app only), and a last page of places
   to begin. The language is the first page, with each language in its own
   words, and a tap switches the app at once, so the rest is in a language the
@@ -658,6 +660,41 @@ Known limits:
   applied to the positions as the earlier one left them.
 - The switch needs the account id in `/api/app/meta` (`session.id`) and the
   1.10 app. On an older app, or in a browser, the section is not shown.
+
+## Salah: the values, Qaza and excused days
+
+- **Six standard values**, fixed in `api/services/salah.js` (`LOCKED_OPTIONS`):
+  In Jamath, On Time, Late, Qaza, Not Prayed, Excused. A person's own values
+  come after them. `kindFor()` says what a logged value is (good, late, qaza,
+  missed, excused, other, none) and everything that counts goes through it:
+  the streak (`onTimeStreak`, `standing`), the Salah report
+  (`api/services/stats.js`) and the tracker.
+- **Qaza** is a prayer made up after its time: prayed, and not on time. It
+  ends a run of days on time and keeps a run of days with all five prayed.
+- **The prayers to make up** are not a list of their own. They are every
+  "Not Prayed" among the five in the log (`buildSalahOwed`,
+  `GET /api/salah/owed`, the page `/salah/qaza`). "Made up" writes "Qaza" for
+  that prayer on that day with the ordinary `POST /api/salah`.
+- **Excused** is a prayer that was not owed (the days a woman does not pray).
+  No rate counts it either way. A day with all five excused is passed over
+  by a streak: it neither breaks the run nor adds to it. A day with some
+  excused and the rest on time is a day on time.
+- **Brother or sister** is `settings.gender` ("male", "female" or empty),
+  asked once in the setup and changed in Settings > Salah. It decides one
+  thing: whether the pages offer "Excused" (a row that already holds it
+  still shows it). The value itself is known for every account, because a
+  phone's copy of the data is synced without that setting
+  (`api/services/privateSnapshot.js`) and must still read such a day.
+- **Excused prayers never leave the app.** The Telegram prayer summary sends
+  them as prayers with no entry (`buildSalahLogMessage`), because that
+  message may go to a chat other people read. The privacy policy names the
+  setting and the excused days; keep the two in step.
+- **Marking several days at once** is `POST /api/salah/bulk`
+  (`userData.recordSalahBulk`): one value for the chosen prayers from one day
+  to another, 92 days at most. It only fills prayers with no entry unless
+  `fill` is false; with `fill` false and no value it clears them. Today's
+  prayers whose time has not begun are skipped, as the single route refuses
+  them. It does not send the Telegram summary.
 
 ## Things that are easy to get wrong
 

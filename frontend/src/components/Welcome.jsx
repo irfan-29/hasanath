@@ -140,7 +140,9 @@ function stepsFor(guest) {
   if (!guest && guestWelcomed()) return ['name'];
   const steps = ['language'];
   if (!guest) steps.push('name');
-  steps.push('place', 'prayer', 'quran', 'translation', 'look');
+  // 'you' is brother or sister, which the Salah tracker asks for one reason:
+  // the sisters are offered "Excused".
+  steps.push('place', 'prayer', 'you', 'quran', 'translation', 'look');
   if (phoneBridge()) steps.push('reminders');
   steps.push('begin');
   return steps;
@@ -244,7 +246,13 @@ function tourCards(guest) {
   return cards;
 }
 
-export default function Welcome({ session, tourOnly = false, theme = 'system', setTheme, onDone }) {
+// Brother or sister, in the order they are offered.
+const GENDERS = [
+  { value: 'male', label: () => t('Brother') },
+  { value: 'female', label: () => t('Sister') },
+];
+
+export default function Welcome({ session, tourOnly = false, theme = 'system', setTheme, gender = '', setGender, onDone }) {
   const navigate = useNavigate();
   const guest = !session.isLoggedIn;
   const accountId = guest ? 'guest' : session.id || '';
@@ -263,6 +271,8 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
     loading: true, schools: ASR_SCHOOLS, school: 0, asr: '', method: null, methods: [], suggested: null,
   });
   const [methodOpen, setMethodOpen] = useState(false);
+  // Brother or sister: what is already saved, if anything ('' is "not said").
+  const [who, setWho] = useState(gender === 'male' || gender === 'female' ? gender : '');
   const [script, setScript] = useState('');
   // The reader's translations, null until they are read; the one shown
   // first; and the cards on the page, which keep their places while they are
@@ -547,6 +557,16 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
       const now = await readTimes();
       setPrayer((current) => (current.school === value ? { ...current, asr: now.asr } : current));
     } catch { /* the choice is saved; only the time is not shown */ }
+  }
+
+  // Brother or sister. Pressing the one already chosen takes the answer
+  // back: it is a question a person may leave unanswered.
+  async function chooseWho(value) {
+    const before = who;
+    const next = before === value ? '' : value;
+    setWho(next);
+    const saved = await saveSetting({ gender: next }, () => setWho(before));
+    if (saved && setGender) setGender(next);
   }
 
   async function chooseMethod(value) {
@@ -842,6 +862,41 @@ export default function Welcome({ session, tourOnly = false, theme = 'system', s
                 onClose={closeMethod}
               />
             )}
+          </>
+        )}
+
+        {step === 'you' && (
+          <>
+            <div className="welcome-icon"><span className="material-symbols-rounded" aria-hidden="true">checklist_rtl</span></div>
+            <h2 className="welcome-title">{t('Are you a brother or a sister?')}</h2>
+            <p className="welcome-text">
+              {t('For sisters, the Salah tracker has “Excused” for the days they do not pray. Those days are not counted, and they do not break a streak.')}
+            </p>
+            <div className="welcome-choices" role="radiogroup" aria-label={t('Brother or sister')}>
+              {GENDERS.map((entry) => {
+                const on = who === entry.value;
+                return (
+                  <button
+                    key={entry.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`welcome-choice${on ? ' is-chosen' : ''}`}
+                    onClick={() => chooseWho(entry.value)}
+                  >
+                    <span className="welcome-choice-label">
+                      <span className="welcome-choice-name">{entry.label()}</span>
+                    </span>
+                    <span className="material-symbols-rounded welcome-choice-check" aria-hidden="true">
+                      {on ? 'check_circle' : 'radio_button_unchecked'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="welcome-note">{t('You can leave this, and change it later in Settings > Salah.')}</p>
+            {error && <p className="welcome-error" role="alert">{error}</p>}
+            {continueButton('you')}
           </>
         )}
 

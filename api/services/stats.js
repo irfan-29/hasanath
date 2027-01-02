@@ -155,8 +155,15 @@ function buildSalahStats(user, days, today = new Date(), view = {}) {
             const status = values[index] || "";
             if (!status) return;
 
+            const scored = salah.scoreFor(settings, status);
+            // These are the first page's figures, which knew four segments. An
+            // excused prayer is not an entry at all here, and one made up
+            // later is drawn with the late ones, as a prayer that was prayed
+            // and was not on time.
+            if (scored.segment === "excused") return;
+            const segment = scored.segment === "qaza" ? "late" : scored.segment;
+            const onTime = scored.onTime;
             dayLogged += 1;
-            const { segment, onTime } = salah.scoreFor(settings, status);
             perPrayer[prayer][segment] += 1;
             day[segment] += 1;
             totals[segment] += 1;
@@ -211,25 +218,28 @@ function buildSalahStats(user, days, today = new Date(), view = {}) {
 // --- Salah: the report behind the Salah stats page -------------------------
 //
 // The page is about the five daily prayers. Each is a slot on a day, and a
-// slot is one of:
+// slot is one of (salah.kindFor):
 //
-//   good    in jamath, on time, or a value of the account's own that counts
-//   late    late
-//   missed  not prayed
-//   other   a value of the account's own that does not count as on time
-//   none    nothing logged
+//   good     in jamath, on time, or a value of the account's own that counts
+//   late     late
+//   qaza     made up after its time
+//   missed   not prayed
+//   other    a value of the account's own that does not count as on time
+//   excused  not owed
+//   none     nothing logged
 //
 // A slot is due from the first day the account ever logged, so a person who
 // starts today is not shown a month of empty days; and on the report day only
-// what is logged is due, because the later prayers have not come yet. Every
-// rate is on-time slots out of due slots: a prayer left without an entry
-// lowers it exactly as a late one does.
+// what is logged is due, because the later prayers have not come yet. An
+// excused slot is never due. Every rate is on-time slots out of due slots: a
+// prayer left without an entry lowers it exactly as a late one does, and an
+// excused one leaves it where it was.
 //
 // Prayers the account added itself (Tahajjud, Witr) are extra. Each has its
 // own line among the prayers, counted over what was logged, and they stay out
 // of the streak, the rates, the month and the year.
 
-const SLOT_KINDS = ["good", "late", "missed", "other", "none"];
+const SLOT_KINDS = ["good", "late", "qaza", "missed", "other", "excused", "none"];
 const JAMATH = "In Jamath";
 const FARD = salah.CORE_PRAYERS.length;
 // The window the tips and the "last 30 days" figure are worked out over.
@@ -267,10 +277,7 @@ function salahHistory(user, today) {
     const known = new Map();
     const kindOf = (value) => {
         if (!value) return "none";
-        if (!known.has(value)) {
-            const { segment, onTime } = salah.scoreFor(settings, value);
-            known.set(value, onTime ? "good" : (segment === "good" ? "other" : segment));
-        }
+        if (!known.has(value)) known.set(value, salah.kindFor(settings, value));
         return known.get(value);
     };
 
@@ -298,9 +305,11 @@ function salahHistory(user, today) {
         coreIndex,
         todayKey,
         start,
+        // The days that have anything logged, as they were read.
+        days,
         dayOf: (dateKey) => days.get(dateKey) || empty,
         tracked,
-        isDue: (dateKey, kind) => tracked(dateKey) && (dateKey < todayKey || kind !== "none"),
+        isDue: (dateKey, kind) => tracked(dateKey) && kind !== "excused" && (dateKey < todayKey || kind !== "none"),
         // before the first entry, a day gone by, the report day, or one to come
         stateOf: (dateKey) => {
             if (dateKey > todayKey) return "future";
@@ -311,11 +320,14 @@ function salahHistory(user, today) {
 }
 
 function emptyTotals() {
-    return { good: 0, late: 0, missed: 0, other: 0, none: 0, due: 0, jamath: 0 };
+    return { good: 0, late: 0, qaza: 0, missed: 0, other: 0, excused: 0, none: 0, due: 0, jamath: 0 };
 }
 
+// A slot that is due is counted under what it was. An excused one is counted
+// too, so the page can say how many there were, but it is not due.
 function addSlot(totals, kind, value) {
     totals[kind] += 1;
+    if (kind === "excused") return;
     totals.due += 1;
     if (value === JAMATH) totals.jamath += 1;
 }
@@ -337,19 +349,14 @@ function spanTotals(history, from, to) {
         const last = to > history.todayKey ? history.todayKey : to;
         for (let day = first; day <= last; day = shiftDay(day, 1)) {
             const { values, kinds } = history.dayOf(day);
-            let good = 0;
-            let prayed = 0;
-            let logged = 0;
-            for (const index of history.coreIndex) {
+            const five = history.coreIndex.map((index) => kinds[index]);
+            history.coreIndex.forEach((index) => {
                 const kind = kinds[index];
-                if (kind !== "none") logged += 1;
-                if (kind === "good") good += 1;
-                if (kind !== "none" && kind !== "missed") prayed += 1;
-                if (history.isDue(day, kind)) addSlot(totals, kind, values[index]);
-            }
-            if (good === FARD) fullDays += 1;
-            if (prayed === FARD) prayedDays += 1;
-            if (logged) loggedDays += 1;
+                if (kind === "excused" || history.isDue(day, kind)) addSlot(totals, kind, values[index]);
+            });
+            if (salah.standing(five, salah.ON_TIME) === "full") fullDays += 1;
+            if (salah.standing(five, salah.PRAYED) === "full") prayedDays += 1;
+            if (five.some((kind) => kind !== "none")) loggedDays += 1;
         }
     }
     return { ...withRate(totals), fullDays, prayedDays, loggedDays };
@@ -365,16 +372,20 @@ function spanTotals(history, from, to) {
 // nothing logged on it has broken the run, the run up to yesterday stands: a
 // person who opens the page before Zuhur has not lost anything. A late or
 // missed prayer logged today ends the run today.
+//
+// How a day stands is salah.standing's to say, the rule the tracker's own
+// streak follows: an excused prayer is not owed, and a day with nothing owed
+// is passed over, neither added to the run nor the end of it.
 function salahStreaks(history) {
     const fresh = () => ({ run: 0, best: 0, current: 0 });
     const all = fresh();
     const prayed = fresh();
     const each = history.names.map(fresh);
-    const step = (state, counts, open, last) => {
-        if (counts) {
+    const step = (state, how, last) => {
+        if (how === "full") {
             state.run += 1;
             state.best = Math.max(state.best, state.run);
-        } else if (!open) {
+        } else if (how === "break" || (how === "open" && !last)) {
             state.run = 0;
         }
         if (last) state.current = state.run;
@@ -384,18 +395,11 @@ function salahStreaks(history) {
         for (let day = history.start; day <= history.todayKey; day = shiftDay(day, 1)) {
             const { kinds } = history.dayOf(day);
             const last = day === history.todayKey;
-            let good = 0;
-            let none = 0;
-            let missed = 0;
-            for (const index of history.coreIndex) {
-                if (kinds[index] === "good") good += 1;
-                else if (kinds[index] === "none") none += 1;
-                else if (kinds[index] === "missed") missed += 1;
-            }
-            step(all, good === FARD, last && good + none === FARD, last);
-            step(prayed, none === 0 && missed === 0, last && missed === 0, last);
+            const five = history.coreIndex.map((index) => kinds[index]);
+            step(all, salah.standing(five, salah.ON_TIME), last);
+            step(prayed, salah.standing(five, salah.PRAYED), last);
             kinds.forEach((kind, index) => {
-                step(each[index], kind === "good", last && kind === "none", last);
+                step(each[index], salah.standing([kind], salah.ON_TIME), last);
             });
         }
     }
@@ -435,7 +439,9 @@ function salahMonth(history, wanted) {
 
 // One calendar year. Each month carries its own totals and one character for
 // every day: "." for a day that is not counted (before the first entry, or
-// still to come), otherwise how many of the five were on time, 0 to 5.
+// still to come), "x" for a day with nothing owed (all five excused),
+// otherwise how many of the five were on time, 0 to 5. On a day with some
+// excused it is the share of those owed, on the same scale of five.
 function salahYear(history, wanted) {
     const thisYear = Number(history.todayKey.slice(0, 4));
     const firstYear = history.start ? Number(history.start.slice(0, 4)) : thisYear;
@@ -454,8 +460,10 @@ function salahYear(history, wanted) {
                 levels += ".";
                 continue;
             }
-            const { kinds } = history.dayOf(date);
-            levels += history.coreIndex.filter((index) => kinds[index] === "good").length;
+            const five = history.coreIndex.map((index) => history.dayOf(date).kinds[index]);
+            const owed = five.filter((kind) => kind !== "excused").length;
+            const good = five.filter((kind) => kind === "good").length;
+            levels += owed ? Math.round((good / owed) * FARD) : "x";
         }
         months.push({
             month,
@@ -492,7 +500,9 @@ function salahRange(history, days, streaks) {
             const { values, kinds } = history.dayOf(day);
             const weekday = weekdays[dayOfWeek(day)];
             kinds.forEach((kind, index) => {
-                if (history.list[index].core) {
+                if (kind === "excused") {
+                    addSlot(perPrayer[index], kind, values[index]);
+                } else if (history.list[index].core) {
                     if (!history.isDue(day, kind)) return;
                     addSlot(perPrayer[index], kind, values[index]);
                     weekday.due += 1;
@@ -600,6 +610,35 @@ function salahTips(history, range, streaks) {
     return picked.slice(0, MAX_TIPS);
 }
 
+// The prayers still to be made up: every one of the five logged as not
+// prayed, the newest first, and how many there are of each. The list stops at
+// `limit`; the counts are of all of them.
+function buildSalahOwed(user, today = new Date(), limit = 200) {
+    // `today` as the route has it, a YYYY-MM-DD key, or as a date.
+    const history = salahHistory(user, resolveReportDay(today));
+    const counts = salah.CORE_PRAYERS.map(() => 0);
+    const items = [];
+    let made = 0;
+    for (const date of [...history.days.keys()].sort().reverse()) {
+        const { kinds } = history.days.get(date);
+        history.coreIndex.forEach((index, position) => {
+            if (kinds[index] === "qaza") made += 1;
+            if (kinds[index] !== "missed") return;
+            counts[position] += 1;
+            if (items.length < limit) items.push({ date, name: salah.CORE_PRAYERS[position] });
+        });
+    }
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    return {
+        today: history.todayKey,
+        total,
+        made,
+        prayers: salah.CORE_PRAYERS.map((name, position) => ({ name, count: counts[position] })),
+        items,
+        more: total - items.length
+    };
+}
+
 function buildSalahReport(user, today = new Date(), { days = 30, month, year } = {}) {
     const history = salahHistory(user, today);
     const streaks = salahStreaks(history);
@@ -607,6 +646,7 @@ function buildSalahReport(user, today = new Date(), { days = 30, month, year } =
     const range = salahRange(history, clampDayCount(days), streaks);
     const month30 = range.days === TIP_DAYS ? range : salahRange(history, TIP_DAYS, streaks);
     const todayKinds = history.coreIndex.map((index) => history.dayOf(to).kinds[index]);
+    const ever = spanTotals(history, history.start || to, to);
 
     return {
         today: to,
@@ -621,7 +661,9 @@ function buildSalahReport(user, today = new Date(), { days = 30, month, year } =
             today: {
                 kinds: todayKinds,
                 good: todayKinds.filter((kind) => kind === "good").length,
-                logged: todayKinds.filter((kind) => kind !== "none").length
+                logged: todayKinds.filter((kind) => kind !== "none").length,
+                // Out of how many: the five, less any excused today.
+                due: todayKinds.filter((kind) => kind !== "excused").length
             },
             week: spanTotals(history, shiftDay(to, -6), to),
             month: { ...spanTotals(history, shiftDay(to, -(TIP_DAYS - 1)), to), change: month30.change }
@@ -632,6 +674,9 @@ function buildSalahReport(user, today = new Date(), { days = 30, month, year } =
             return { date, state: history.stateOf(date), kinds: history.dayOf(date).kinds };
         }),
         tips: salahTips(history, month30, streaks),
+        // Over everything logged: the prayers not prayed, which are still to
+        // be made up, and the ones made up already.
+        qaza: { owed: ever.missed, made: ever.qaza },
         month: salahMonth(history, month),
         year: salahYear(history, year),
         range
@@ -811,6 +856,7 @@ module.exports = {
     buildStats,
     buildSalahStats,
     buildSalahReport,
+    buildSalahOwed,
     buildChallengeStats,
     buildCharityStats
 };
